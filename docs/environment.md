@@ -94,7 +94,22 @@ PHP の値(Web 側、2026-10-24): 当初は `upload_max_filesize` 5M・`post_max
 
 ---
 
-## C. 前段の Caddy(e2-micro)
+## A. 前段の Caddy(a1-free。2026-11-26 から)
+
+2026-11-26 に確かめた事実。サイト所有者が `dp.no32.tk` と `*.dp.no32.tk` をこの箱へ向けた。
+
+| 項目 | 実測 |
+|---|---|
+| マシン | `a1-free`(`a1-free.no32.tk`、161.33.196.121。Oracle Cloud、東京)。aarch64・2 コア・メモリ 12GB。Ubuntu 26.04.1。この作業マシン自身 |
+| Caddy | 2.11.9。Docker の `caddy` コンテナ(公式のイメージに WebDAV を足したもの、`network_mode: host`)。置き場所は `~/opt/caddy-docker/`(`compose.yml`・`README.md`。`Caddyfile`・`data/`・`config/` は版管理の外) |
+| 同居 | **別のサービスがこの Caddy の後ろにいる**(`a1-free.no32.tk`・`nilkani06.no32.tk`・`zerozari00.no32.tk`)。Caddyfile を変えるときは、そのブロックを壊さない |
+| doujin-profile の設定 | 先頭の全体設定(`on_demand_tls` の `ask`)、末尾の `dp.no32.tk, *.dp.no32.tk` と `http://localhost:5381` のブロック。中身は e2-micro と同じ(`caddy-front-trial.md` §5) |
+| 合言葉 | `~/opt/caddy-docker/config/doujin-profile-proxy-secret`(600、改行なし)。コンテナからは `/config/…` に見え、Caddyfile では `{file./config/doujin-profile-proxy-secret}` で読む(環境変数にしないので、コンテナを作り直さずに済む) |
+| Caddyfile の反映 | `docker compose exec -w /etc/caddy caddy caddy reload`(`~/opt/caddy-docker` で)。Caddyfile は 1 ファイルの bind mount なので、**書き換えは同じファイルへの上書きで**(`mv` で別のファイルに置き換えると、コンテナからは古いものが見え続ける) |
+| さくらの国外 IP フィルタ | 国内の IP なので掛からない。`wp-login.php` は 200 |
+| `ask` を手で試すとき | `curl 'http://localhost:5381/doujin-profile-tls-ask?domain=<名前>'`。**`127.0.0.1` で試すと Host が合わず、どの名前でも空の 200 が返る**(Caddy の「合うブロックが無い」応答) |
+
+## C. 前段の Caddy(e2-micro。2026-11-26 まで)
 
 2026-10-24 に ssh と curl で確かめた事実(読み取りだけ)。移るかもしれない先 **`*.dp.no32.tk`**(検討中)の前段になる。
 

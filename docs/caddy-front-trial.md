@@ -226,3 +226,33 @@ Caddyfile の退避は `/etc/caddy/Caddyfile.bak-20261024-0400`。足したも�
 足したあと: `/wp-admin` → `https://dp.no32.tk/wp-admin/`、`/wp-content` → `https://dp.no32.tk/wp-content/`。一時ユーザは削除した(ユーザは `takano32` だけ)。
 
 注意: 前段を通る要求は、さくらからはすべて e2-micro の IP に見える。だから**前段経由では国外からのログインもフィルタを通る**。ログインの守りの本体は 2 段階認証(TASKS T19)。
+
+## 5. 前段を a1-free に移した(2026-11-26)
+
+サイト所有者が DNS の `dp.no32.tk` と `*.dp.no32.tk` を `a1-free.no32.tk` への CNAME にして、「a1-free:opt/caddy-docker に dp.no32.tk を向けました / 設定できますか」。**向けた時点では a1-free に設定が無く、`https://dp.no32.tk/` と各サイトは TLS で失敗していた**(そこから復旧までの数十分は止まっていた)。
+
+| 変更 | 内容 | 戻し方 |
+|---|---|---|
+| 退避 | `~/opt/caddy-docker/Caddyfile.bak-doujin-profile-20261126-1606` | これを `Caddyfile` に**上書きで**戻して reload |
+| 合言葉 | e2-micro の `/etc/caddy/doujin-profile.env` から値だけをパイプで運び、`~/opt/caddy-docker/config/doujin-profile-proxy-secret`(600)へ。画面には出していない | ファイルを消す |
+| Caddyfile | 先頭に全体設定 `{ on_demand_tls { ask http://localhost:5381/doujin-profile-tls-ask } }`、末尾に §2・§4 と同じ `dp.no32.tk, *.dp.no32.tk`(`header_down Location` の書き戻しも)と `http://localhost:5381` のブロック。合言葉だけ `{env.…}` を `{file./config/doujin-profile-proxy-secret}` に替えた | 退避を戻す |
+| 反映 | `caddy validate` → `caddy reload`(コンテナは作り直していない。同居サービスは止まっていない) | — |
+
+確かめたこと:
+
+| 確認 | 結果 |
+|---|---|
+| `https://dp.no32.tk/`・`https://ftsf.dp.no32.tk/` | 200(初回は証明書の取得込みで 10〜12 秒)。タイトルはそれぞれ「同人プロフィール」と f_tsf のもの(= 本当のホスト名が届いている) |
+| 証明書 | Let's Encrypt(YE1)、on-demand で取れた |
+| `ask` | `ftsf.dp.no32.tk`・`dp.no32.tk` は 200、無い名前は 404。無いサブドメインに https でつなぐと TLS で断られる |
+| `wp-login.php` | 200(国内なので国外 IP フィルタに掛からない) |
+| `/wp-admin` | 301 → `https://ftsf.dp.no32.tk/wp-admin/`(書き戻しが効いている)。その先は 302 でログインへ |
+| 画像 | 200 `image/jpeg` |
+| `wp dp doctor` | NG なし |
+| 同居サービス | `a1-free.no32.tk` 200、`nilkani06`・`zerozari00` 401(変更前と同じ) |
+
+残したもの・気づいたこと:
+
+- e2-micro の Caddy の doujin-profile のブロックと合言葉はそのまま(DNS を戻せば切り戻せる)。片づけるかは T55.3。
+- **DNS を CNAME にしたので `dp.no32.tk` の SPF の TXT(`v=spf1 a:www1191.sakura.ne.jp ~all`)が引けなくなった**(CNAME は同じ名前に他のレコードを持てない)。招待メールの差出人と Return-Path は `noreply@dp.no32.tk` で、DKIM もまだ無いので、Gmail に断られうる(2026-10-25 と同じ `550-5.7.26`)。直すには `dp.no32.tk` だけ CNAME をやめて A(161.33.196.121)と TXT にする(`*.dp.no32.tk` は CNAME のままでよい)。T55.2。
+- 訪問者の IP の受け取り(`REMOTE_ADDR`)は、設定が e2-micro と同じなので働くはずだが、ログインのセッションの記録ではまだ確かめていない。T55.1。
