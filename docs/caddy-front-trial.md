@@ -285,3 +285,24 @@ Caddyfile の退避は `/etc/caddy/Caddyfile.bak-20261024-0400`。足したも�
 5. 気をつけること: ログインの Cookie はドメインごと。ftsf さんは `https://ftsf.me/wp-login.php` でログインし直す。
 
 戻し方: `wp search-replace 'ftsf.me' 'ftsf.dp.no32.tk' --url=ftsf.me --skip-columns=guid`(または DB の退避を戻す)、Caddyfile の退避を戻して reload、DNS の A を `219.94.129.231` に戻す。
+
+### 6.3 切り替えの結果(2026-11-27)
+
+サイト所有者「ftsf.me から引けるようにしたけどアクセスできなくね？」(A が a1-free を向いたが、サイトのアドレスがまだ旧のままで `ask` が断り、TLS で失敗していた)→ すぐ 6.2 を行った。
+
+| 変更 | 内容 |
+|---|---|
+| 退避 | `~/dumps/pre-doujin-profile-custom-domain-20261127/db.sql`(`Dump completed` あり) |
+| サイトのアドレス | `wp search-replace 'ftsf.dp.no32.tk' 'ftsf.me' --url=ftsf.dp.no32.tk --skip-columns=guid` で 3 か所(`wp_blogs` の domain、`home`・`siteurl`) |
+| a1-free | Caddyfile を `Caddyfile.bak-doujin-profile-20261127-1516` に退避し、`ftsf.dp.no32.tk, www.ftsf.me { redir https://ftsf.me{uri} 301 }` を足して reload |
+
+| 確認 | 結果 |
+|---|---|
+| `https://ftsf.me/` | 200(初回は証明書の取得込みで 12 秒)。ページ内に旧アドレスは 0、canonical と og:url は `https://ftsf.me/` |
+| 証明書 | `ftsf.me`・`www.ftsf.me` とも Let's Encrypt |
+| `https://ftsf.dp.no32.tk/works/` | 301 → `https://ftsf.me/works/` |
+| `https://www.ftsf.me/` | 301 → `https://ftsf.me/` |
+| `/wp-admin`・`wp-login.php` | 301 → `https://ftsf.me/wp-admin/`、200 |
+| 画像・`wp dp doctor`・`dp.no32.tk`・同居サービス | 200・NG なし・200・変わらず |
+
+残り: `ftsf.me` の MX がまだ `10 ftsf.me.`(T8.2)。

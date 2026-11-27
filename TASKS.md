@@ -27,8 +27,8 @@ doujin-profile の仕事と、決めることの一覧。**ここが台帳の正
 - [ ] **T7** メインサイト `https://dp.no32.tk/` に何を出すか — 推奨: 当面は案内と規約だけ。プロフィールの一覧は出さない(成人向けサイトを一覧に並べるかという問題も付いてくる)
 - [~] **T8** 元ドメイン `ftsf.me` の扱いと、独自ドメイン対応の時期。2026-11-27 サイト所有者「ftsf.me を ftsf.dp.no32.tk に向けるから ftsf.me が ftsf.dp.no32.tk の内容を表示するようにしたい」→ 推奨どおり割り当てる(`docs/caddy-front-trial.md` §6)
   - [x] **T8.1** 向ける前の用意: `wp-config.php` の受け取りを独自ドメインにも広げ、a1-free の Caddy に独自ドメインを on-demand で受けるブロックを足す。2026-11-27
-  - [?] **T8.2** DNS: `ftsf.me` の MX を `10 www1191.sakura.ne.jp.` にし、A を `161.33.196.121` にする 👤(MX を先に変えないと `@ftsf.me` のメールが受け取れなくなる)
-  - [ ] **T8.3** 切り替え: サイトのアドレスを `ftsf.me` に、`ftsf.dp.no32.tk` と `www.ftsf.me` を 301 で `ftsf.me` へ。確かめる
+  - [~] **T8.2** DNS: `ftsf.me` の MX を `10 www1191.sakura.ne.jp.` にし、A を `161.33.196.121` にする 👤。2026-11-27 A は変わった(dns.ne.jp で確認)。**MX はまだ `10 ftsf.me.` のままで、`@ftsf.me` 宛てのメールが a1-free に向いている**(サイト所有者に依頼済み)
+  - [x] **T8.3** 切り替え: サイトのアドレスを `ftsf.me` に、`ftsf.dp.no32.tk` と `www.ftsf.me` を 301 で `ftsf.me` へ。完了 2026-11-27(`docs/caddy-front-trial.md` §6.3)
   旧: — 推奨: `ftsf.me` を `ftsf.dp.no32.tk` のサイトに割り当てる(canonical もそちら)。実装は T34(spec §11)
 - [ ] **T9** 二言語(ja/en) — 推奨: 独自ブロックの文言だけ対応(en は任意。spec §2 の二言語の行)
 - [ ] **T10** サイトごとの GA4 測定 ID — 推奨: 見送り(サブドメインごとに Cookie が分かれるので技術的な支障は減った)
