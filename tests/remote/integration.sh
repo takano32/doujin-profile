@@ -61,6 +61,9 @@ wp config create --path="$WP" --dbname=doujin_profile_test --dbuser=unused --dbp
 define( 'WP_DEBUG', true );
 define( 'WP_DEBUG_DISPLAY', false );
 define( 'WP_DEBUG_LOG', '$ROOT/debug.log' );
+// 試験の WordPress は外に出ない (リンクのアイコンを取りに行く保存など)。テーマの取得だけ wordpress.org を通す
+define( 'WP_HTTP_BLOCK_EXTERNAL', true );
+define( 'WP_ACCESSIBLE_HOSTS', 'api.wordpress.org,downloads.wordpress.org' );
 EOF
 
 # 4. サブドメイン型の Multisite として設置 (メールは送らない)。ワイルドカード DNS の警告は出て構わない

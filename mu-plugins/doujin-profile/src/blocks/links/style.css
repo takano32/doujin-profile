@@ -1,0 +1,56 @@
+/*
+ * 表示の種類「カード」(is-style-cards。T57.1): アイコン付きのカードを格子に並べる。
+ * 色はテーマに任せ (文字・背景・線は currentColor とテーマの色の変数から)、形だけを決める。
+ */
+.doujin-profile-link-cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+	gap: 0.75rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.doujin-profile-link-card {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.4rem;
+	min-height: 5.5rem;
+	padding: 1rem 0.75rem;
+	border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+	border-radius: 16px;
+	background: var(--wp--preset--color--base, #fff);
+	box-shadow: 0 8px 24px rgb(0 0 0 / 6%);
+	color: inherit;
+	font-size: 0.85rem;
+	font-weight: 700;
+	text-align: center;
+	text-decoration: none;
+	transition: transform 0.15s ease;
+}
+
+.doujin-profile-link-card:hover,
+.doujin-profile-link-card:focus-visible {
+	transform: translateY(-2px);
+}
+
+.doujin-profile-link-card__icon {
+	width: 32px;
+	height: 32px;
+	border-radius: 6px;
+	object-fit: contain;
+}
+
+.doujin-profile-link-card__icon.is-initial {
+	display: grid;
+	place-items: center;
+	border-radius: 50%;
+	background: color-mix(in srgb, currentColor 10%, transparent);
+	font-weight: 800;
+}
+
+.doujin-profile-links .doujin-profile-affiliate-note {
+	text-align: center;
+}

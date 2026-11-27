@@ -13,6 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use DoujinProfile\Blocks\LinkLabel;
 use DoujinProfile\Data\ReleaseLabel;
+use DoujinProfile\Links\IconSource;
 
 /**
  * ブロックエディタからのプレビュー描画 (REST の block-renderer) かどうか。
@@ -81,6 +82,47 @@ function doujin_profile_render_link_buttons( $links, $classes = '', $with_verb =
 	}
 
 	$html = '<div class="wp-block-buttons is-layout-flex ' . esc_attr( trim( $classes ) ) . '">' . $buttons . '</div>';
+	if ( $sponsored ) {
+		$html .= '<p class="doujin-profile-affiliate-note"><small>※ アフィリエイトリンクを含みます</small></p>';
+	}
+
+	return $html;
+}
+
+/**
+ * リンクの一覧をアイコン付きのカードで描く (リンクのブロックの表示の種類「カード」。T57.1)。
+ *
+ * アイコンはサイトのメディアに置いたもの (includes/links/icons.php)。無ければ頭文字の丸。rel と注記はボタンと同じ。
+ *
+ * @param array $links 正規化済みのリンク。
+ * @return string 空の一覧なら空文字。
+ */
+function doujin_profile_render_link_cards( $links ) {
+	if ( empty( $links ) ) {
+		return '';
+	}
+
+	$cards     = '';
+	$sponsored = false;
+	foreach ( $links as $link ) {
+		if ( $link['sponsored'] ) {
+			$sponsored = true;
+		}
+		$label = doujin_profile_link_label( $link );
+		$icon  = doujin_profile_link_icon_url( $link );
+		$cards .= sprintf(
+			'<li><a class="doujin-profile-link-card doujin-profile-link--%1$s" href="%2$s" target="_blank" rel="%3$s">%4$s<span class="doujin-profile-link-card__label">%5$s</span></a></li>',
+			esc_attr( $link['service'] ),
+			esc_url( $link['url'] ),
+			esc_attr( LinkLabel::rel( (bool) $link['sponsored'] ) ),
+			'' !== $icon
+				? '<img class="doujin-profile-link-card__icon" src="' . esc_url( $icon ) . '" alt="" width="32" height="32" loading="lazy" decoding="async">'
+				: '<span class="doujin-profile-link-card__icon is-initial" aria-hidden="true">' . esc_html( IconSource::initial( $label ) ) . '</span>',
+			esc_html( $label )
+		);
+	}
+
+	$html = '<ul class="doujin-profile-link-cards">' . $cards . '</ul>';
 	if ( $sponsored ) {
 		$html .= '<p class="doujin-profile-affiliate-note"><small>※ アフィリエイトリンクを含みます</small></p>';
 	}

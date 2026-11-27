@@ -34,6 +34,7 @@ final class Export {
 			'name'     => doujin_profile_cli_site_name(),
 			'title'    => array( 'ja' => (string) get_option( 'blogname' ) ),
 			'lead'     => array( 'ja' => (string) get_option( 'blogdescription' ) ),
+			'icon'     => (string) wp_get_attachment_url( (int) get_option( 'site_icon' ) ),
 			'mature'   => is_multisite() && (bool) get_site()->mature,
 			'theme'    => get_stylesheet(),
 			'shops'    => Exchange::linksToJson( $links['shops'] ),

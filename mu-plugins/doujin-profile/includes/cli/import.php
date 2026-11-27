@@ -136,7 +136,7 @@ final class Import {
 	}
 
 	/**
-	 * サイトの項目: サークル名・リード文・リンク集・成人向けの印・テーマ。
+	 * サイトの項目: サークル名・リード文・アイコン・リンク集・成人向けの印・テーマ。
 	 *
 	 * @param array $data JSON 全体。
 	 */
@@ -147,6 +147,10 @@ final class Import {
 		}
 		if ( array_key_exists( 'lead', $data ) ) {
 			$this->set_option( 'blogdescription', Exchange::ja( $data['lead'] ), 'リード文' );
+		}
+
+		if ( ! empty( $data['icon'] ) ) {
+			$this->import_icon( $data['icon'], '' !== $title ? $title : doujin_profile_cli_site_name() );
 		}
 
 		if ( array_key_exists( 'shops', $data ) || array_key_exists( 'accounts', $data ) ) {
@@ -180,6 +184,29 @@ final class Import {
 					switch_theme( $theme->get_stylesheet() );
 				}
 			}
+		}
+	}
+
+	/**
+	 * サイトのアイコン (site_icon。公開側のサイトロゴのブロックが読む site_logo も同じ画像に。マイページと同じ。T57.5)。
+	 * 画像の書き方は書影と同じ (https の URL・JSON からの道筋)。同じものを 2 回入れても二重にならない。
+	 *
+	 * @param mixed  $spec  JSON の値。
+	 * @param string $title サークル名 (添付の題名に使う)。
+	 */
+	private function import_icon( $spec, $title ) {
+		$id = $this->image( $spec, 0, "{$title} のアイコン", 'site-icon', 'アイコン' );
+		if ( is_wp_error( $id ) ) {
+			WP_CLI::warning( 'アイコン: ' . $id->get_error_message() );
+			return;
+		}
+		if ( $this->dry ) {
+			return;
+		}
+		if ( (int) get_option( 'site_icon' ) !== $id || (int) get_option( 'site_logo' ) !== $id ) {
+			$this->log( "  アイコンを添付 {$id} に" );
+			update_option( 'site_icon', $id );
+			update_option( 'site_logo', $id );
 		}
 	}
 

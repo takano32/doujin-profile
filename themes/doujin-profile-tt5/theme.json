@@ -33,7 +33,7 @@
 		}
 	},
 	"styles": {
-		"css": ".doujin-profile-link--fanza .wp-block-button__link{background:#e60012;color:#fff}.doujin-profile-link--dlsite .wp-block-button__link{background:#0054a6;color:#fff}.doujin-profile-work-card__release-label{display:inline-flex;padding:4px 9px;border-radius:999px;color:#5c25d8;background:rgba(122,60,255,.10);font-size:.84rem;font-weight:800}",
+		"css": ".doujin-profile-link--fanza .wp-block-button__link{background:#e60012;color:#fff}.doujin-profile-link--dlsite .wp-block-button__link{background:#0054a6;color:#fff}.doujin-profile-work-card__release-label{display:inline-flex;padding:4px 9px;border-radius:999px;color:#5c25d8;background:rgba(122,60,255,.10);font-size:.84rem;font-weight:800}.doujin-profile-lead{display:table;margin-inline:auto!important;max-width:720px;padding:10px 16px;border:1px solid var(--wp--preset--color--accent-6);border-radius:999px;background:rgba(255,255,255,.72);color:var(--wp--preset--color--accent-4);font-size:.9rem}",
 		"color": {
 			"gradient": "var:preset|gradient|haze"
 		},

@@ -1687,3 +1687,39 @@ Fable が Imsanity 2.9.4 と WordPress 7.1.3 のコードを読んで決めた�
 - 確かめたこと: `https://ftsf.me/` で FANZA が `rgb(230,0,18)`、DLsite が `rgb(0,84,166)`、発売日が薄紫の丸いバッジ(画面でも)。上の販売ページのボタンも同じ色になった。
 - セールのバッジは作らない(作品に期限と文言の項目を足すことになり、約 150〜250 行。今回は選ばれなかった)。
 - 今後: ftsf.me(元のサイト)から何かを写すときは、中身に加えて CSS の差分と画面も比べる。
+
+## 2026-11-27 ftsf.me の見た目と並びに寄せる(T57)
+
+| 日付 | 種別 | 内容 |
+|---|---|---|
+| 2026-11-27 | ユーザ指示 | 「なんかSNSのリンクとかもどうにかならん？もろもろを同期しつつ / ユーザーがワードプレスからも各種設定できるようにしてほしい」 |
+| 2026-11-27 | ユーザ裁定 | 揃えるもの(複数選択): 「SNS・販売ページをカードに」「欄の説明文と並び順」「ヘッダとフッタ」「リード文の丸い囲み」(4 つとも) |
+| 2026-11-27 | ユーザ裁定 | カードのアイコンの出どころ: 「サーバが取ってメディアに保存」(ほかの案: 各サービスのアイコンを同梱 (推奨にしていた)・持ち主が選ぶ・付けない) |
+
+- 調べたこと: Simple Icons(CC0)には 16 種のうち pixiv・X・note・Bluesky・Misskey・YouTube(と DMM)しか無い。各サービスのアイコンの URL は版の印入りのものが多く、決め打ちにすると壊れる。→ **サーバが、そのサービスのトップページ(種別ごとに決めた URL。「その他」はリンク先のサイトのトップ)を読んで `<link rel="apple-touch-icon">`・`<link rel="icon">` から大きいものを選び、だめなら `/favicon.ico`**。取れた画像はサイトのメディアに置き(添付の出どころの URL を持つので二重にならない)、種別ごとの対応を設定 `doujin_profile_link_icons` に持つ。取れなければ頭文字の丸。
+- いつ取るか: リンク集を保存したとき(マイページ・取り込み)に、アイコンがまだ無い種別だけ。`wp dp icons [--refresh]` で取り直せる。
+- 持ち主が変えられるところ: リンクの中身はマイページ、ボタンかカードかはブロックエディタ(ブロックの表示の種類)、説明文・並びはブロックエディタ(ホームの固定ページ)、ヘッダのメニュー・フッタはサイトエディタ、アイコンはマイページ。
+- 配備は本体の入れ替え式(AGENTS)で。前に `~/dumps/` へ退避。
+
+### T57 配備の手順(実行前に記す)
+
+1. 退避: `~/dumps/pre-doujin-profile-link-cards-20261127/` に `mu-plugins.tgz`(`doujin-profile/`)・`themes.tgz`(`doujin-profile-tt5/`)・`db.sql`・ftsf のホームの固定ページの本文(`home-42.html`)。
+2. 本体は入れ替え式(T54.5 と同じ): `doujin-profile.new/` に複製して rsync → `mv` で入れ替え。子テーマは `scripts/deploy.sh --themes --go`(部品 2 つと theme.json だけ)。
+3. ftsf のホームの固定ページ(ID 42)の本文を新しいパターンに(いまの本文が古いパターンと同じであることを確かめてから)。
+4. `wp dp icons --url=https://ftsf.me` でリンクのアイコンを取る。
+5. サイトのアイコン: ftsf.me の `favicon.png`(元のサイトから `--resolve` で取ったもの)を取り込みの素材の置き場に置き、`data/f_tsf.json` に `"icon": "favicon.png"` を足して `wp dp import`。
+6. 確かめ: `wp dp doctor`、`scripts/check-site.sh https://ftsf.me/`、トップ・作品ページが 200、画面(ヘッダのアイコンとメニュー・リード文の囲み・カード・フッタ)、マイページをコンソールのエラーなしで開けること。
+7. 問題なければ `doujin-profile.old/` を消す。
+
+戻し方: 本体は `mv doujin-profile doujin-profile.bad && mv doujin-profile.old doujin-profile`(`.old` を消したあとは `mu-plugins.tgz`)、子テーマは `themes.tgz` を展開、ホームの本文は `home-42.html` を `wp post update 42 --post_content=…` で、アイコンは `wp option delete doujin_profile_link_icons` と添付の削除、サイトのアイコンは `site_icon`・`site_logo` を 0 に。
+
+### T57 配備の結果(2026-11-27)
+
+- 試験: PHP 単体 103(`IconSource` 7 件を足した)、結合 42(`LinkIconsTest` を足した。試験の WordPress は `WP_HTTP_BLOCK_EXTERNAL` で外に出ない)、JS 53、lint 100 ファイル。どれも通った。`CliTest` の「f_tsf.json は作品 3 件」は JSON の件数から数えるように直した。
+- 退避 → 本体を入れ替え式で → 子テーマ → ホーム(ID 42。本文が古いパターンと同じことを確かめてから)→ `wp dp icons` → サイトのアイコン(`wp dp import`。2 回目は何も増えない)。
+- **ICO が置けなかった**: コアの許可は `ico = image/x-icon` だが中身の判定は `image/vnd.microsoft.icon` で食い違って弾かれる。フックに渡る中身の MIME も空だった(さくら)。アイコンを置くあいだだけ `wp_check_filetype_and_ext` で、自分で判定して通すようにした。FANZA と Circle.ms のアイコンが取れ、7 種すべてそろった。DLsite は `apple-touch-icon`(マスコットの絵)が選ばれ、ftsf.me の「DL」の favicon とは見た目が違う。
+- **独自ドメインでログインできなかった(T57.6)**: 一時ユーザで確かめたところ、`ftsf.me` ではパスワードが正しくてもログインできない。原因は、サブドメイン型ではコアが `COOKIE_DOMAIN` を `.dp.no32.tk` にし、`ftsf.me` の応答の Cookie をブラウザが受け取らないこと(ログインの試行の制限プラグインが、Cookie の検査のエラーを「ユーザー名またはパスワードが正しくありません」に置き換えて見せていた)。**T8.3 の切り替えのときに確かめておくべきだった**(Claude の確認漏れ)。`wp-config.php` を `~/dumps/pre-doujin-profile-cookie-domain-20261127/` に退避し、前段のヘッダの受け取りのあとに `COOKIE_DOMAIN` = 届いたホスト名 を足した。`ftsf.me` でのログイン → マイページ 200、`dp.no32.tk` でのログインも通る。
+  - ログインの試行の記録に、同日 15:42 に `49.109.101.211` から `f_tsf` という名前でのログインの失敗が 1 件あった(名前の違いか、この不具合か)。その IP の締め出しは 16:02 に切れている。
+- エディタのプレビューでカードが出なかった(`ServerSideRender` の `skipBlockSupportAttributes` が `className` も落とす)ので、`list` と `className` だけを送るように直した。エディタでも 7 枚のカードとアイコン、表示の種類「ボタン / カード」を確認。ホームのブロックは 17 個とも壊れていない。マイページはコンソールにエラーなし(ブロックエディタの 403 は、コメントを止めているプラグインが「メモ」の読み込みを断るもので、前から)。
+- 画面: ヘッダにアイコン・「TSFのF」・メニュー(作品 / 販売ページ / お知らせ・活動情報)、リード文の丸い囲み、作品、販売ページ(説明文 + カード 3 枚)、お知らせ・活動情報(説明文 + カード 4 枚)、フッタ「© TSFのF All rights reserved.」。
+- 片づけ: 一時ユーザ `dptestt57` を消した(ユーザは takano32・ftsf)。`doujin-profile.old/` を消した(退避の tgz は残す)。サイトは 1・4 のまま。

@@ -132,7 +132,8 @@ final class CliTest extends IntegrationTestCase {
 		$r     = self::wpSite( 'dp import ' . escapeshellarg( $f_tsf ) . ' --dry-run' );
 		$this->assertSame( 0, $r['code'], $r['out'] );
 		$this->assertStringContainsString( '書影: 作品番号 ', $r['out'] );
-		$this->assertStringContainsString( 'Success: dry-run: 作品 3 件', $r['out'] );
+		$works = count( json_decode( (string) file_get_contents( $f_tsf ), true )['works'] );
+		$this->assertStringContainsString( "Success: dry-run: 作品 {$works} 件", $r['out'] );
 	}
 
 	/**

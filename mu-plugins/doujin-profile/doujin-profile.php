@@ -8,6 +8,7 @@
  *   lib/Data/                         サービス種別・リンクの正規化・サンプル ID・発売日時 (公開日時のルール)・発売日の表記
  *   lib/Import/                       作品番号・FANZA と DLsite の URL と JSON の解釈・サンプルの URL・画像の応答の判定・添付の題名
  *   lib/Blocks/LinkLabel.php          リンクボタンの表示名と rel
+ *   lib/Links/IconSource.php          リンクのカードのアイコンの探し方 (トップページの指定から候補を選ぶ)
  *   lib/Head/MetaTags.php             head の meta の組み立て
  *   lib/Login/Redirect.php            ログイン後の送り先の判定
  *   lib/Search/ArtistSearch.php       作家名の検索の SQL
@@ -17,6 +18,7 @@
  *   includes/login-redirect.php       ログイン後にマイページへ直行
  *   includes/my-page/                 マイページの入れ物 (メニュー・スクリプトの読み込み)
  *   includes/import/                  書影・サンプルの取り込み (REST の入口・作品情報の取り方・メディアへの保存。唯一の独自 REST)
+ *   includes/links/icons.php          リンクのカードのアイコンを取ってメディアに置く (設定 doujin_profile_link_icons)
  *   includes/blocks/                  公開側の独自ブロックの登録と、render.php が共用する描き方 (ブロックの定義は src/blocks/)
  *   includes/patterns.php             パターン (プロフィールの見出し・トップページ)
  *   includes/init-site.php            新しいサイトの初期設定 (wp_initialize_site。https・初期データの削除・トップページ)
@@ -54,6 +56,7 @@ require_once DOUJIN_PROFILE_DIR . '/includes/my-page/assets.php';
 require_once DOUJIN_PROFILE_DIR . '/includes/import/rest.php';
 require_once DOUJIN_PROFILE_DIR . '/includes/import/sources.php';
 require_once DOUJIN_PROFILE_DIR . '/includes/import/media.php';
+require_once DOUJIN_PROFILE_DIR . '/includes/links/icons.php';
 require_once DOUJIN_PROFILE_DIR . '/includes/blocks/register.php';
 require_once DOUJIN_PROFILE_DIR . '/includes/blocks/render.php';
 require_once DOUJIN_PROFILE_DIR . '/includes/patterns.php';

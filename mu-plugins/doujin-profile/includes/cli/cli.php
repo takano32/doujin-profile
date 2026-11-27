@@ -8,6 +8,7 @@
  *   wp dp invite <名前> <メール> [--title=] [--mature] [--user=] [--dry-run] 招待: サイトと持ち主を作り、準備中で始める (spec §7.4) (includes/cli/invite.php)
  *   wp dp publish <名前> [--unpublish]                                    準備中を解く / 戻す (spec §7.6。持ち主はマイページでも公開できる) (includes/cli/publish.php)
  *   wp dp doctor [--url=<サイト>] [--fix]                                 点検 (読み取り。--fix は安全な 3 つだけ直す) (includes/cli/doctor.php)
+ *   wp dp icons --url=<サイト> [--refresh]                                リンクのカードのアイコンを取る・取り直す (includes/cli/icons.php)
  *
  * 親の「doujin」は説明だけの入れ物 (includes/cli/command.php) で、子は 1 つずつ別のクラス (__invoke) として登録する。
  * 交換形式の決まり (lib/Cli/Exchange.php)・点検の記録と判定 (lib/Cli/DoctorReport.php・DoctorRules.php) は WordPress を読まない純粋なロジック。
@@ -31,6 +32,7 @@ require_once __DIR__ . '/export.php';
 require_once __DIR__ . '/invite.php';
 require_once __DIR__ . '/publish.php';
 require_once __DIR__ . '/doctor.php';
+require_once __DIR__ . '/icons.php';
 
 WP_CLI::add_command( 'dp', 'DoujinProfile\Commands\Command' );
 WP_CLI::add_command( 'dp init-site', 'DoujinProfile\Commands\InitSite' );
@@ -39,3 +41,4 @@ WP_CLI::add_command( 'dp export', 'DoujinProfile\Commands\Export' );
 WP_CLI::add_command( 'dp invite', 'DoujinProfile\Commands\Invite' );
 WP_CLI::add_command( 'dp publish', 'DoujinProfile\Commands\Publish' );
 WP_CLI::add_command( 'dp doctor', 'DoujinProfile\Commands\Doctor' );
+WP_CLI::add_command( 'dp icons', 'DoujinProfile\Commands\Icons' );

@@ -71,9 +71,21 @@
     }
   },
   "editorScript": "file:./index.js",
+  "styles": [
+    {
+      "name": "default",
+      "label": "ボタン",
+      "isDefault": true
+    },
+    {
+      "name": "cards",
+      "label": "カード"
+    }
+  ],
   "style": [
     "wp-block-buttons",
-    "wp-block-button"
+    "wp-block-button",
+    "file:./style-index.css"
   ],
   "render": "file:./render.php"
 }

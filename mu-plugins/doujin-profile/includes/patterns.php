@@ -6,8 +6,9 @@
  * (サイトロゴ・サイトのタイトル・キャッチフレーズ) をパターンで出す。サイトロゴのブロックは設定 site_logo を
  * 表示するので、マイページはアイコン (site_icon) を保存するときに site_logo も同じ画像にする。
  *
- * トップページ (フロントページ) のスターターパターンは、見出し → 販売ページのリンク → 作品 (クエリーループ +
- * さらに作品を見る) → お知らせ・活動情報のリンク。固定ページに入れて「ホームページの表示」に設定する (§6.1)。
+ * トップページ (フロントページ) のスターターパターンは、見出し → 作品 (クエリーループ + さらに作品を見る) →
+ * 販売ページ (説明文 + カード) → お知らせ・活動情報 (説明文 + カード)。f_tsf (ftsf.me) の並び (T57.2)。
+ * 見出しの id (works・shops・accounts) は、子テーマのヘッダのメニューの飛び先。固定ページに入れて「ホームページの表示」に設定する (§6.1)。
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -26,7 +27,7 @@ function doujin_profile_pattern_profile_header() {
 
 <!-- wp:site-title {"level":1,"textAlign":"center","isLink":false} /-->
 
-<!-- wp:site-tagline {"textAlign":"center"} /--></div>
+<!-- wp:site-tagline {"textAlign":"center","className":"doujin-profile-lead"} /--></div>
 <!-- /wp:group -->
 HTML;
 }
@@ -38,10 +39,8 @@ HTML;
  */
 function doujin_profile_pattern_front_page() {
 	return doujin_profile_pattern_profile_header() . "\n\n" . <<<'HTML'
-<!-- wp:doujin-profile/links {"list":"shops"} /-->
-
-<!-- wp:heading {"textAlign":"center"} -->
-<h2 class="wp-block-heading has-text-align-center">作品</h2>
+<!-- wp:heading {"textAlign":"center","anchor":"works"} -->
+<h2 class="wp-block-heading has-text-align-center" id="works">作品</h2>
 <!-- /wp:heading -->
 
 <!-- wp:query {"queryId":1,"query":{"perPage":6,"pages":0,"offset":0,"postType":"post","order":"desc","orderBy":"date","author":"","search":"","exclude":[],"sticky":"","inherit":false},"enhancedPagination":false} -->
@@ -58,11 +57,25 @@ function doujin_profile_pattern_front_page() {
 <!-- /wp:query-no-results --></div>
 <!-- /wp:query -->
 
-<!-- wp:heading {"textAlign":"center"} -->
-<h2 class="wp-block-heading has-text-align-center">お知らせ・活動情報</h2>
+<!-- wp:heading {"textAlign":"center","anchor":"shops"} -->
+<h2 class="wp-block-heading has-text-align-center" id="shops">販売ページ</h2>
 <!-- /wp:heading -->
 
-<!-- wp:doujin-profile/links {"list":"accounts"} /-->
+<!-- wp:paragraph {"align":"center"} -->
+<p class="has-text-align-center">サークル作品一覧はこちらから。</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:doujin-profile/links {"list":"shops","className":"is-style-cards"} /-->
+
+<!-- wp:heading {"textAlign":"center","anchor":"accounts"} -->
+<h2 class="wp-block-heading has-text-align-center" id="accounts">お知らせ・活動情報</h2>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph {"align":"center"} -->
+<p class="has-text-align-center">更新情報・告知・記事はこちらから。</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:doujin-profile/links {"list":"accounts","className":"is-style-cards"} /-->
 HTML;
 }
 
@@ -86,7 +99,7 @@ function doujin_profile_register_patterns() {
 		'doujin-profile/front-page',
 		array(
 			'title'       => 'サークル紹介のトップページ',
-			'description' => 'プロフィールの見出し、販売ページ、作品 6 件と「さらに作品を見る」、お知らせ・活動情報。固定ページに入れて「ホームページの表示」にする。',
+			'description' => 'プロフィールの見出し、作品 6 件と「さらに作品を見る」、販売ページ、お知らせ・活動情報 (リンクはカード)。固定ページに入れて「ホームページの表示」にする。',
 			'categories'  => array( 'doujin-profile' ),
 			'blockTypes'  => array( 'core/post-content' ),
 			'postTypes'   => array( 'page' ),
