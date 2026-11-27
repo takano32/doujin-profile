@@ -305,4 +305,4 @@ Caddyfile の退避は `/etc/caddy/Caddyfile.bak-20261024-0400`。足したも�
 | `/wp-admin`・`wp-login.php` | 301 → `https://ftsf.me/wp-admin/`、200 |
 | 画像・`wp dp doctor`・`dp.no32.tk`・同居サービス | 200・NG なし・200・変わらず |
 
-残り: `ftsf.me` の MX がまだ `10 ftsf.me.`(T8.2)。
+MX: サイト所有者が `10 www1191.sakura.ne.jp.` に直した(「MX 更新してみた」)。dns.ne.jp・8.8.8.8・1.1.1.1 で引け、www1191 の 25 番は開いている。A を変えてから MX を直すまでの間に `@ftsf.me` 宛てに送られたメールは、送り手の側で再送されるか戻っているはず(a1-free は 25 番で受けていない)。
