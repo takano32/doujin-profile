@@ -294,7 +294,7 @@ Caddyfile の退避は `/etc/caddy/Caddyfile.bak-20261024-0400`。足したも�
 |---|---|
 | 退避 | `~/dumps/pre-doujin-profile-custom-domain-20261127/db.sql`(`Dump completed` あり) |
 | サイトのアドレス | `wp search-replace 'ftsf.dp.no32.tk' 'ftsf.me' --url=ftsf.dp.no32.tk --skip-columns=guid` で 3 か所(`wp_blogs` の domain、`home`・`siteurl`) |
-| a1-free | Caddyfile を `Caddyfile.bak-doujin-profile-20261127-1516` に退避し、`ftsf.dp.no32.tk, www.ftsf.me { redir https://ftsf.me{uri} 301 }` を足して reload |
+| a1-free | Caddyfile を `Caddyfile.bak-doujin-profile-20261127-0636` に退避し、`ftsf.dp.no32.tk, www.ftsf.me { redir https://ftsf.me{uri} 301 }` を足して reload |
 
 | 確認 | 結果 |
 |---|---|
