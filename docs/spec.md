@@ -111,7 +111,7 @@
 - 有効なプラグイン: Limit Login Attempts Reloaded(ネットワーク。T50)、`auto-login-for-sakura-rental-server`(さくらが入れたもの)。
 - アップロードの上限は 5MB(CLI での値。Web 側は**未確認**)。ディスクは 300GB。
 - **前段: a1-free**(Oracle Cloud の東京、Ampere A1)の Docker の Caddy 2.11.9。`dp.no32.tk` と `*.dp.no32.tk` を受ける。同じ Caddy の後ろに別のサービスも同居している。2026-11-26 までは GCP の e2-micro(米国オレゴン)。
-- DNS(value-domain): `dp.no32.tk` と `*.dp.no32.tk` は `a1-free.no32.tk` への CNAME。`doujin-profile.no32.tk` はさくらへの CNAME。
+- DNS(value-domain): `dp.no32.tk` は A(a1-free の IP)と SPF の TXT、`*.dp.no32.tk` は `a1-free.no32.tk` への CNAME(`dp.no32.tk` を CNAME にすると TXT を置けない)。`doujin-profile.no32.tk` はさくらへの CNAME。
 - コアは自動更新される(同日中に 7.0.2 → 7.1.3 を観測)。コアの公開 API だけに依存し、更新で壊れにくく書く。
 - 変換前のバックアップは `~/dumps/pre-multisite-20261024-1254/`。戻し方は [`caddy-front-trial.md`](caddy-front-trial.md) §4。
 - **旧ホスト**(ターゲット `xserver`、Xserver for WordPress の `profile.xwp.jp`): 2026-09-18 の状態のまま(サブディレクトリ型の Multisite、`/` と `/ftsf/`)。扱いは T26。

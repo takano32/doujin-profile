@@ -256,3 +256,4 @@ Caddyfile の退避は `/etc/caddy/Caddyfile.bak-20261024-0400`。足したも�
 - e2-micro の Caddy の doujin-profile のブロックと合言葉はそのまま(DNS を戻せば切り戻せる)。片づけるかは T55.3。
 - **DNS を CNAME にしたので `dp.no32.tk` の SPF の TXT(`v=spf1 a:www1191.sakura.ne.jp ~all`)が引けなくなった**(CNAME は同じ名前に他のレコードを持てない)。招待メールの差出人と Return-Path は `noreply@dp.no32.tk` で、DKIM もまだ無いので、Gmail に断られうる(2026-10-25 と同じ `550-5.7.26`)。直すには `dp.no32.tk` だけ CNAME をやめて A(161.33.196.121)と TXT にする(`*.dp.no32.tk` は CNAME のままでよい)。T55.2。
 - 訪問者の IP の受け取り(`REMOTE_ADDR`)は、設定が e2-micro と同じなので働くはずだが、ログインのセッションの記録ではまだ確かめていない。T55.1。
+- 2026-11-27: サイト所有者が `dp.no32.tk` を A `161.33.196.121` と TXT `v=spf1 a:www1191.sakura.ne.jp ~all` にした(`*.dp.no32.tk` は CNAME のまま)。手元・8.8.8.8・1.1.1.1 で引け、`dp.no32.tk`・`ftsf.dp.no32.tk` は 200。**a1-free の IP が変わったら `dp.no32.tk` の A も直す。**
