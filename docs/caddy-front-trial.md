@@ -306,3 +306,19 @@ Caddyfile の退避は `/etc/caddy/Caddyfile.bak-20261024-0400`。足したも�
 | 画像・`wp dp doctor`・`dp.no32.tk`・同居サービス | 200・NG なし・200・変わらず |
 
 MX: サイト所有者が `10 www1191.sakura.ne.jp.` に直した(「MX 更新してみた」)。dns.ne.jp・8.8.8.8・1.1.1.1 で引け、www1191 の 25 番は開いている。A を変えてから MX を直すまでの間に `@ftsf.me` 宛てに送られたメールは、送り手の側で再送されるか戻っているはず(a1-free は 25 番で受けていない)。
+
+## 7. e2-micro の doujin-profile の設定を消した(2026-11-27、T55.3)
+
+サイト所有者「e2-micro にある dp の Caddy 設定を消していいよ」。消す前に確かめたこと: `dp.no32.tk`・`*.dp.no32.tk`・`ftsf.me` はどれも a1-free(161.33.196.121)を向き、e2-micro の Caddy のログには直近 24 時間 doujin-profile へのアクセスが 0 件。
+
+| 変更 | 内容 |
+|---|---|
+| 退避 | `/etc/caddy/Caddyfile.bak-doujin-profile-20261127-0721`。合言葉のファイルと systemd の上書きは `/root/doujin-profile-removed-20261127/`(root の 700。合言葉が入っているので、要らなくなったら消す) |
+| Caddyfile | 全体設定(`on_demand_tls` の `ask`)・`dp.no32.tk, *.dp.no32.tk`・`http://localhost:5381` の 3 つを消し、同居の `e2-micro.no32.tk` のブロックだけに。`caddy validate` を通してから置いた |
+| ほか | `/etc/caddy/doujin-profile.env` と `/etc/systemd/system/caddy.service.d/doujin-profile.conf`(と空になったディレクトリ)を消して `daemon-reload`。反映は `reload`(同居サービスを止めない。読み込み済みの環境変数は次の再起動で消える) |
+
+確かめたこと: Caddy は active、`e2-micro.no32.tk` は前と同じ応答(`/` 404、`/cxx_chatwork` 200)、`dp.no32.tk`・`ftsf.me` は a1-free 経由で 200。
+
+戻し方: 退避した Caddyfile を戻し、`/root/doujin-profile-removed-20261127/` の 2 つを元の場所へ戻して `daemon-reload` と `restart`(DNS も e2-micro に戻すなら)。
+
+残り: さくらの国外 IP アドレスフィルタでの e2-micro の許可(T55.3.1。パネルの作業)。

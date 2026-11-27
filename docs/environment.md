@@ -122,6 +122,8 @@ curl --resolve ftsf.me:443:219.94.129.231 https://ftsf.me/styles.css  # CSS
 
 ## C. 前段の Caddy(e2-micro。2026-11-26 まで)
 
+**2026-11-27 に doujin-profile の設定を消した**(`caddy-front-trial.md` §7)。以下は当時の記録。
+
 2026-10-24 に ssh と curl で確かめた事実(読み取りだけ)。移るかもしれない先 **`*.dp.no32.tk`**(検討中)の前段になる。
 
 | 項目 | 実測 |
