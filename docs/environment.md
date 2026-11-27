@@ -109,6 +109,17 @@ PHP の値(Web 側、2026-10-24): 当初は `upload_max_filesize` 5M・`post_max
 | さくらの国外 IP フィルタ | 国内の IP なので掛からない。`wp-login.php` は 200 |
 | `ask` を手で試すとき | `curl 'http://localhost:5381/doujin-profile-tls-ask?domain=<名前>'`。**`127.0.0.1` で試すと Host が合わず、どの名前でも空の 200 が返る**(Caddy の「合うブロックが無い」応答) |
 
+### 元の ftsf.me(f_tsf の静的サイト)を見るとき
+
+2026-11-27 から `ftsf.me` の DNS は a1-free(WordPress の ftsf のサイト)を向いている。**元の静的サイトはさくら(219.94.129.231)に残っているが、名前で引くと WordPress に着く**(サイト所有者の注意 2026-11-27)。元のサイトを見るときは、名前を `ftsf.me` のまま(SNI と Host)、さくらの IP に直接つなぐ:
+
+```sh
+curl --resolve ftsf.me:443:219.94.129.231 https://ftsf.me/            # HTML
+curl --resolve ftsf.me:443:219.94.129.231 https://ftsf.me/styles.css  # CSS
+```
+
+ブラウザで見るときは、取った HTML と CSS を手元で出す(T56.1 で行った)。
+
 ## C. 前段の Caddy(e2-micro。2026-11-26 まで)
 
 2026-10-24 に ssh と curl で確かめた事実(読み取りだけ)。移るかもしれない先 **`*.dp.no32.tk`**(検討中)の前段になる。
