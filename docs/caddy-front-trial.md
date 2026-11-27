@@ -257,3 +257,31 @@ Caddyfile の退避は `/etc/caddy/Caddyfile.bak-20261024-0400`。足したも�
 - **DNS を CNAME にしたので `dp.no32.tk` の SPF の TXT(`v=spf1 a:www1191.sakura.ne.jp ~all`)が引けなくなった**(CNAME は同じ名前に他のレコードを持てない)。招待メールの差出人と Return-Path は `noreply@dp.no32.tk` で、DKIM もまだ無いので、Gmail に断られうる(2026-10-25 と同じ `550-5.7.26`)。直すには `dp.no32.tk` だけ CNAME をやめて A(161.33.196.121)と TXT にする(`*.dp.no32.tk` は CNAME のままでよい)。T55.2。
 - 訪問者の IP の受け取り(`REMOTE_ADDR`)は、設定が e2-micro と同じなので働くはずだが、ログインのセッションの記録ではまだ確かめていない。T55.1。
 - 2026-11-27: サイト所有者が `dp.no32.tk` を A `161.33.196.121` と TXT `v=spf1 a:www1191.sakura.ne.jp ~all` にした(`*.dp.no32.tk` は CNAME のまま)。手元・8.8.8.8・1.1.1.1 で引け、`dp.no32.tk`・`ftsf.dp.no32.tk` は 200。**a1-free の IP が変わったら `dp.no32.tk` の A も直す。**
+
+## 6. 独自ドメイン `ftsf.me` を ftsf のサイトに割り当てる(T41・T8。2026-11-27)
+
+サイト所有者「ftsf.me を ftsf.dp.no32.tk に向けるから ftsf.me が ftsf.dp.no32.tk の内容を表示するようにしたい」。spec §11 のとおり、コア標準の独自ドメイン(サイトのアドレスを書き換える)で行う。サイトのアドレスは 1 つなので、**切り替えたあとは `ftsf.me` が正のアドレスになり、`ftsf.dp.no32.tk` は `https://ftsf.me/` へ 301 で送る**(Caddy で)。`www.ftsf.me` も `ftsf.me` へ 301。
+
+事前の調べ(2026-11-27): `ftsf.me` は A `219.94.129.231`(TTL 3600。DNS は dns.ne.jp)で今の f_tsf のサイトが出ている。`www.ftsf.me` は `ftsf.me` への CNAME。ftsf のサイトの DB で旧アドレスが出てくるのは、`home`・`siteurl` と `wp_blogs` の `domain`、それに投稿の `guid`(81 件。guid は書き換えないのが WordPress の流儀なので触らない)だけ。本文やメタには無い。
+
+**メールに注意**: `ftsf.me` の MX は `10 ftsf.me.`(= `ftsf.me` の A、さくら)で、SPF は `v=spf1 a:www1191.sakura.ne.jp mx ~all`。**A だけを a1-free に変えると、`@ftsf.me` 宛てのメールが a1-free(MTA なし)へ行って受け取れなくなる**。A を変える前か同時に、MX を `10 www1191.sakura.ne.jp.` にする(SPF の `mx` もそれで www1191 を指し、送信の照合は変わらない)。
+
+### 6.1 向ける前(いまの表示は変わらない)。2026-11-27 04:20 JST 実施
+
+結果: 退避は `~/dumps/pre-doujin-profile-custom-domain-20261127/wp-config.php` と a1-free の `Caddyfile.bak-doujin-profile-20261127-0423`。どちらのあとも `dp.no32.tk`・`ftsf.dp.no32.tk` は 200、同居サービスは変わらず。`ask` は `ftsf.me` に 404(まだサイトが無い)なので、a1-free で `ftsf.me` を受けても証明書は出ない(TLS で断る)。
+
+
+1. さくら: `wp-config.php` を `~/dumps/pre-doujin-profile-custom-domain-20261127/` に退避(700/600)。前段のヘッダの受け取りの正規表現を `dp.no32.tk` 系だけから、**ホスト名の形をしたもの全般**(`/^[a-z0-9-]+(\.[a-z0-9-]+)+$/`)に広げる。合言葉の一致が本当の守り(spec §11)。
+   戻し方: 退避した `wp-config.php` を戻す。
+2. a1-free: Caddyfile を退避し、末尾に `https://`(ほかのブロックに合わない名前すべて)を on-demand TLS で受けて、`dp.no32.tk` と同じくさくらへ中継するブロックを足す。証明書は `ask` が「ネットワークにサイトがある名前」にしか出さないので、ほかの名前で濫用されない。
+   戻し方: 退避した Caddyfile を上書きで戻して reload。
+
+### 6.2 切り替え(サイト所有者が `ftsf.me` の A を `161.33.196.121` にして、a1-free を向いたのを確かめてから)
+
+1. さくら: DB を `~/dumps/pre-doujin-profile-custom-domain-20261127/db.sql` に退避。
+2. サイトのアドレスを書き換える: `wp_blogs` の `domain` を `ftsf.me` に、サイト 4 の `home`・`siteurl` を `https://ftsf.me` に(`wp search-replace 'ftsf.dp.no32.tk' 'ftsf.me' --url=ftsf.dp.no32.tk --skip-columns=guid`)。
+3. a1-free: `ftsf.dp.no32.tk` を `https://ftsf.me{uri}` へ 301 するブロックと、`www.ftsf.me` を同じく 301 するブロックを足す(どちらも通常の証明書。DNS が向いたあとに足すので取得は失敗しない)。
+4. 確かめる: `https://ftsf.me/` の表示・証明書・画像・`/wp-admin`・ログイン画面、`https://ftsf.dp.no32.tk/` と `https://www.ftsf.me/` の 301、`wp dp doctor`。
+5. 気をつけること: ログインの Cookie はドメインごと。ftsf さんは `https://ftsf.me/wp-login.php` でログインし直す。
+
+戻し方: `wp search-replace 'ftsf.me' 'ftsf.dp.no32.tk' --url=ftsf.me --skip-columns=guid`(または DB の退避を戻す)、Caddyfile の退避を戻して reload、DNS の A を `219.94.129.231` に戻す。
