@@ -19,10 +19,10 @@
 - **本番はさくらのレンタルサーバ**(`~/www/doujin-profile/`)。**サブドメイン型の Multisite** で、ネットワークは `https://dp.no32.tk/`、各サイトは `https://<名前>.dp.no32.tk/`(spec v0.8)。サイトはメインサイト(blog_id 1)と `ftsf.me`(blog_id 4。**2026-11-27 から独自ドメイン**。旧アドレス `ftsf.dp.no32.tk` と `www.ftsf.me` は a1-free の Caddy で 301。管理者 `ftsf`。f_tsf の作品 3 件・サンプル 54 枚を投入済み、成人向けの印あり、公開中)。ユーザは `takano32` と `ftsf`(どちらも特権管理者)。一時ユーザ・一時サイトは残っていない。
 - **前段に Caddy**(2026-11-26 から a1-free。Oracle Cloud の東京、Docker の Caddy 2.11。それまでは GCP の e2-micro、米国)。サイトごとの証明書(on-demand TLS + ask)と、さくらへの中継。本当のホスト名と訪問者の IP は合言葉付きのヘッダで渡し、`wp-config.php` の数行で受け取る。手順と戻し方は `docs/caddy-front-trial.md`。a1-free は国内なので、さくらの国外 IP フィルタには掛からない(e2-micro の IP を許可した設定(T25)は、さくらのパネルに残っている。T55.3.1)。
 - **DNS**(Value-Domain): `dp.no32.tk` は A(161.33.196.121 = a1-free)と SPF の TXT、`*.dp.no32.tk` は `a1-free.no32.tk` への CNAME(2026-11-27、サイト所有者。T55.2)。**a1-free の IP が変わったら `dp.no32.tk` の A も直す**。**`*.no32.tk` のワイルドカードがあるので、`dp.no32.tk` に何かレコードを足すと配下がワイルドカードから外れる**(2026-10-25 の障害。design-log)。DNS を案内する前にゾーンの構造を確かめる。
-- **本体 `mu-plugins/doujin-profile/` は配備済み**: データ層、マイページ(作品・サンプルのドラッグ、FANZA/DLsite の作品番号から書影・サンプルを取り込む、リンク集、「公開する」)、公開側のブロック、準備中、年齢確認(成人向けのサイトだけ。検索エンジンには載せる)、head(OGP)、WP-CLI(`wp dp init-site|import|export|invite|publish|doctor|icons`)。子テーマ `themes/doujin-profile-tt5/` も配備済み(`scripts/deploy.sh --themes`)。元の巨大画像は `mu-plugins/doujin-profile-discard-original-image.php` で消す。
+- **本体 `mu-plugins/doujin-profile/` は配備済み**: データ層、マイページ(作品ごとの販売先、サンプルのドラッグ、FANZA/DLsite の商品 ID から発売日時・パッケージ画像・サンプルを取り込む、リンク集、「公開する」)、公開側のブロック、準備中、年齢確認(成人向けのサイトだけ。検索エンジンには載せる)、head(OGP)、WP-CLI(`wp dp init-site|import|export|invite|publish|doctor|icons`)。子テーマ `themes/doujin-profile-tt5/` も配備済み(`scripts/deploy.sh --themes`)。元の巨大画像は `mu-plugins/doujin-profile-discard-original-image.php` で消す。
 - **ftsf.me に寄せた見た目(2026-11-27。T57)**: リンクのブロックに表示の種類「カード」(アイコンはサーバがサービスのトップページから取ってサイトのメディアに置く。`wp dp icons`)、ホームは見出し → 作品 → 販売ページ → お知らせ・活動情報(説明文 + カード)、子テーマのヘッダにアイコンと各欄へのメニュー、フッタは「© サイト名」。**独自ドメインでのログインのため、`wp-config.php` で `COOKIE_DOMAIN` を届いたホスト名にしている**(コアの既定 `.dp.no32.tk` だと独自ドメインでログインできない)。
 - JS は `mu-plugins/doujin-profile/` で `npm install` → `npm run build`(node 24.15 以上)、`build/` もコミットする(Actions がビルドし忘れを検査)。`deploy.sh` は `--delete` を使わないので、リポジトリで消したファイルはサーバでも手で消す。
-- **本体の構成(2026-11-05 のリファクタリング。T54)**: `lib/` が WordPress を読まない純粋なロジック(名前空間 `DoujinProfile\`、小さなオートローダ)、`includes/` が WordPress の糊(フック・REST・WP-CLI。関数名 `doujin_profile_*` は変えていない)。マイページの JS も `src/my-page/lib/`(純粋)と部品に分かれている。地図は `mu-plugins/doujin-profile/doujin-profile.php` の先頭と spec §12。
+- **本体の構成(2026-11-05 のリファクタリング。T54)**: `lib/` が WordPress を読まない純粋なロジック、`includes/` が WordPress の糊(フック・REST・WP-CLI)。どちらも名前空間 `DoujinProfile\` で、関数とクラスに接頭辞は付けない。設定・メタ・フック・CSS・HTML の属性など WordPress と共有する名前は `doujin_profile_` / `doujin-profile-` で始める(`doujin_` だけ・`dp_` は使わない)。**言葉・決まり・データの形の正本は `docs/domain.md`**(2026-12-25 にこの設計で書き直した。T60)。マイページの JS も `src/my-page/lib/`(純粋)と部品に分かれている。地図は `mu-plugins/doujin-profile/doujin-profile.php` の先頭と spec §12。
 - **試験は `scripts/test.sh`**(ユーザ裁定 2026-11-05「docker 使わずにリモートホストでテスト」「なるべくさくらで」): `scripts/test.sh js`(手元の vitest)、`scripts/test.sh php`(さくらの `~/doujin-profile-test/` に同期して `php -l` と PHPUnit の単体試験)、`scripts/test.sh integration`(同じ場所に本番と同じ版の WordPress を SQLite で使い捨てに設置して結合試験)、`scripts/test.sh`(すべて)。さくらで触るのは `~/doujin-profile-test/` だけ(本番の WordPress・DB には触れない。消してよい)。PHPUnit の phar は `tests/tools/` に取ってくる(gitignore)。
 - **メール**: 配布プラグイン WP Mail SMTP(ネットワーク有効)で、さくらの SMTP に認証して送る。設定は `wp-config.php` の `WPMS_*` 定数で、**パスワードはサイト所有者が入れた。Claude は値を見ない・表示しない**。招待メールが Gmail に届くことを確認済み。
 - 守りは wordpress.org の配布物のプラグインで: Limit Login Attempts Reloaded(ログイン。2 段階認証は求めない)、Disable Comments、Disable XML-RPC。どれもネットワーク有効。
@@ -62,7 +62,7 @@
 - 旧ホスト `xserver`(`profile.xwp.jp`)は Multisite なので、サイトを指すときは `--url=https://profile.xwp.jp/ftsf/`。
 - 変更の前に `~/dumps/` へバックアップ(`wp db export` など。無ければ 700 で作る)。手順と戻し方を先に文書にしてから実行する。一時的に作ったユーザやページは必ず消す。
 - サーバ上で直接編集しない。リポジトリが正本。
-- 旧ホストを捨てると決まるまでは、mu-plugin は **PHP 8.0 互換**で書く(さくらは 8.3)。サーバに node は無い(ビルドは手元で)。
+- mu-plugin は **PHP 8.3** で書く(本番のさくらと同じ版。ユーザ裁定 2026-12-25。旧ホストの 8.0 では動かない)。サーバに node は無い(ビルドは手元で)。
 - 初めて入るホストは、ssh のホスト鍵の確認が要る(`BatchMode` なので、`known_hosts` に無いと止まる)。
 
 ## 関連する場所

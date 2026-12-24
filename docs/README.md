@@ -15,7 +15,7 @@ doujin-profile は `https://profile.xwp.jp/<slug>/` にユーザごとの同人�
 | [`original-image-storage.md`](original-image-storage.md) | 元の大きい画像の置き場所の調査(T51) | 調査日 2026-10-24 |
 | [`owner-editor-design.md`](owner-editor-design.md) | かんたん編集画面の設計案と決めごと(T36。提案) | 裁定が出たら spec へ |
 | [`domain.md`](domain.md) | **ドメインの定義**: 言葉・関係・決まり。誰の事実か、いくつあるか、無いときどうなるか | 言葉はここが正。コードの名前と仕様書を合わせる |
-| [`shops-design.md`](shops-design.md) | **販売先の設計**(T58)。なぜ DLsite が付け足しになったかの分析と、直した形・移し替え・戻し方 | 実装したら spec へ要点を移す |
+| [`shops-design.md`](shops-design.md) | 販売先の設計の経緯(T58)。なぜ DLsite が付け足しになったかの分析 | 記録。いまの設計は `domain.md` |
 | [`environment.md`](environment.md) | 導入先で**実測した事実**と作業ガード | 確かめたことだけ。調査日と方法を明記 |
 | [`xserver-inquiry.md`](xserver-inquiry.md) | ホスト(Xserver)への**問い合わせ文案**と、回答ごとの次の動き | 送るのはサイト所有者。回答の原文は公開リポジトリに載せず、design-log には日付と要旨だけ |
 | [`multisite-trial.md`](multisite-trial.md) | 旧ホストでの Multisite 化の検証(T47)の**手順・結果・戻し方** | 変更の前に手順と戻し方を書き、実施後に結果を足す |
