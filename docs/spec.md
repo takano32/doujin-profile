@@ -581,7 +581,7 @@ SEO 系のプラグインをネットワークに入れる場合は、そちら�
 
 ### 10.2.1 前段の信頼
 
-- WordPress が `X-Doujin-Profile-*` を信用するのは、合言葉が一致したときだけ(§3.3)。合言葉は前段(a1-free の `~/opt/caddy-docker/config/doujin-profile-proxy-secret`。e2-micro の `/etc/caddy/doujin-profile.env` にも残る)とさくらの `wp-config.php` にだけある。リポジトリには入れない。
+- WordPress が `X-Doujin-Profile-*` を信用するのは、合言葉が一致したときだけ(§3.3)。合言葉は前段(a1-free の `~/opt/caddy-compose/config/doujin-profile-proxy-secret`。e2-micro の `/etc/caddy/doujin-profile.env` にも残る)とさくらの `wp-config.php` にだけある。リポジトリには入れない。
 - 合言葉を替えるときは、両方を同時に書き換える(片方だけだと、ヘッダが無視されてサイトの解決ができなくなる)。
 
 ### 10.3 堅牢化

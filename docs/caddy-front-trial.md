@@ -233,8 +233,8 @@ Caddyfile の退避は `/etc/caddy/Caddyfile.bak-20261024-0400`。足したも�
 
 | 変更 | 内容 | 戻し方 |
 |---|---|---|
-| 退避 | `~/opt/caddy-docker/Caddyfile.bak-doujin-profile-20261126-1606` | これを `Caddyfile` に**上書きで**戻して reload |
-| 合言葉 | e2-micro の `/etc/caddy/doujin-profile.env` から値だけをパイプで運び、`~/opt/caddy-docker/config/doujin-profile-proxy-secret`(600)へ。画面には出していない | ファイルを消す |
+| 退避 | `~/opt/caddy-compose/Caddyfile.bak-doujin-profile-20261126-1606` | これを `Caddyfile` に**上書きで**戻して reload |
+| 合言葉 | e2-micro の `/etc/caddy/doujin-profile.env` から値だけをパイプで運び、`~/opt/caddy-compose/config/doujin-profile-proxy-secret`(600)へ。画面には出していない | ファイルを消す |
 | Caddyfile | 先頭に全体設定 `{ on_demand_tls { ask http://localhost:5381/doujin-profile-tls-ask } }`、末尾に §2・§4 と同じ `dp.no32.tk, *.dp.no32.tk`(`header_down Location` の書き戻しも)と `http://localhost:5381` のブロック。合言葉だけ `{env.…}` を `{file./config/doujin-profile-proxy-secret}` に替えた | 退避を戻す |
 | 反映 | `caddy validate` → `caddy reload`(コンテナは作り直していない。同居サービスは止まっていない) | — |
 
