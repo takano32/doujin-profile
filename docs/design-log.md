@@ -1922,3 +1922,11 @@ Fable が Imsanity 2.9.4 と WordPress 7.1.3 のコードを読んで決めた�
 - マイページは、本番ではログインして見ていない(渡るデータと REST の応答だけを `ftsf` として確かめた)。画面の動きは、同じビルドを手元のブラウザで確かめた。
 - 確認の途中で見つけたもの(今回の公開とは別): 旧アドレス `ftsf.dp.no32.tk` が TLS の誤りで開けない。証明書は 2027 年 2 月まで有効だが、Caddy が `*.dp.no32.tk` の on-demand の決まりで扱い、ask が「サイトが無い」(404。サイトの正の名前が `ftsf.me` になったため)と答えるので使われない。証明書の記録が 2026-12-02 で止まっていて、そのあとの Caddy の再起動から開けなくなったとみられる。`ftsf.me` と `www.ftsf.me` は正常。
 - a1-free の Caddy の置き場は、2026-12-04 に `~/opt/caddy-docker` から `~/opt/caddy-compose` に改名されていた。
+
+## 2026-12-25 旧アドレス `ftsf.dp.no32.tk` の転送を復旧(T62)
+
+- ユーザ裁定 2026-12-25「はい / compose のやついじって」→ a1-free の `~/opt/caddy-compose/Caddyfile` の doujin-profile の部分だけを直した。
+- **原因の訂正**: 上の「結果」に書いた原因(ask が 404 を返すから)は違っていた。ask が 200 を返すようにしても開けなかった。本当の原因は、Caddy 2.10 からの決まり: `*.dp.no32.tk` の入口があると、それに含まれる名前の証明書を個別には用意しない(公式の文書とリリースノートで確認)。`*.dp.no32.tk` は on-demand で、ワイルドカードの証明書そのものは無いので、`ftsf.dp.no32.tk` に使う証明書が無くなっていた。
+- 直し方: 転送のブロックに `tls force_automate` を 1 行。先に入れた ask の変更は効いていなかったので戻した。
+- 確かめたこと: 旧アドレスは 301 で `https://ftsf.me/` の同じ道筋へ(証明書は有効、2027-02-24 まで)。同じ Caddy のほかの入口 9 つの応答は、前と同じ。
+- 控え: `~/opt/caddy-compose/Caddyfile.bak-20261225-before-doujin-profile-old-address`(600)。戻すときは `Caddyfile` に上書き(`cat 控え > Caddyfile`)して reload。

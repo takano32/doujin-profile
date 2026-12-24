@@ -280,7 +280,7 @@ Caddyfile の退避は `/etc/caddy/Caddyfile.bak-20261024-0400`。足したも�
 
 1. さくら: DB を `~/dumps/pre-doujin-profile-custom-domain-20261127/db.sql` に退避。
 2. サイトのアドレスを書き換える: `wp_blogs` の `domain` を `ftsf.me` に、サイト 4 の `home`・`siteurl` を `https://ftsf.me` に(`wp search-replace 'ftsf.dp.no32.tk' 'ftsf.me' --url=ftsf.dp.no32.tk --skip-columns=guid`)。
-3. a1-free: `ftsf.dp.no32.tk` を `https://ftsf.me{uri}` へ 301 するブロックと、`www.ftsf.me` を同じく 301 するブロックを足す(どちらも通常の証明書。DNS が向いたあとに足すので取得は失敗しない)。
+3. a1-free: `ftsf.dp.no32.tk` を `https://ftsf.me{uri}` へ 301 するブロックと、`www.ftsf.me` を同じく 301 するブロックを足す(どちらも通常の証明書。DNS が向いたあとに足すので取得は失敗しない)。 **ブロックに `tls force_automate` が要る**(Caddy 2.10 以降は、`*.dp.no32.tk` に含まれる名前の証明書を個別に用意しない。これが無くて旧アドレスが開けなくなり、2026-12-25 に足した)。
 4. 確かめる: `https://ftsf.me/` の表示・証明書・画像・`/wp-admin`・ログイン画面、`https://ftsf.dp.no32.tk/` と `https://www.ftsf.me/` の 301、`wp dp doctor`。
 5. 気をつけること: ログインの Cookie はドメインごと。ftsf さんは `https://ftsf.me/wp-login.php` でログインし直す。
 
