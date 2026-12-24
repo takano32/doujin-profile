@@ -25,4 +25,37 @@ final class SearchTest extends IntegrationTestCase {
 		$none = new WP_Query( array( 's' => 'zzz-no-such-artist', 'post_type' => 'post' ) );
 		$this->assertSame( array(), $none->posts );
 	}
+
+	/** 作家ごとの一覧と検索結果 (子テーマのひな形) は、作品カードだけを 1 作品に 1 枚並べる。固定ページは検索に出さない。 */
+	public function test_artist_and_search_pages_show_each_work_once(): void {
+		$this->useSite();
+		wp_set_current_user( 0 );
+		switch_theme( 'doujin-profile-tt5' );
+		$term = get_term_by( 'name', '作家A', 'doujin_profile_artist' );
+		$home = get_post( (int) get_option( 'page_on_front' ) );
+		$show = static function ( string $template, array $vars ): array {
+			global $wp_query, $wp_the_query;
+			$before       = $wp_query;
+			$wp_the_query = $wp_query = new WP_Query(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+			$wp_query->query( $vars );
+			$html     = do_blocks( get_block_template( "doujin-profile-tt5//{$template}" )->content );
+			$found    = $wp_query->posts;
+			$wp_query = $before; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+			wp_reset_postdata();
+			return array( $html, $found );
+		};
+
+		list( $html, $found ) = $show( 'archive', array( 'doujin_profile_artist' => $term->slug ) );
+		$this->assertCount( 1, $found );
+		$this->assertSame( array( 1, 0 ), array( substr_count( $html, '<article ' ), substr_count( $html, 'wp-block-post-title' ) ) );
+
+		list( $html, $found ) = $show( 'search', array( 's' => '作家A' ) );
+		$this->assertCount( 1, $found );
+		$this->assertSame( array( 1, 0 ), array( substr_count( $html, '<article ' ), substr_count( $html, 'wp-block-post-title' ) ) );
+
+		list( $html, $found ) = $show( 'search', array( 's' => '販売ページ' ) );
+		$this->assertStringContainsString( '販売ページ', $home->post_content );
+		$this->assertSame( array(), $found, '固定ページのホームは出さない' );
+		$this->assertStringContainsString( '見つかりませんでした', $html );
+	}
 }

@@ -46,6 +46,7 @@ final class PluginLoadsTest extends IntegrationTestCase {
 			array( 'doujin_profile_check_releases', 'check_all_releases', 10 ),
 			array( 'query_loop_block_query_vars', 'order_query_loop', 10 ),
 			array( 'pre_get_posts', 'order_artist_archive', 10 ),
+			array( 'pre_get_posts', 'search_works_only', 10 ),
 			array( 'updated_post_meta', 'write_old_work_on_change', 20 ),
 			array( 'rest_request_before_callbacks', 'reject_old_screen', 10 ),
 			array( 'posts_search', 'search_by_artist', 10 ),

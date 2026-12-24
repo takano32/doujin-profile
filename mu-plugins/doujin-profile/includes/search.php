@@ -52,3 +52,15 @@ function search_by_artist( $search, $query ) {
 	return ArtistSearch::wrap( $search, $tt_ids, $wpdb->posts, $wpdb->term_relationships, ! is_user_logged_in() );
 }
 add_filter( 'posts_search', __NAMESPACE__ . '\\search_by_artist', 10, 2 );
+
+/**
+ * サイト内検索は作品を探すもの。固定ページ (ホーム) は、結果の中にトップページが丸ごと入ってしまうので出さない。
+ *
+ * @param WP_Query $query クエリー。
+ */
+function search_works_only( $query ): void {
+	if ( ! is_admin() && $query->is_main_query() && $query->is_search() && ! $query->get( 'post_type' ) ) {
+		$query->set( 'post_type', WORK_POST_TYPE );
+	}
+}
+add_action( 'pre_get_posts', __NAMESPACE__ . '\\search_works_only' );
