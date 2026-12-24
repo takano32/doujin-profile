@@ -31,7 +31,7 @@ final class DoctorReport {
 	 * @param mixed         $ok    合格か。
 	 * @param string        $what  見たこと。
 	 * @param string        $fix   直し方 (人向け)。
-	 * @param callable|null $fixer --fix で行う直し (安全なものだけ)。
+	 * @param callable|null $fixer --fix で行う直し (安全なものだけ)。false を返したら、直せなかった (NG に数える)。
 	 */
 	public function check( mixed $ok, string $what, string $fix = '', ?callable $fixer = null ): void {
 		if ( $ok ) {
@@ -39,8 +39,12 @@ final class DoctorReport {
 			return;
 		}
 		if ( $fixer && $this->fix ) {
-			$fixer();
-			( $this->log )( "[FIXED] {$what} → 直した" );
+			if ( false !== $fixer() ) {
+				( $this->log )( "[FIXED] {$what} → 直した" );
+				return;
+			}
+			++$this->ng;
+			( $this->log )( "[NG] {$what} → 直せなかった" );
 			return;
 		}
 		++$this->ng;

@@ -71,6 +71,25 @@ final class ShareImage {
 		$at = self::place( imagesx( $package ), imagesy( $package ) );
 		imagecopyresampled( $canvas, $package, $at['x'], $at['y'], 0, 0, $at['width'], $at['height'], imagesx( $package ), imagesy( $package ) );
 
-		return @imagejpeg( $canvas, $target, self::JPEG_QUALITY ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- 書けなければ false
+		ob_start();
+		imagejpeg( $canvas, null, self::JPEG_QUALITY );
+		$jpeg = self::withColorProfile( (string) ob_get_clean(), $source );
+
+		return strlen( $jpeg ) === @file_put_contents( $target, $jpeg ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- 書けなければ false
+	}
+
+	/**
+	 * 元の JPEG の色の情報 (ICC プロファイル) を写す。GD は捨ててしまうので、Display P3 などの画像の色がくすむ。
+	 * 1 区画に入る RGB のものだけ (ほとんどがこれ)。CMYK は、GD が RGB に直した時点で合わなくなるので写さない。
+	 */
+	private static function withColorProfile( string $jpeg, string $source ): string {
+		$size    = @getimagesize( $source, $info ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		$profile = $info['APP2'] ?? '';
+		if ( 3 !== ( $size['channels'] ?? 0 ) || ! str_starts_with( $profile, "ICC_PROFILE\0\1\1" ) || ! str_starts_with( $jpeg, "\xFF\xD8\xFF\xE0" ) ) {
+			return $jpeg;
+		}
+		$at = 4 + unpack( 'n', $jpeg, 4 )[1]; // 先頭の印 (2) と JFIF の区画のあと
+
+		return substr( $jpeg, 0, $at ) . "\xFF\xE2" . pack( 'n', strlen( $profile ) + 2 ) . $profile . substr( $jpeg, $at );
 	}
 }

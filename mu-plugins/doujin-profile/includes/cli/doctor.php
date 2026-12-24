@@ -263,7 +263,7 @@ final class Doctor {
 
 			if ( has_post_thumbnail( $post ) ) {
 				$cover = (int) get_post_thumbnail_id( $post );
-				$this->check( has_share_image( $cover ), "{$label} の共有用の画像 (X などに出るもの) がある", "wp dp doctor --fix --url={$url}", static fn() => make_share_image( $cover ) );
+				$this->check( has_share_image( $cover ), "{$label} の共有用の画像 (X などに出るもの) がある", '--fix で作る (作れなければ、画像を読めないか、uploads に書けない)', static fn() => make_share_image( $cover ) );
 			} else {
 				++$no_cover;
 			}

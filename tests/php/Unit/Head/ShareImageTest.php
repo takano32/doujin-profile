@@ -85,6 +85,28 @@ final class ShareImageTest extends TestCase {
 		$this->assertFalse( ShareImage::draw( '/no/such/file.jpg', $target ) );
 	}
 
+	/** 元の JPEG の色の情報 (ICC プロファイル) を写す。 */
+	public function test_color_profile_is_carried_over(): void {
+		$image = imagecreatetruecolor( 560, 420 );
+		$plain = $this->file( '.jpg' );
+		imagejpeg( $image, $plain );
+		$profile = "ICC_PROFILE\0\1\1" . str_repeat( 'p', 548 );
+		$bytes   = (string) file_get_contents( $plain );
+		$tagged  = $this->file( '.jpg' );
+		file_put_contents( $tagged, substr( $bytes, 0, 20 ) . "\xFF\xE2" . pack( 'n', strlen( $profile ) + 2 ) . $profile . substr( $bytes, 20 ) );
+
+		$target = $this->file( '.jpg' );
+		$this->assertTrue( ShareImage::draw( $tagged, $target ) );
+		$size = getimagesize( $target, $info );
+		$this->assertSame( array( 880, 462 ), array_slice( $size, 0, 2 ) );
+		$this->assertSame( $profile, $info['APP2'] );
+		$this->assertNotFalse( imagecreatefromjpeg( $target ) );
+
+		$this->assertTrue( ShareImage::draw( $plain, $target ) );
+		getimagesize( $target, $none );
+		$this->assertArrayNotHasKey( 'APP2', $none );
+	}
+
 	private function file( string $extension ): string {
 		$this->files[] = $base = tempnam( sys_get_temp_dir(), 'doujin-profile-test-' );
 		$this->files[] = $base . $extension;

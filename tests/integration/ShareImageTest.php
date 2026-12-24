@@ -29,8 +29,8 @@ final class ShareImageTest extends IntegrationTestCase {
 		parent::tearDown();
 	}
 
-	private function upload( string $name = 'パッケージ.jpg' ): int {
-		$image = imagecreatetruecolor( 560, 420 );
+	private function upload( string $name = 'パッケージ.jpg', int $width = 560, int $height = 420 ): int {
+		$image = imagecreatetruecolor( $width, $height );
 		imagefill( $image, 0, 0, 0x3366cc );
 		ob_start();
 		imagejpeg( $image );
@@ -96,6 +96,46 @@ final class ShareImageTest extends IntegrationTestCase {
 
 		wp_delete_attachment( $cover, true );
 		$this->assertFileDoesNotExist( $file );
+	}
+
+	/** 管理画面の「画像を編集」は、添付 ID を変えずにファイルを替える。 */
+	public function test_editing_the_cover_in_the_media_library_redraws_it(): void {
+		$cover = $this->upload( 'edit.jpg' );
+		$this->posts[] = $work = wp_insert_post( array( 'post_type' => 'post', 'post_status' => 'publish', 'post_title' => '共有の見本 4' ) );
+		set_post_thumbnail( $work, $cover );
+		$before = self::shareFile( $cover );
+
+		require_once ABSPATH . 'wp-admin/includes/image-edit.php';
+		$_REQUEST = array( 'history' => wp_json_encode( array( array( 'r' => 180 ) ) ), 'target' => 'all', 'do' => 'save', 'context' => '' );
+		$saved    = wp_save_image( $cover );
+		$_REQUEST = array();
+		$this->assertObjectNotHasProperty( 'error', $saved, wp_json_encode( $saved ) );
+		$this->assertStringNotContainsString( '/edit.jpg', get_attached_file( $cover ) );
+		$this->assertTrue( has_share_image( $cover ) );
+		$this->assertNotSame( $before, self::shareFile( $cover ), '名前も変わるので、X に残った前の画像は使われない' );
+		$this->assertFileDoesNotExist( $before );
+		$this->assertStringContainsString( basename( self::shareFile( $cover ) ), self::meta( $work )['og:image'] );
+	}
+
+	public function test_it_never_shows_up_in_the_site_itself(): void {
+		$cover = $this->upload( 'wide.jpg', 1200, 630 ); // 共有用の画像と同じ縦横比
+		$this->posts[] = $work = wp_insert_post( array( 'post_type' => 'post', 'post_status' => 'publish', 'post_title' => '共有の見本 5' ) );
+		set_post_thumbnail( $work, $cover );
+		$this->assertTrue( has_share_image( $cover ) );
+		$html = get_the_post_thumbnail( $work, 'large' );
+		$this->assertStringContainsString( 'srcset=', $html );
+		$this->assertStringNotContainsString( 'share-', $html );
+	}
+
+	public function test_a_cover_that_cannot_be_read_is_reported_and_not_called_fixed(): void {
+		$cover = $this->upload( 'broken.jpg' );
+		file_put_contents( get_attached_file( $cover ), '画像ではない' );
+		$this->posts[] = $work = wp_insert_post( array( 'post_type' => 'post', 'post_status' => 'publish', 'post_title' => '共有の見本 6', 'post_content' => '<!-- wp:doujin-profile/work-card /-->' ) );
+		set_post_thumbnail( $work, $cover );
+		$this->assertFalse( has_share_image( $cover ) );
+		$this->assertStringEndsWith( 'broken.jpg', self::meta( $work )['og:image'], 'パッケージ画像のまま' );
+		$r = self::wpSite( 'dp doctor --fix' );
+		$this->assertStringContainsString( "[NG] 作品「共有の見本 6」(ID {$work}) の共有用の画像 (X などに出るもの) がある → 直せなかった", $r['out'] );
 	}
 
 	public function test_without_a_share_image_the_cover_itself_is_used_and_doctor_makes_it(): void {

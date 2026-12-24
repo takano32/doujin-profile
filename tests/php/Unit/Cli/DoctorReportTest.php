@@ -57,5 +57,8 @@ final class DoctorReportTest extends TestCase {
 		$this->assertSame( 1, $called );
 		$this->assertSame( 1, $report->ng() );
 		$this->assertSame( 'NG 1 件。直し方は各行の → のあと。', $report->summary() );
+
+		$report->check( false, '直しそこねる', 'ヒント', static fn(): bool => false );
+		$this->assertSame( array( '[NG] 直しそこねる → 直せなかった', 2 ), array( end( $this->lines ), $report->ng() ) );
 	}
 }
