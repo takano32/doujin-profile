@@ -10,6 +10,7 @@ namespace DoujinProfile\Commands;
 
 use DoujinProfile\Cli\DoctorReport;
 use DoujinProfile\Cli\DoctorRules;
+use DoujinProfile\Shops\Release;
 use WP_Block_Type_Registry;
 use WP_CLI;
 use WP_Theme;
@@ -94,7 +95,7 @@ final class Doctor {
 				&& WP_Block_Type_Registry::get_instance()->is_registered( "doujin-profile/{$block}" );
 			$this->check( $ok, "ブロック doujin-profile/{$block} のビルドがあり、登録されている", 'npm run build → コミット → scripts/deploy.sh --go' );
 		}
-		$this->check( taxonomy_exists( 'artist' ) && registered_meta_key_exists( 'post', 'doujin_release_at', 'post' ), '分類 artist と作品のメタが登録されている', '本体 (includes/data/) の読み込みを確かめる' );
+		$this->check( taxonomy_exists( 'artist' ) && registered_meta_key_exists( 'post', 'doujin_shops', 'post' ), '分類 artist と作品のメタが登録されている', '本体 (includes/data/) の読み込みを確かめる' );
 		$this->check( has_action( 'wp_footer', 'doujin_profile_age_gate_dialog' ) && has_action( 'template_redirect', 'doujin_profile_preparing_gate' ), '年齢確認と準備中の仕組みが読み込まれている', '本体の配備 (scripts/deploy.sh --go)' );
 		if ( version_compare( PHP_VERSION, '8.0', '<' ) ) {
 			$this->check( false, 'PHP 8.0 以上', 'ホストの PHP の設定を上げる' );
@@ -259,20 +260,27 @@ final class Doctor {
 			if ( ! in_array( $post->post_status, array( 'publish', 'future' ), true ) ) {
 				continue;
 			}
-			$release = doujin_profile_parse_datetime( get_post_meta( $post->ID, 'doujin_release_at', true ) );
+			$shops   = doujin_profile_shops( $post->ID );
+			$release = Release::sortTime( $shops, wp_timezone() ); // いちばん早い発売日時 (決められなければ null)
 			$resave  = static fn() => wp_update_post( array( 'ID' => $post->ID ) ); // 保存し直すだけ。公開日時は保存時のルール (includes/data/release-date.php) が決める。
 			$this->check( 'future' !== $post->post_status, "{$label} が予約 (future) になっていない", $release ? "保存し直す (wp post update {$post->ID} --post_status=publish --url={$url})" : '発売日時を入れて保存する (発売日時が無いと公開日時はコアの既定)', $release ? $resave : null );
 			if ( ! $release ) {
 				continue;
 			}
-			if ( $release->getTimestamp() > $now ) {
+			if ( $release > $now ) {
 				++$upcoming;
+				$this->check(
+					wp_next_scheduled( DOUJIN_PROFILE_REORDER_HOOK, array( $post->ID ) ) === $release,
+					"{$label} を発売日時 (" . wp_date( 'Y-m-d H:i', $release ) . ') に並べ直す予定が入っている',
+					"保存し直す (wp post update {$post->ID} --post_status=publish --url={$url})",
+					$resave
+				);
 				continue;
 			}
-			$expected = doujin_profile_release_post_date_gmt( $release->format( DATE_ATOM ) );
+			$expected = doujin_profile_shops_post_date_gmt( $shops );
 			$this->check(
 				$expected === $post->post_date_gmt,
-				"{$label} の公開日時が発売日時 (" . $release->format( 'Y-m-d H:i' ) . ') と同じ' . ( $expected !== $post->post_date_gmt ? " (いまは {$post->post_date} = 発売前の最後の保存のまま)" : '' ),
+				"{$label} の公開日時が発売日時 (" . wp_date( 'Y-m-d H:i', $release ) . ') と同じ' . ( $expected !== $post->post_date_gmt ? " (いまは {$post->post_date} = 発売前の最後の保存のまま)" : '' ),
 				"保存し直す (wp post update {$post->ID} --post_status=publish --url={$url})",
 				$resave
 			);

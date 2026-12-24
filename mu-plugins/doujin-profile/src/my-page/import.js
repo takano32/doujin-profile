@@ -1,39 +1,52 @@
 /**
- * 作品番号からの取り込み (spec §8.3)。書影とサンプル画像。
+ * 店からの取り込み (spec §8.3、docs/shops-design.md §2.7)。発売日時・題・作家と、書影・サンプル画像。どの店も同じ。
  *
- * 独自の REST (includes/import/rest.php) を呼ぶ唯一の所。書影はサーバがメディアに保存してアイキャッチにし、
- * 販売ページのリンク・題名・発売日時を返す。サンプルはまず枚数を聞き、1 枚ずつ取る (さくらの実行時間の上限に収めるため)。
- * どちらも、投稿に書く分 (リンク・題名・発売日時・サンプルの並び) は親が未保存の編集として受け、持ち主が「保存」で書く。
+ * 独自の REST (includes/import/rest.php) を呼ぶ唯一の所。書影はサーバがメディアに保存してアイキャッチにする。
+ * サンプルはまず枚数を聞き、1 枚ずつ取る (さくらの実行時間の上限に収めるため)。
+ * どれも、投稿に書く分 (販売先・題・作家・サンプルの並び) は親が未保存の編集として受け、持ち主が「保存」で書く。
  * 応答の読み方と知らせの文は lib/import.js。
  */
 
 import { useRef, useState } from '@wordpress/element';
 import apiFetch from '@wordpress/api-fetch';
 import { addQueryArgs } from '@wordpress/url';
-import { Button, TextControl } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 
 import { data, StatusNotice, useNotice } from './util';
 import { errorText } from './lib/errors';
 import { importPath, importedIds, samplesNotice } from './lib/import';
 
 /**
+ * 店の作品情報を読む (画像は取らない)。
+ *
+ * @param {number} workId    作品の投稿 ID。
+ * @param {string} productId 商品 ID。
+ * @return {Promise<Object>} { service, product_id, release_at, title, artists }。
+ */
+export function readProduct( workId, productId ) {
+	return apiFetch( { path: addQueryArgs( importPath( data.productPath || '/doujin-profile/v1/works/%d/product', workId ), { product_id: productId } ) } );
+}
+
+/**
+ * 書影とサンプル画像の取り込みのボタン (販売先 1 件の中に置く)。
+ *
  * @param {Object}   props
  * @param {number}   props.workId    作品の投稿 ID。
- * @param {string}   props.title     入力中のタイトル (FANZA の添付の題名に使う)。
- * @param {Function} props.onCover   書影の取り込みの結果 (REST の応答) を受け取る。
+ * @param {string}   props.title     入力中のタイトル (店から題を取れないときの、添付の題名に使う)。
+ * @param {string}   props.productId 商品 ID (形は検査済み)。
+ * @param {string}   props.name      店の表示名。
+ * @param {Function} props.onProduct 店から読んだ情報 (書影の取り込みの応答) を受け取る。
  * @param {Function} props.onSamples 取り込んだサンプルの添付 ID の配列を受け取り、足したあとの枚数を返す。
  * @param {boolean}  props.disabled  保存中など。
  */
-export function ImportField( { workId, title, onCover, onSamples, disabled } ) {
-	const [ productId, setProductId ] = useState( '' );
+export function ImportButtons( { workId, title, productId, name, onProduct, onSamples, disabled } ) {
 	const [ busy, setBusy ] = useState( '' ); // '' | 'cover' | 'samples'
 	const [ progress, setProgress ] = useState( null ); // { done, total }
 	const [ notice, setNotice, clearNotice ] = useNotice();
 	const cancelled = useRef( false );
 	const max = data.maxSamples || 80;
-	const id = productId.trim();
 	const locked = disabled || !! busy;
-	const common = { product_id: id, title: String( title || '' ).trim() };
+	const common = { product_id: productId, title: String( title || '' ).trim() };
 
 	const importCover = async () => {
 		setBusy( 'cover' );
@@ -44,8 +57,8 @@ export function ImportField( { workId, title, onCover, onSamples, disabled } ) {
 				method: 'POST',
 				data: common,
 			} );
-			onCover( result );
-			setNotice( { status: 'success', text: '書影を取り込みました。販売先リンクも足したので、内容を確かめて「保存」を押してください。' } );
+			onProduct( result );
+			setNotice( { status: 'success', text: '書影を取り込みました。内容を確かめて「保存」を押してください。' } );
 		} catch ( error ) {
 			setNotice( { status: 'error', text: errorText( error, '取り込めませんでした。しばらくしてからもう一度お試しください。' ) } );
 		}
@@ -97,34 +110,14 @@ export function ImportField( { workId, title, onCover, onSamples, disabled } ) {
 	};
 
 	return (
-		<section className="doujin-profile-section doujin-profile-import">
-			<h3>作品番号から取り込む</h3>
-			<p className="description">
-				FANZA・DLsite で販売中なら、作品番号で書影 (と販売先リンク。DLsite はタイトル・発売日時も) やサンプル画像を取り込めます。取り込んだものは「保存」で確定します。
-			</p>
+		<div className="doujin-profile-import">
 			<StatusNotice notice={ notice } onRemove={ clearNotice } />
-			<TextControl
-				__nextHasNoMarginBottom
-				__next40pxDefaultSize
-				label="作品番号"
-				help="FANZA は d_ で始まる番号 (例 d_737824)、DLsite は RJ などで始まる番号 (例 RJ01634826)。"
-				value={ productId }
-				onChange={ setProductId }
-				placeholder="d_737824 / RJ01634826"
-				disabled={ locked }
-				onKeyDown={ ( event ) => {
-					if ( event.key === 'Enter' && id ) {
-						event.preventDefault();
-						importCover();
-					}
-				} }
-			/>
 			<div className="doujin-profile-actions">
-				<Button variant="secondary" __next40pxDefaultSize onClick={ importCover } disabled={ locked || ! id } isBusy={ busy === 'cover' }>
-					書影を取り込む
+				<Button variant="secondary" __next40pxDefaultSize onClick={ importCover } disabled={ locked } isBusy={ busy === 'cover' }>
+					{ name } から書影を取り込む
 				</Button>
-				<Button variant="secondary" __next40pxDefaultSize onClick={ importSamples } disabled={ locked || ! id } isBusy={ busy === 'samples' }>
-					サンプル画像を取り込む
+				<Button variant="secondary" __next40pxDefaultSize onClick={ importSamples } disabled={ locked } isBusy={ busy === 'samples' }>
+					{ name } からサンプル画像を取り込む
 				</Button>
 				{ busy === 'samples' && (
 					<>
@@ -137,6 +130,6 @@ export function ImportField( { workId, title, onCover, onSamples, disabled } ) {
 					</>
 				) }
 			</div>
-		</section>
+		</div>
 	);
 }

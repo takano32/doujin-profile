@@ -1,5 +1,5 @@
 /**
- * 発売日時 (メタ doujin_release_at。ISO 8601) と入力欄 (datetime-local) のやり取り。
+ * 発売日時 (販売先の release_at。ISO 8601) と入力欄 (datetime-local) のやり取り。
  */
 
 /**

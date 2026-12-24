@@ -19,20 +19,22 @@ final class BlocksTest extends IntegrationTestCase {
 		$html = self::renderBlocks( '<!-- wp:doujin-profile/work-card /-->', $post );
 
 		$this->assertStringContainsString( 'doujin-profile-work-card', $html );
-		$this->assertStringContainsString( 'data-release-at="2026-01-10T00:00:00+09:00"', $html );
 		$this->assertStringContainsString( '作品その一', $html );
 		$this->assertStringContainsString( '作家: ', $html );
 		$this->assertStringContainsString( '作家A', $html );
-		$this->assertStringContainsString( '2026年1月10日発売', $html );
-		$this->assertStringContainsString( '<span class="doujin-profile-work-card__upcoming" hidden>予告</span>', $html );
 		$this->assertStringContainsString( 'あらすじ一', $html );
 		$this->assertStringContainsString( 'doujin-profile-work-card__cover', $html ); // 単体ページではないので書影とタイトルを出す
 
-		// 販売先: 縦に、DLsite はアフィリエイト、FANZA は表示名。
-		$this->assertStringContainsString( 'is-vertical doujin-profile-work-card__shops', $html );
-		$this->assertStringContainsString( 'doujin-profile-link--dlsite', $html );
-		$this->assertStringContainsString( 'rel="noopener sponsored">DLsiteで見る</a>', $html );
-		$this->assertStringContainsString( 'rel="noopener">FANZA で買う</a>', $html );
+		// 販売先: どの店も同じ形の 1 行。リンクは商品 ID から作り、日が違うので日付も「予告」の印も店ごと。
+		$this->assertSame( 3, substr_count( $html, '<div class="doujin-profile-shop"' ) );
+		$this->assertStringContainsString( 'href="https://dlaf.jp/maniax/dlaf/=/t/m/link/work/aid/aff2/id/RJ00000001.html" target="_blank" rel="noopener sponsored">DLsiteで見る</a>', $html );
+		$this->assertStringContainsString( 'href="https://www.dmm.co.jp/dc/doujin/-/detail/=/cid=d_000001/" target="_blank" rel="noopener">FANZAで見る</a>', $html ); // アフィリエイト ID が未設定の店
+		$this->assertStringContainsString( '<span class="doujin-profile-shop__date">2026年1月11日発売</span>', $html );
+		$this->assertStringContainsString( '<span class="doujin-profile-shop__date">2026年1月10日発売</span>', $html );
+		$this->assertStringContainsString( '>紙の本</a></div><span class="doujin-profile-shop__release"><span class="doujin-profile-shop__upcoming">予告</span></span>', $html );
+		$this->assertSame( 1, substr_count( $html, '予告' ), '予告は発売前の店だけ' );
+		$this->assertStringNotContainsString( 'doujin-profile-work-card__release', $html );
+		$this->assertStringNotContainsString( 'data-doujin-switch', $html );
 		$this->assertStringContainsString( '※ アフィリエイトリンクを含みます', $html );
 
 		// サンプルビューア: 3 枚。
@@ -48,10 +50,34 @@ final class BlocksTest extends IntegrationTestCase {
 	public function test_upcoming_work_uses_label_and_shows_the_badge(): void {
 		$post = self::workBySlug( 'work-two' );
 		$html = self::renderBlocks( '<!-- wp:doujin-profile/work-card /-->', $post );
-		$this->assertStringContainsString( '<span class="doujin-profile-work-card__upcoming">予告</span>', $html );
-		$this->assertStringContainsString( '2099年末', $html );
+		// 古い形の JSON (release_at だけ) から入れた、番号もリンクも決まっていない予告。
+		$this->assertStringContainsString( '<span class="doujin-profile-shop__upcoming">予告</span>', $html );
+		$this->assertStringContainsString( '<span class="doujin-profile-work-card__release-label">2099年末</span>', $html );
 		$this->assertStringNotContainsString( 'サンプルを見る', $html );
 		$this->assertStringNotContainsString( 'doujin-profile-link', $html ); // 販売先なし
+	}
+
+	public function test_upcoming_shop_carries_what_it_becomes_at_release(): void {
+		$id = wp_insert_post(
+			array(
+				'post_type'   => 'post',
+				'post_status' => 'publish',
+				'post_title'  => '予告の作品',
+				'meta_input'  => array( 'doujin_shops' => array( array( 'service' => 'fanza', 'product_id' => 'd_000002' ), array( 'service' => 'dlsite', 'product_id' => 'RJ00000002', 'release_at' => '2099-12-24T00:00:00+09:00' ) ) ),
+			)
+		);
+		$html = self::renderBlocks( '<!-- wp:doujin-profile/work-card /-->', get_post( $id ) );
+		wp_delete_post( $id, true );
+
+		$this->assertStringContainsString( 'href="https://www.dlsite.com/maniax/announce/=/product_id/RJ00000002.html" target="_blank" rel="noopener">DLsiteで予告を見る</a>', $html );
+		$this->assertSame( 2, substr_count( $html, '<span class="doujin-profile-shop__upcoming">予告</span>' ), '空の FANZA も DLsite と同じ日とみなす' );
+		$this->assertSame( 3, preg_match_all( '/data-doujin-switch="([^"]+)"/', $html, $m ), '発売日の表記と 2 店' );
+		$switches = array_map( static fn( $json ) => json_decode( html_entity_decode( $json, ENT_QUOTES ), true ), $m[1] );
+		$at       = strtotime( '2099-12-24T00:00:00+09:00' );
+		$this->assertSame( array( $at, $at, $at ), array_column( $switches, 'at' ) );
+		$this->assertSame( '2099年12月24日発売', $switches[0]['date'] );
+		$this->assertSame( array( 'url' => 'https://dlaf.jp/maniax/dlaf/=/t/m/link/work/aid/aff2/id/RJ00000002.html', 'text' => 'DLsiteで見る', 'rel' => 'noopener sponsored' ), $switches[2]['link'] );
+		$this->assertStringContainsString( '<p class="doujin-profile-affiliate-note" hidden>', $html, '発売後にアフィリエイトになるので、注記は隠して入れておく' );
 	}
 
 	public function test_work_card_outside_a_post_renders_nothing_for_visitors(): void {
@@ -97,8 +123,9 @@ final class BlocksTest extends IntegrationTestCase {
 
 	public function test_render_helpers(): void {
 		$post = self::workBySlug( 'work-one' );
-		$info = doujin_profile_release_info( $post->ID );
-		$this->assertSame( array( 'label' => '2026年1月10日発売', 'upcoming' => false, 'release_at' => '2026-01-10T00:00:00+09:00' ), $info );
+		$this->assertSame( array( 'dlsite', 'fanza', 'booth' ), array_column( doujin_profile_shops_view( $post->ID )['shops'], 'service' ) );
+		$this->assertSame( '', doujin_profile_render_shops( array() ) );
+		$this->assertSame( '', doujin_profile_render_release( null ) );
 
 		$pages = doujin_profile_sample_pages( $post->ID );
 		$this->assertCount( 3, $pages );

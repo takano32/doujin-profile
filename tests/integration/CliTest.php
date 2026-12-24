@@ -91,10 +91,17 @@ final class CliTest extends IntegrationTestCase {
 		$one = $works['work-one'];
 		$this->assertSame( 'publish', $one['status'] );
 		$this->assertSame( array( '作家A', '作家B' ), $one['artists'] );
-		$this->assertSame( '2026-01-10T00:00:00+09:00', $one['release_at'] );
 		$this->assertStringContainsString( 'cover1', $one['cover'] );
-		$this->assertCount( 2, $one['links'] );
-		$this->assertTrue( $one['links'][0]['sponsored'] );
+		$this->assertSame(
+			array(
+				array( 'service' => 'dlsite', 'id' => 'RJ00000001', 'release_at' => '2026-01-11T00:00:00+09:00' ),
+				array( 'service' => 'fanza', 'id' => 'd_000001', 'release_at' => '2026-01-10T00:00:00+09:00' ),
+				array( 'service' => 'booth', 'state' => 'upcoming', 'url' => 'https://example.booth.pm/items/1', 'label' => array( 'ja' => '紙の本' ) ),
+			),
+			$one['shops']
+		);
+		$this->assertSame( array( 'dlsite' => 'aff2' ), $data['affiliate_ids'] );
+		$this->assertSame( array( array( 'service' => 'other', 'release_at' => '2099-12-31T00:00:00+09:00' ) ), $works['work-two']['shops'], '古い形の release_at だけの作品' );
 		$this->assertCount( 3, $one['samples'] );
 		$this->assertSame( 'draft', $works['%e4%b8%8b%e6%9b%b8%e3%81%8d%e3%81%ae%e4%bd%9c%e5%93%81']['status'] ); // key の無い作品はタイトルの slug
 	}

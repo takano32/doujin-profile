@@ -5,11 +5,12 @@
  */
 
 import { useState } from '@wordpress/element';
-import { useSelect, useDispatch } from '@wordpress/data';
+import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { FormTokenField } from '@wordpress/components';
 import { decodeEntities } from '@wordpress/html-entities';
 
+import { ensureArtist } from './artist-terms';
 import { StatusNotice, useNotice } from './util';
 import { errorText } from './lib/errors';
 
@@ -33,7 +34,6 @@ const MESSAGES = {
 export function ArtistField( { value, onChange, disabled } ) {
 	const ids = Array.isArray( value ) ? value : [];
 	const terms = useSelect( ( select ) => select( coreStore ).getEntityRecords( 'taxonomy', 'artist', TERMS_QUERY ) || EMPTY, [] );
-	const { saveEntityRecord } = useDispatch( coreStore );
 	const [ pending, setPending ] = useState( [] ); // 作成中の名前 (作り終わるまで欄に出しておく)
 	const [ notice, setNotice, clearNotice ] = useNotice();
 
@@ -62,16 +62,9 @@ export function ArtistField( { value, onChange, disabled } ) {
 		setNotice( null );
 		for ( const name of toCreate ) {
 			try {
-				const term = await saveEntityRecord( 'taxonomy', 'artist', { name }, { throwOnError: true } );
-				nextIds.push( term.id );
+				nextIds.push( await ensureArtist( name ) );
 			} catch ( error ) {
-				// 同じ名前がすでにある (大文字小文字や空白の違いなど) ときは、REST がその ID を返す。
-				const existing = error && error.data && error.data.term_id;
-				if ( existing ) {
-					nextIds.push( existing );
-				} else {
-					setNotice( { status: 'error', text: `作家「${ name }」を登録できませんでした: ${ errorText( error, '' ) }` } );
-				}
+				setNotice( { status: 'error', text: `作家「${ name }」を登録できませんでした: ${ errorText( error, '' ) }` } );
 			}
 			onChange( [ ...nextIds ] );
 		}

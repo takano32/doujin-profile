@@ -8,11 +8,11 @@ namespace DoujinProfile\Import;
 final class ImportTitle {
 
 	/**
-	 * 作品情報の題名 (DLsite) → 画面で入力中のタイトル → 作品番号。
+	 * 店の作品情報の題名 → 画面で入力中のタイトル → 商品 ID。
 	 *
-	 * @param string $source_title  作品情報の題名 (FANZA は空)。
+	 * @param string $source_title  店の作品情報の題名 (取れなければ空)。
 	 * @param string $request_title 画面で入力中のタイトル。
-	 * @param string $product_id    作品番号。
+	 * @param string $product_id    商品 ID。
 	 * @return string
 	 */
 	public static function resolve( string $source_title, string $request_title, string $product_id ): string {

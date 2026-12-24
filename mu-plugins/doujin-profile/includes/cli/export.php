@@ -31,16 +31,17 @@ final class Export {
 
 		$links = doujin_profile_sanitize_profile_links( get_option( 'doujin_profile_links', array() ) );
 		$data  = array(
-			'name'     => doujin_profile_cli_site_name(),
-			'title'    => array( 'ja' => (string) get_option( 'blogname' ) ),
-			'lead'     => array( 'ja' => (string) get_option( 'blogdescription' ) ),
-			'icon'     => (string) wp_get_attachment_url( (int) get_option( 'site_icon' ) ),
-			'ga4_id'   => (string) get_option( DOUJIN_PROFILE_GA4_OPTION, '' ),
-			'mature'   => is_multisite() && (bool) get_site()->mature,
-			'theme'    => get_stylesheet(),
-			'shops'    => Exchange::linksToJson( $links['shops'] ),
-			'accounts' => Exchange::linksToJson( $links['accounts'] ),
-			'works'    => array(),
+			'name'          => doujin_profile_cli_site_name(),
+			'title'         => array( 'ja' => (string) get_option( 'blogname' ) ),
+			'lead'          => array( 'ja' => (string) get_option( 'blogdescription' ) ),
+			'icon'          => (string) wp_get_attachment_url( (int) get_option( 'site_icon' ) ),
+			'ga4_id'        => (string) get_option( DOUJIN_PROFILE_GA4_OPTION, '' ),
+			'mature'        => is_multisite() && (bool) get_site()->mature,
+			'theme'         => get_stylesheet(),
+			'shops'         => Exchange::linksToJson( $links['shops'] ),
+			'accounts'      => Exchange::linksToJson( $links['accounts'] ),
+			'affiliate_ids' => (object) array_filter( doujin_profile_affiliate_ids(), 'strlen' ),
+			'works'         => array(),
 		);
 
 		$posts = get_posts(
@@ -82,14 +83,13 @@ final class Export {
 			'title'         => array( 'ja' => $post->post_title ),
 			'summary'       => array( 'ja' => $post->post_excerpt ),
 			'artists'       => is_array( $artists ) ? array_values( $artists ) : array(),
-			'release_at'    => (string) get_post_meta( $post->ID, 'doujin_release_at', true ),
 			'release_label' => array( 'ja' => (string) get_post_meta( $post->ID, 'doujin_release_label', true ) ),
 		);
 		$cover   = get_post_thumbnail_id( $post );
 		if ( $cover && wp_get_attachment_url( $cover ) ) {
 			$work['cover'] = wp_get_attachment_url( $cover );
 		}
-		$work['links']   = Exchange::linksToJson( doujin_profile_sanitize_links( get_post_meta( $post->ID, 'doujin_shop_links', true ) ) );
+		$work['shops']   = Exchange::shopsToJson( doujin_profile_shops( $post->ID ) );
 		$work['samples'] = array();
 		foreach ( doujin_profile_sanitize_sample_ids( get_post_meta( $post->ID, 'doujin_sample_ids', true ) ) as $attachment_id ) {
 			$url = wp_get_attachment_url( $attachment_id );

@@ -12,10 +12,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use DoujinProfile\Data\Links;
-use DoujinProfile\Data\ReleaseDate;
 use DoujinProfile\Data\ReleaseLabel;
 use DoujinProfile\Data\SampleIds;
 use DoujinProfile\Data\Services;
+use DoujinProfile\Shops\Entries;
+use DoujinProfile\Shops\Shop;
 
 const DOUJIN_PROFILE_MAX_LINKS   = Links::MAX;
 const DOUJIN_PROFILE_MAX_SAMPLES = SampleIds::MAX;
@@ -30,7 +31,7 @@ function doujin_profile_services() {
 }
 
 /**
- * リンク 1 件の REST スキーマ (メタの doujin_shop_links と設定の doujin_profile_links で共用)。
+ * リンク 1 件の REST スキーマ (設定の doujin_profile_links)。
  *
  * @return array
  */
@@ -58,33 +59,63 @@ function doujin_profile_links() {
 }
 
 /**
- * 発売日時の文字列を DateTimeImmutable にする。オフセットの無い値はサイトのタイムゾーンで読む。
+ * 販売先の正規化 (WordPress の関数とサイトのタイムゾーンを注いだもの)。サイトごとにタイムゾーンが違いうるので、使い回さない。
  *
- * @param mixed $value ISO 8601 の文字列。
- * @return DateTimeImmutable|null 読めないときは null。
+ * @return Entries
  */
-function doujin_profile_parse_datetime( $value ) {
-	return ReleaseDate::parse( $value, wp_timezone() );
+function doujin_profile_shop_entries() {
+	return new Entries(
+		static function ( $url ) {
+			return sanitize_url( $url, array( 'https' ) );
+		},
+		'sanitize_text_field',
+		wp_timezone()
+	);
 }
 
 /**
- * 発売日時: ISO 8601 に正規化する (サイトのタイムゾーン。例 2026-05-29T00:00:00+09:00)。読めない値は空にする。
+ * 販売先の一覧を正規化する (docs/shops-design.md §2.1)。
+ *
+ * @param mixed $shops 入力値。
+ * @return array
+ */
+function doujin_profile_sanitize_shops( $shops ) {
+	return doujin_profile_shop_entries()->many( $shops );
+}
+
+/**
+ * 作品の販売先 (正規化済み)。
+ *
+ * @param int $post_id 作品の投稿 ID。
+ * @return array
+ */
+function doujin_profile_shops( $post_id ) {
+	return doujin_profile_sanitize_shops( get_post_meta( $post_id, 'doujin_shops', true ) );
+}
+
+/**
+ * アフィリエイト ID の対応を正規化する (店 → ID。形の違うもの・知らない店は落とす)。
  *
  * @param mixed $value 入力値。
- * @return string
+ * @return array<string, string>
  */
-function doujin_profile_sanitize_release_at( $value ) {
-	return ReleaseDate::normalize( $value, wp_timezone() );
+function doujin_profile_sanitize_affiliate_ids( $value ) {
+	$ids = array();
+	foreach ( Shop::withProductId() as $shop ) {
+		$id                     = is_array( $value ) && isset( $value[ $shop->service ] ) && is_string( $value[ $shop->service ] ) ? trim( $value[ $shop->service ] ) : '';
+		$ids[ $shop->service ] = preg_match( '~' . Shop::AFFILIATE_ID_PATTERN . '~D', $id ) ? $id : '';
+	}
+
+	return $ids;
 }
 
 /**
- * 発売日時から、ルールに従う公開日時 (GMT、MySQL 形式) を求める: 発売日時と今の早いほう。
+ * このサイトのアフィリエイト ID (店 → ID。未設定は空)。
  *
- * @param mixed $release_at 発売日時 (ISO 8601)。
- * @return string|null 発売日時が無い・読めないときは null。
+ * @return array<string, string>
  */
-function doujin_profile_release_post_date_gmt( $release_at ) {
-	return ReleaseDate::postDateGmt( $release_at, wp_timezone(), time() );
+function doujin_profile_affiliate_ids() {
+	return doujin_profile_sanitize_affiliate_ids( get_option( 'doujin_profile_affiliate_ids', array() ) );
 }
 
 /**

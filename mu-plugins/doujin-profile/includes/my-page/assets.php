@@ -7,6 +7,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use DoujinProfile\Shops\Definitions;
+use DoujinProfile\Shops\Entries;
+
 /**
  * マイページを開いたときだけ、スクリプトとメディアの部品を読み込む。
  *
@@ -39,8 +42,12 @@ function doujin_profile_my_page_data() {
 		'themesUrl'        => admin_url( 'themes.php' ),
 		'siteEditorUrl'    => admin_url( 'site-editor.php' ),
 		'services'         => doujin_profile_services(),
+		'shops'            => Definitions::all(),   // 店の定義 (lib/Shops/)。リンクの確認表示に使う
+		'utcOffset'        => wp_date( 'P' ),       // 発売日時の入力欄 (時差なし) をサイトの時差で読む
 		'maxLinks'         => DOUJIN_PROFILE_MAX_LINKS,
+		'maxShops'         => Entries::MAX,
 		'maxSamples'       => DOUJIN_PROFILE_MAX_SAMPLES,
+		'productPath'      => '/' . DOUJIN_PROFILE_REST_NAMESPACE . '/works/%d/product',
 		'coverImportPath'  => '/' . DOUJIN_PROFILE_REST_NAMESPACE . '/works/%d/cover',   // %d に作品の投稿 ID を入れる。
 		'sampleImportPath' => '/' . DOUJIN_PROFILE_REST_NAMESPACE . '/works/%d/samples',
 	);

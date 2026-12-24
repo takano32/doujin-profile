@@ -1,5 +1,5 @@
 /**
- * リンクの一覧の編集 (サイトのリンク集 shops / accounts と、作品の販売先リンクで共用)。
+ * リンクの一覧の編集 (サイトのリンク集 shops / accounts)。作品の販売先は shops.js。
  *
  * 1 件はサービス種別・URL (https: のみ)・表示名・アフィリエイトの有無 (includes/data/ の doujin_profile_link_schema())。
  * 足す・消す・並べ替え (つまみをドラッグ、← → ボタン)。保存は呼ぶ側 (標準の REST)。行の決まりは lib/links.js。

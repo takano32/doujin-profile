@@ -4,7 +4,7 @@
  *
  * 見た目はテーマに任せる: ボタンはコアのボタンブロックのクラス (wp-block-button__link wp-element-button) を
  * 借りて、テーマの theme.json のボタンの装いを継ぐ。色・大きさ・余白の独自の指定はしない (T32.3.3.2)。
- * 表示名と rel の決まりは lib/Blocks/LinkLabel.php、発売日の表記は lib/Data/ReleaseLabel.php。
+ * 表示名と rel の決まりは lib/Blocks/LinkLabel.php。作品の販売先の描き方は includes/shops/render.php。
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -12,7 +12,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use DoujinProfile\Blocks\LinkLabel;
-use DoujinProfile\Data\ReleaseLabel;
 use DoujinProfile\Links\IconSource;
 
 /**
@@ -40,14 +39,13 @@ function doujin_profile_editor_notice( $message ) {
 }
 
 /**
- * リンク 1 件の表示名。表示名が無ければサービス名 (作品カードでは「FANZAで見る」の形)。
+ * リンク 1 件の表示名。表示名が無ければサービス名。
  *
- * @param array $link       正規化済みのリンク。
- * @param bool  $with_verb  「で見る」を付けるか。
+ * @param array $link 正規化済みのリンク。
  * @return string
  */
-function doujin_profile_link_label( $link, $with_verb = false ) {
-	return LinkLabel::of( $link, (bool) $with_verb );
+function doujin_profile_link_label( $link ) {
+	return LinkLabel::of( $link );
 }
 
 /**
@@ -58,10 +56,9 @@ function doujin_profile_link_label( $link, $with_verb = false ) {
  *
  * @param array  $links     正規化済みのリンク (doujin_profile_sanitize_links() を通したもの)。
  * @param string $classes   wp-block-buttons に足すクラス (例 is-vertical)。
- * @param bool   $with_verb 表示名に「で見る」を付けるか。
  * @return string 空の一覧なら空文字。
  */
-function doujin_profile_render_link_buttons( $links, $classes = '', $with_verb = false ) {
+function doujin_profile_render_link_buttons( $links, $classes = '' ) {
 	if ( empty( $links ) ) {
 		return '';
 	}
@@ -77,7 +74,7 @@ function doujin_profile_render_link_buttons( $links, $classes = '', $with_verb =
 			esc_attr( $link['service'] ),
 			esc_url( $link['url'] ),
 			esc_attr( LinkLabel::rel( (bool) $link['sponsored'] ) ),
-			esc_html( doujin_profile_link_label( $link, $with_verb ) )
+			esc_html( doujin_profile_link_label( $link ) )
 		);
 	}
 
@@ -128,27 +125,6 @@ function doujin_profile_render_link_cards( $links ) {
 	}
 
 	return $html;
-}
-
-/**
- * 作品の発売日の表記 (spec §6.0)。
- *
- * 表記 (doujin_release_label) があればそれを、空なら発売日時 (doujin_release_at) から
- * 「2026年5月30日発売」、未来なら「発売予定日: 2026年5月30日」を作る。
- *
- * @param int $post_id 作品の投稿 ID。
- * @return array{label: string, upcoming: bool, release_at: string} release_at は ISO 8601 (無ければ空)。
- */
-function doujin_profile_release_info( $post_id ) {
-	return ReleaseLabel::info(
-		doujin_profile_sanitize_release_label( get_post_meta( $post_id, 'doujin_release_label', true ) ),
-		doujin_profile_parse_datetime( get_post_meta( $post_id, 'doujin_release_at', true ) ),
-		time(),
-		static function ( $timestamp ) {
-			return wp_date( 'Y年n月j日', $timestamp );
-		},
-		wp_timezone()
-	);
 }
 
 /**

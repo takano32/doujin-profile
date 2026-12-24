@@ -1,5 +1,5 @@
 /**
- * 作品の一覧 (新しい順)。各行に書影・タイトル・状態 (下書き / 公開 / 予告)。「作品を追加」。
+ * 作品の一覧 (新しい順)。各行に書影・タイトル・状態 (下書き / 公開。発売前の店があれば添える)。「作品を追加」。
  *
  * 作品 = 投稿 (spec §6.0)。一覧は標準の wp/v2/posts (context=edit で下書きも)。
  * 「作品を追加」はその場で下書きの投稿を作ってから編集に入る (画像を上げるのに投稿 ID が要るため)。
@@ -13,8 +13,9 @@ import { store as coreStore } from '@wordpress/core-data';
 import { Button, Card, CardBody, CardHeader, Spinner } from '@wordpress/components';
 import { decodeEntities } from '@wordpress/html-entities';
 
-import { StatusNotice, WORK_CARD_BLOCK, useNotice } from './util';
+import { StatusNotice, WORK_CARD_BLOCK, useNotice, useShopContext } from './util';
 import { errorText } from './lib/errors';
+import { upcomingShops } from './lib/shops';
 import { workStatus, workTitle } from './lib/status';
 import { thumbnailUrl } from './lib/media';
 import { useAttachments } from './media';
@@ -37,6 +38,7 @@ const EMPTY = []; // 読み込み中の「まだ無い」。毎回 [] を作る�
  * @param {Function} props.onSelect 作品 (投稿 ID) を開く。
  */
 function WorksPage( { page, onSelect } ) {
+	const ctx = useShopContext();
 	const query = page > 1 ? { ...WORKS_QUERY, page } : WORKS_QUERY;
 	const { works, hasResolved } = useSelect(
 		( select ) => {
@@ -54,7 +56,7 @@ function WorksPage( { page, onSelect } ) {
 		return <li><Spinner /></li>;
 	}
 	return works.map( ( work ) => {
-		const status = workStatus( work );
+		const status = workStatus( work, upcomingShops( work.meta && work.meta.doujin_shops, ctx, Date.now() / 1000 ) );
 		const cover = thumbnailUrl( covers[ work.featured_media ], 'thumbnail' );
 		return (
 			<li key={ work.id }>

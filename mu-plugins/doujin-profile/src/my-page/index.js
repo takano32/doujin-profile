@@ -11,12 +11,13 @@
  *   profile.js      プロフィール (サークル名・リード文・アイコン・Google アナリティクスの測定 ID)
  *   links.js        リンク集 (販売ページ・お知らせ)      link-list.js  リンク一覧の編集 (共用)
  *   works.js        作品の一覧・追加                       work-editor.js 作品の編集
- *   import.js       作品番号から取り込む (書影・サンプル)   cover.js      書影 (ドロップ・選ぶ)
+ *   shops.js        作品の販売先 (店ごとに同じ形の欄)      import.js     店からの取り込み (発売日時・書影・サンプル)
+ *   cover.js        書影 (ドロップ・選ぶ)                  artist-terms.js 作家の名前 → 用語の ID
  *   samples.js      サンプル画像 (まとめて上げる・並べ替え)  artists.js    作家 (候補つき・新規)
  *   media.js        アップロードと添付の読み出し           sortable.js   SortableJS の React 用の薄い包み
  *   site.js         サイト設定の保存 (共用)                 util.js       React の小物と PHP 側から渡される情報
  *   lib/            WordPress を読まない純粋なロジック (vitest で試験。npm test):
- *                   list.js (並び)・links.js (リンクの決まり)・status.js (状態の印とタイトル)・release.js (発売日時の入力)・
+ *                   list.js (並び)・links.js (リンク集の決まり)・shops.js (販売先の決まり)・status.js (状態の印とタイトル)・release.js (発売日時の入力)・
  *                   analytics.js (測定 ID)・errors.js (REST のエラーの文)・media.js (添付の読み方)・upload.js (まとめて上げる流れ)・import.js (取り込みの受け方)
  */
 

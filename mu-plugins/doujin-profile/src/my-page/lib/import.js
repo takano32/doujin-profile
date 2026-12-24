@@ -1,5 +1,5 @@
 /**
- * 作品番号からの取り込み (includes/import/rest.php の応答) を画面がどう受けるかの決まり。
+ * 店からの取り込み (includes/import/rest.php) の道筋と知らせの文。読んだ情報の受け方は lib/shops.js の productEdits()。
  */
 
 /**
@@ -45,28 +45,4 @@ export function samplesNotice( { done, total, full, max } ) {
 		return { status: 'warning', text: `${ done } / ${ total } 枚で中止しました。取り込めた分は並びに入っています。${ tail }` };
 	}
 	return { status: 'success', text: `サンプル画像を ${ total } 枚取り込みました。${ tail }` };
-}
-
-/**
- * 書影の取り込みの結果を、作品の未保存の編集にする。アイキャッチはサーバが設定済みで、
- * リンク・題名・発売日時はまだ無いときだけ埋める (持ち主が「保存」で書く)。
- *
- * @param {Object} work   編集中の作品 (title・meta)。
- * @param {Object} result REST の応答 (featured_media・shop_link・release_at・title)。
- * @return {Object} editEntityRecord に渡す差分。
- */
-export function coverEdits( work, result ) {
-	const meta = ( work && work.meta ) || {};
-	const edits = { featured_media: result.featured_media, meta: {} };
-	const links = Array.isArray( meta.doujin_shop_links ) ? meta.doujin_shop_links : [];
-	if ( result.shop_link && ! links.some( ( link ) => link.url === result.shop_link.url ) ) {
-		edits.meta.doujin_shop_links = [ ...links, result.shop_link ];
-	}
-	if ( result.release_at && ! meta.doujin_release_at ) {
-		edits.meta.doujin_release_at = result.release_at;
-	}
-	if ( result.title && ! String( ( work && work.title ) || '' ).trim() ) {
-		edits.title = result.title;
-	}
-	return edits;
 }

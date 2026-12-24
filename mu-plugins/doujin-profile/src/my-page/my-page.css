@@ -206,16 +206,30 @@
 	align-items: flex-start;
 }
 
-/* 作品番号から取り込む */
-.doujin-profile-import {
-	padding: 12px;
-	border: 1px solid #dcdcde;
-	border-radius: 4px;
-	background: #f6f7f7;
+/* 販売先 */
+.doujin-profile-shop-title {
+	margin: 0 8px 0 0;
+	font-size: 1em;
 }
 
-.doujin-profile-import .components-base-control {
-	max-width: 320px;
+.doujin-profile-shop-preview {
+	margin-top: 12px;
+	padding: 8px 12px;
+	background: #f6f7f7;
+	border-radius: 2px;
+	overflow-wrap: anywhere;
+}
+
+.doujin-profile-shop-preview ul {
+	margin: 0;
+}
+
+.doujin-profile-shop-preview .description {
+	margin: 0;
+}
+
+.doujin-profile-import {
+	margin-top: 12px;
 }
 
 /* リンクの一覧 */
@@ -266,13 +280,6 @@
 
 .doujin-profile-sortable-ghost {
 	opacity: 0.4;
-}
-
-/* 発売日時 */
-.doujin-profile-release {
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: 0 16px;
 }
 
 /* サンプル画像 */
@@ -335,13 +342,8 @@
 }
 
 @media ( max-width: 600px ) {
-	.doujin-profile-link-fields,
-	.doujin-profile-release {
+	.doujin-profile-link-fields {
 		grid-template-columns: 1fr;
-	}
-
-	.doujin-profile-release .components-base-control {
-		margin-bottom: 16px;
 	}
 
 	.doujin-profile-cover-preview {

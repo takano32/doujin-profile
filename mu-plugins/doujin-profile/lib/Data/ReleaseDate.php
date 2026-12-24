@@ -1,9 +1,7 @@
 <?php
 /**
- * 発売日時 (メタ doujin_release_at。ISO 8601、サイトのタイムゾーン。spec §6.0)。
- *
- * 読み方・正規化と、保存時の 1 ルール「公開日時 = 発売日時と今の早いほう」の計算。
- * タイムゾーンと「今」は引数で受ける (WordPress の wp_timezone() / time() は糊が渡す)。
+ * 発売日時の読み方と正規化 (ISO 8601、サイトのタイムゾーン)。発売前か発売後かの規則は lib/Shops/Release.php。
+ * タイムゾーンは引数で受ける (WordPress の wp_timezone() は糊が渡す)。
  */
 
 namespace DoujinProfile\Data;
@@ -53,33 +51,5 @@ final class ReleaseDate {
 		}
 
 		return $datetime->setTimezone( $timezone )->format( self::FORMAT );
-	}
-
-	/**
-	 * 発売日時から、ルールに従う公開日時 (GMT、MySQL 形式) を求める: 発売日時と今の早いほう。
-	 *
-	 * @param mixed        $release_at 発売日時 (ISO 8601)。
-	 * @param DateTimeZone $timezone   サイトのタイムゾーン。
-	 * @param int          $now        今 (UNIX 時刻)。
-	 * @return string|null 発売日時が無い・読めないときは null。
-	 */
-	public static function postDateGmt( $release_at, DateTimeZone $timezone, int $now ): ?string {
-		$datetime = self::parse( $release_at, $timezone );
-		if ( ! $datetime ) {
-			return null;
-		}
-
-		return gmdate( 'Y-m-d H:i:s', min( $datetime->getTimestamp(), $now ) );
-	}
-
-	/**
-	 * 未来 (予告) か。
-	 *
-	 * @param DateTimeImmutable|null $datetime 発売日時。
-	 * @param int                    $now      今 (UNIX 時刻)。
-	 * @return bool
-	 */
-	public static function isUpcoming( ?DateTimeImmutable $datetime, int $now ): bool {
-		return null !== $datetime && $datetime->getTimestamp() > $now;
 	}
 }

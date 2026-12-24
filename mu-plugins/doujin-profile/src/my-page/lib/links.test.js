@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { EMPTY_LINK, cleanLinks, findBadLink, withShopLink } from './links';
+import { EMPTY_LINK, cleanLinks, findBadLink } from './links';
 
 describe( 'cleanLinks', () => {
 	it( 'URL が空の行と壊れた行を落とす', () => {
@@ -20,25 +20,5 @@ describe( 'findBadLink', () => {
 	it( '問題が無ければ null (空の行は見ない)', () => {
 		expect( findBadLink( [ { url: 'https://a/' }, { url: '' } ], 'x' ) ).toBeNull();
 		expect( findBadLink( [], 'x' ) ).toBeNull();
-	} );
-} );
-
-describe( 'withShopLink', () => {
-	const shop = { service: 'fanza', url: 'https://www.dmm.co.jp/x/', label: '', sponsored: false };
-
-	it( '同じ URL が無ければ末尾に足す', () => {
-		expect( withShopLink( [ { url: 'https://other/' } ], shop ) ).toEqual( [ { url: 'https://other/' }, shop ] );
-		expect( withShopLink( undefined, shop ) ).toEqual( [ shop ] );
-	} );
-
-	it( '同じ URL があるか、足すものが無ければ null', () => {
-		expect( withShopLink( [ { url: shop.url } ], shop ) ).toBeNull();
-		expect( withShopLink( [], null ) ).toBeNull();
-	} );
-} );
-
-describe( 'EMPTY_LINK', () => {
-	it( 'サービスは「その他」で、URL と表示名は空', () => {
-		expect( EMPTY_LINK ).toEqual( { service: 'other', url: '', label: '', sponsored: false } );
 	} );
 } );

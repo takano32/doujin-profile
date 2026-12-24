@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { SWIPE_PX, clampIndex, countText, isSpread, keyAction, pointerDirection, stepSize, upcomingHidden, visibleRange } from './logic';
+import { SWIPE_PX, clampIndex, countText, isSpread, keyAction, pointerDirection, stepSize, visibleRange } from './logic';
 
 describe( 'isSpread', () => {
 	it( '768px 以上の横長だけ見開き', () => {
@@ -67,20 +67,5 @@ describe( 'keyAction', () => {
 		expect( keyAction( 'Home' ) ).toBe( 'first' );
 		expect( keyAction( 'End' ) ).toBe( 'last' );
 		expect( keyAction( 'Enter' ) ).toBeNull();
-	} );
-} );
-
-describe( 'upcomingHidden', () => {
-	const now = Date.parse( '2026-05-29T00:00:00+09:00' );
-
-	it( '発売日時を過ぎたら印を隠す', () => {
-		expect( upcomingHidden( '2026-05-28T00:00:00+09:00', now ) ).toBe( true );
-		expect( upcomingHidden( '2026-05-29T00:00:00+09:00', now ) ).toBe( true ); // ちょうど今も「過ぎた」
-		expect( upcomingHidden( '2026-05-30T00:00:00+09:00', now ) ).toBe( false );
-	} );
-
-	it( '読めない日時は触らない (null)', () => {
-		expect( upcomingHidden( '', now ) ).toBeNull();
-		expect( upcomingHidden( 'nonsense', now ) ).toBeNull();
 	} );
 } );

@@ -5,13 +5,14 @@
  *     クリック (左半分 = 次、右半分 = 前)・スワイプ・← → ・つまみ (range)・全画面・Esc で閉じる。
  *     自動めくりと目次は作らない。
  *   - シェア: Web Share API。無いブラウザでは URL をコピーする。
- *   - 「予告」の印: 現在時刻で見直す (サーバのキャッシュに備える。spec §9.5)。
+ *   - 発売日時での切り替え: 販売先のリンク・文言・日付・「予告」の印を、現在時刻で替える (docs/shops-design.md §2.5)。
  *
  * イベントは document で受ける (「さらに作品を見る」で継ぎ足したカードにもそのまま効く)。
- * ページの数え方・めくる向き・印の判定は logic.js (DOM に触らない。vitest で試験)。
+ * ページの数え方・めくる向きは logic.js、切り替えの計算は switch.js (どちらも DOM に触らない。vitest で試験)。
  */
 
-import { clampIndex, countText, isSpread, keyAction, pointerDirection, stepSize, upcomingHidden, visibleRange } from './logic';
+import { clampIndex, countText, isSpread, keyAction, pointerDirection, stepSize, visibleRange } from './logic';
+import { isDue, nextDelay, parseSwitch } from './switch';
 
 /* 見開きにするか: いまの画面で。 */
 const spreadNow = () => isSpread( window.innerWidth, window.innerHeight );
@@ -162,15 +163,47 @@ async function share( button ) {
 	}, 2000 );
 }
 
-/* 「予告」の印を現在時刻で見直す (発売日時を過ぎた HTML がキャッシュから出ても印が残らないように)。 */
-function refreshUpcoming( root ) {
-	root.querySelectorAll( '.doujin-profile-work-card[data-release-at]' ).forEach( ( card ) => {
-		const hidden = upcomingHidden( card.dataset.releaseAt, Date.now() );
-		const badge = card.querySelector( '.doujin-profile-work-card__upcoming' );
-		if ( badge && hidden !== null ) {
-			badge.hidden = hidden;
+/* 1 か所を発売後の形にする。発売日の表記なら文だけ、販売先ならその 1 行をまとめて。 */
+function applySwitch( element, next ) {
+	element.removeAttribute( 'data-doujin-switch' );
+	if ( ! element.classList.contains( 'doujin-profile-shop' ) ) {
+		element.textContent = next.date;
+		return;
+	}
+	const link = element.querySelector( 'a' );
+	if ( link && next.link ) {
+		link.href = next.link.url;
+		link.textContent = next.link.text;
+		link.rel = next.link.rel;
+		if ( next.link.rel.includes( 'sponsored' ) ) {
+			element.closest( '.doujin-profile-work-card' )?.querySelector( '.doujin-profile-affiliate-note' )?.removeAttribute( 'hidden' );
+		}
+	}
+	element.querySelector( '.doujin-profile-shop__upcoming' )?.remove();
+	const date = element.querySelector( '.doujin-profile-shop__date' );
+	if ( date ) {
+		date.textContent = next.date;
+	}
+}
+
+/* 発売日時を過ぎた所を替え、次の時刻に見直す。古い HTML がキャッシュから出ても、発売前から開いたままでも、古いリンクを残さない。 */
+let switchTimer = null;
+function refreshSwitches() {
+	const now = Date.now();
+	const waiting = [];
+	document.querySelectorAll( '[data-doujin-switch]' ).forEach( ( element ) => {
+		const next = parseSwitch( element.dataset.doujinSwitch );
+		if ( isDue( next, now ) ) {
+			applySwitch( element, next );
+		} else {
+			waiting.push( next );
 		}
 	} );
+	clearTimeout( switchTimer );
+	const delay = nextDelay( waiting, now );
+	if ( delay !== null ) {
+		switchTimer = setTimeout( refreshSwitches, delay );
+	}
 }
 
 document.addEventListener( 'click', ( event ) => {
@@ -198,5 +231,9 @@ document.addEventListener( 'click', ( event ) => {
 	( { close: () => viewer.close(), fullscreen: () => viewer.toggleFullscreen(), next: () => viewer.step( 1 ), prev: () => viewer.step( -1 ) } )[ action ]?.();
 } );
 
-refreshUpcoming( document );
-document.addEventListener( 'doujin-profile:appended', ( event ) => refreshUpcoming( event.detail?.container || document ) );
+refreshSwitches();
+document.addEventListener( 'doujin-profile:appended', refreshSwitches );
+/* タイマーは、眠っていた PC や止められていたタブでは遅れる。戻ったときと、押そうとしたとき (中クリック・長押し・キー操作も) に見直す。 */
+document.addEventListener( 'visibilitychange', refreshSwitches );
+window.addEventListener( 'pageshow', refreshSwitches );
+[ 'pointerdown', 'click', 'auxclick', 'contextmenu', 'focusin' ].forEach( ( type ) => document.addEventListener( type, refreshSwitches, true ) );

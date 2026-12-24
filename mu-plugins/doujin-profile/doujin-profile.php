@@ -5,15 +5,18 @@
  * 構成 (spec §12)。lib/ は WordPress を読まない純粋なロジック (tests/php の PHPUnit で試験)、includes/ はその糊 (フック・REST・WP-CLI):
  *   lib/Autoloader.php                lib/ のクラスの読み込み (名前空間 DoujinProfile\。Composer は使わない)
  *   lib/Failure.php                   失敗の値 (糊が WP_Error にする。includes/failure.php)
- *   lib/Data/                         サービス種別・リンクの正規化・サンプル ID・発売日時 (公開日時のルール)・発売日の表記
- *   lib/Import/                       作品番号・FANZA と DLsite の URL と JSON の解釈・サンプルの URL・画像の応答の判定・添付の題名
+ *   lib/Data/                         サービス種別・リンク集の正規化・サンプル ID・発売日時の読み方・発売日の表記
+ *   lib/Shops/                        作品の販売先: 店の定義・1 件の形・発売前後の規則・描く形 (docs/shops-design.md)
+ *   lib/Import/                       商品 ID の判定・店ごとの作品情報の読み方・サンプルの URL・画像の応答の判定・添付の題名
  *   lib/Blocks/LinkLabel.php          リンクボタンの表示名と rel
  *   lib/Links/IconSource.php          リンクのカードのアイコンの探し方 (トップページの指定から候補を選ぶ)
  *   lib/Head/                         head の meta の組み立て・Google タグ (GA4)
  *   lib/Login/Redirect.php            ログイン後の送り先の判定
  *   lib/Search/ArtistSearch.php       作家名の検索の SQL
  *   lib/Cli/                          交換形式の決まり・メールの伏せ字・点検の記録と判定
- *   includes/data/                    作品のデータ層 (分類 artist・投稿メタ・サイト設定・保存時の 1 ルール・正規化の橋)
+ *   includes/data/                    作品のデータ層 (分類 artist・投稿メタ・サイト設定・並びのルールと並べ直し・正規化の橋)
+ *   includes/data/legacy.php          前の版のメタへの書き出し (戻せる期間だけ。T58 が落ち着いたら消す)
+ *   includes/shops/render.php         作品の販売先の描き方
  *   includes/search.php               サイト内検索で作家名でも当たる手当て
  *   includes/login-redirect.php       ログイン後にマイページへ直行
  *   includes/my-page/                 マイページの入れ物 (メニュー・スクリプトの読み込み)
@@ -50,6 +53,8 @@ require_once DOUJIN_PROFILE_DIR . '/includes/data/taxonomy.php';
 require_once DOUJIN_PROFILE_DIR . '/includes/data/meta.php';
 require_once DOUJIN_PROFILE_DIR . '/includes/data/settings.php';
 require_once DOUJIN_PROFILE_DIR . '/includes/data/release-date.php';
+require_once DOUJIN_PROFILE_DIR . '/includes/data/legacy.php';
+require_once DOUJIN_PROFILE_DIR . '/includes/shops/render.php';
 require_once DOUJIN_PROFILE_DIR . '/includes/search.php';
 require_once DOUJIN_PROFILE_DIR . '/includes/login-redirect.php';
 require_once DOUJIN_PROFILE_DIR . '/includes/my-page/menu.php';

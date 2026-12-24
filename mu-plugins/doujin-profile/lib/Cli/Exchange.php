@@ -8,6 +8,9 @@
 
 namespace DoujinProfile\Cli;
 
+use DoujinProfile\Data\Services;
+use DoujinProfile\Shops\Shop;
+
 final class Exchange {
 
 	/** 画像の指定の種類。 */
@@ -111,6 +114,99 @@ final class Exchange {
 		}
 
 		return $out;
+	}
+
+	/**
+	 * 作品の販売先を JSON の形から整える。検査はデータ層の正規化に任せる。
+	 *
+	 * 新しい形は shops (1 件は service・id・release_at・state、商品 ID を使わないなら url・label・sponsored)。
+	 * 古い形の links と release_at も読む: リンクの URL から商品 ID を取り出し、作品に 1 つだった発売日時は先頭の店に入れる
+	 * (ほかの店は空 = 先頭の店と同じ日時になるので、前と同じ意味)。リンクが無ければ、店の決まっていない 1 件にする。
+	 *
+	 * @param array $work JSON の作品。
+	 * @return array|null shops も links も release_at も無ければ null (いまの値を変えない)。
+	 */
+	public static function shopsFromJson( array $work ): ?array {
+		if ( array_key_exists( 'shops', $work ) ) {
+			$shops = array();
+			foreach ( self::linksFromJson( $work['shops'] ) as $shop ) {
+				if ( isset( $shop['id'] ) ) {
+					$shop['product_id'] = $shop['id'];
+				}
+				$shops[] = $shop;
+			}
+
+			return $shops;
+		}
+		if ( ! array_key_exists( 'links', $work ) && ! array_key_exists( 'release_at', $work ) ) {
+			return null;
+		}
+
+		$shops = array();
+		foreach ( self::linksFromJson( $work['links'] ?? array() ) as $link ) {
+			$service = isset( $link['service'] ) && is_string( $link['service'] ) ? $link['service'] : '';
+			$id      = Shop::of( $service )->productIdFromUrl( isset( $link['url'] ) && is_string( $link['url'] ) ? $link['url'] : '' );
+			$shops[] = '' !== $id ? array(
+				'service'    => $service,
+				'product_id' => $id,
+			) : $link;
+		}
+		$release_at = $work['release_at'] ?? '';
+		if ( is_string( $release_at ) && '' !== trim( $release_at ) ) {
+			$shops                  = $shops ? $shops : array( array( 'service' => Services::OTHER ) );
+			$shops[0]['release_at'] = $release_at;
+		}
+
+		return $shops;
+	}
+
+	/**
+	 * JSON の販売先に、いまの販売先の日時と状態を引き継ぐ (店と商品 ID で突き合わせ、JSON に日時も状態も無いときだけ)。
+	 * 古い形の JSON を入れ直しても、店ごとに入れた発売日時が消えないように。
+	 *
+	 * @param array[] $shops   JSON からの販売先 (正規化済み)。
+	 * @param array[] $current いまの販売先 (正規化済み)。
+	 * @return array[]
+	 */
+	public static function keepDates( array $shops, array $current ): array {
+		foreach ( $shops as $i => $shop ) {
+			foreach ( $current as $old ) {
+				if ( '' === $shop['release_at'] . $shop['state'] && array( $shop['service'], $shop['product_id'], $shop['url'] ) === array( $old['service'], $old['product_id'], $old['url'] ) ) {
+					$shops[ $i ]['release_at'] = $old['release_at'];
+					$shops[ $i ]['state']      = $old['state'];
+				}
+			}
+		}
+
+		return $shops;
+	}
+
+	/**
+	 * 作品の販売先を JSON の形にする (空の項目は書かない)。
+	 *
+	 * @param array[] $shops 正規化済みの販売先。
+	 * @return array
+	 */
+	public static function shopsToJson( array $shops ): array {
+		return array_map(
+			static function ( $shop ) {
+				$item = array( 'service' => $shop['service'] );
+				foreach ( array( 'id' => 'product_id', 'release_at' => 'release_at', 'state' => 'state', 'url' => 'url' ) as $key => $from ) {
+					if ( '' !== $shop[ $from ] ) {
+						$item[ $key ] = $shop[ $from ];
+					}
+				}
+				if ( '' !== $shop['label'] ) {
+					$item['label'] = array( 'ja' => $shop['label'] );
+				}
+				if ( $shop['sponsored'] ) {
+					$item['sponsored'] = true;
+				}
+
+				return $item;
+			},
+			$shops
+		);
 	}
 
 	/**

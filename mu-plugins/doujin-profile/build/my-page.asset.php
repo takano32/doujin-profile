@@ -10,5 +10,5 @@
 		'wp-media-utils',
 		'wp-url'
 	),
-	'version' => '69cf56926683989efc6e'
+	'version' => '9a2a82fff643374d9f56'
 );

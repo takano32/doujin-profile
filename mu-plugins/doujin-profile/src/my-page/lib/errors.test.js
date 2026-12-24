@@ -4,8 +4,8 @@ import { errorText } from './errors';
 
 describe( 'errorText', () => {
 	it( 'REST の引数の検査の文 (data.params) を取り出す', () => {
-		const error = { code: 'rest_invalid_param', message: '無効なパラメータ: product_id', data: { params: { product_id: '作品番号の形が違います。' } } };
-		expect( errorText( error, 'fallback' ) ).toBe( '作品番号の形が違います。' );
+		const error = { code: 'rest_invalid_param', message: '無効なパラメータ: product_id', data: { params: { product_id: '商品 ID の形が違います。' } } };
+		expect( errorText( error, 'fallback' ) ).toBe( '商品 ID の形が違います。' );
 	} );
 
 	it( '複数の引数の文は / でつなぐ。文の無い params は message に戻る', () => {

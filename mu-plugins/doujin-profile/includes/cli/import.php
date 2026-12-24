@@ -11,6 +11,7 @@
 namespace DoujinProfile\Commands;
 
 use DoujinProfile\Cli\Exchange;
+use DoujinProfile\Data\ReleaseDate;
 use DoujinProfile\Head\GoogleAnalytics;
 use DoujinProfile\Import\ProductId;
 use WP_CLI;
@@ -165,6 +166,10 @@ final class Import {
 			$this->set_option( 'doujin_profile_links', $links, sprintf( 'リンク集 (販売ページ %d 件・お知らせ %d 件)', count( $links['shops'] ), count( $links['accounts'] ) ) );
 		}
 
+		if ( array_key_exists( 'affiliate_ids', $data ) ) {
+			$this->set_option( 'doujin_profile_affiliate_ids', doujin_profile_sanitize_affiliate_ids( $data['affiliate_ids'] ), 'アフィリエイト ID' );
+		}
+
 		if ( array_key_exists( 'ga4_id', $data ) ) {
 			$ga4_id = GoogleAnalytics::normalize( $data['ga4_id'] );
 			if ( '' === $ga4_id && ! empty( $data['ga4_id'] ) ) {
@@ -259,18 +264,17 @@ final class Import {
 		if ( array_key_exists( 'summary', $work ) ) {
 			$postarr['post_excerpt'] = Exchange::ja( $work['summary'] );
 		}
-		if ( array_key_exists( 'release_at', $work ) ) {
-			$release_at = is_string( $work['release_at'] ) ? trim( $work['release_at'] ) : '';
-			if ( '' !== $release_at && '' === doujin_profile_sanitize_release_at( $release_at ) ) {
-				WP_CLI::warning( "{$label}: 発売日時「{$release_at}」が読めないので空にします。" );
+		$raw_shops = Exchange::shopsFromJson( $work );
+		if ( null !== $raw_shops ) {
+			foreach ( $raw_shops as $raw ) {
+				if ( ! empty( $raw['release_at'] ) && '' === ReleaseDate::normalize( $raw['release_at'], wp_timezone() ) ) {
+					WP_CLI::warning( sprintf( '%s: 発売日時「%s」が読めないので空にします。', $label, is_string( $raw['release_at'] ) ? $raw['release_at'] : '(形が違う)' ) );
+				}
 			}
-			$postarr['meta_input']['doujin_release_at'] = $release_at;
+			$postarr['meta_input']['doujin_shops'] = Exchange::keepDates( doujin_profile_sanitize_shops( $raw_shops ), $post_id ? doujin_profile_shops( $post_id ) : array() );
 		}
 		if ( array_key_exists( 'release_label', $work ) ) {
 			$postarr['meta_input']['doujin_release_label'] = Exchange::ja( $work['release_label'] );
-		}
-		if ( array_key_exists( 'links', $work ) ) {
-			$postarr['meta_input']['doujin_shop_links'] = self::links( $work['links'] );
 		}
 		if ( ! $post_id ) {
 			$postarr['post_content'] = '<!-- wp:doujin-profile/work-card /-->'; // 本文に作品カードを 1 つ (spec §6.0。マイページと同じ)。

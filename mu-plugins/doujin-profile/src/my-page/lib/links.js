@@ -1,6 +1,6 @@
 /**
- * リンク (サイトのリンク集 shops / accounts と、作品の販売先リンク) の決まり。
- * 1 件はサービス種別・URL (https: のみ)・表示名・アフィリエイトの有無 (PHP 側の登録は includes/data/meta.php・settings.php)。
+ * サイトのリンク集 (shops / accounts) の決まり。作品の販売先は lib/shops.js。
+ * 1 件はサービス種別・URL (https: のみ)・表示名・アフィリエイトの有無 (PHP 側の登録は includes/data/settings.php)。
  */
 
 export const EMPTY_LINK = { service: 'other', url: '', label: '', sponsored: false };
@@ -28,19 +28,4 @@ export function findBadLink( links, where ) {
 		return null;
 	}
 	return `${ where }の URL は https:// から始まるように入れてください (${ bad.url })。`;
-}
-
-/**
- * 取り込みで分かった販売ページのリンクを、同じ URL が無ければ末尾に足す。
- *
- * @param {Array}  links    今のリンク。
- * @param {Object} shopLink 足すリンク (無ければ何もしない)。
- * @return {Array|null} 足した新しい一覧。足さなかったら null。
- */
-export function withShopLink( links, shopLink ) {
-	const list = Array.isArray( links ) ? links : [];
-	if ( ! shopLink || list.some( ( link ) => link.url === shopLink.url ) ) {
-		return null;
-	}
-	return [ ...list, shopLink ];
 }

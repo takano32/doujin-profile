@@ -1,8 +1,9 @@
 <?php
 /**
- * DLsite: 作品情報の JSON を読んで、画像の URL・題名・発売日時・販売ページの URL・サンプルの URL を得る。
+ * DLsite の作品情報の読み方。作品情報の JSON から、画像・題・作家・発売日時・サンプルの URL を得る。
+ * 結果の形はどの店も同じ (Fanza と同じ。docs/shops-design.md §2.7)。
  *
- * JSON は [ { work_name, regist_date, site_id, image_main: { url }, image_samples: [ { url } ], … } ] の形 (無い番号は [])。
+ * JSON は [ { work_name, regist_date, creaters: { created_by: [ { name } ], … }, image_main: { url }, image_samples: [ { url } ], … } ] の形 (無い番号は [])。
  * 画像の URL は // 始まりなので https: を補い、ホストが img.dlsite.jp でなければ受けない。
  * HTTP とキャッシュ (トランジェント) は糊 (includes/import/sources.php) が持ち、ここは解釈だけ。
  */
@@ -26,17 +27,6 @@ final class Dlsite {
 	 */
 	public static function apiUrl( string $id ): string {
 		return 'https://www.dlsite.com/maniax/api/=/product.json?workno=' . rawurlencode( $id );
-	}
-
-	/**
-	 * 販売ページの URL。
-	 *
-	 * @param string $site_id JSON の site_id (例 maniax)。
-	 * @param string $id      作品番号。
-	 * @return string
-	 */
-	public static function shopUrl( string $site_id, string $id ): string {
-		return "https://www.dlsite.com/{$site_id}/work/=/product_id/{$id}.html";
 	}
 
 	/**
@@ -67,13 +57,13 @@ final class Dlsite {
 	 * @param callable     $sanitize_text 題名をプレーンテキストにする (fn( string ): string)。
 	 * @param DateTimeZone $timezone      発売日時を読むタイムゾーン。
 	 * @param int          $max_samples   サンプルの上限。
-	 * @return array{image_url: string, shop_url: string, title: string, release_at: string, samples: string[]}|Failure
+	 * @return array{image_url: string, title: string, artists: string[], release_at: string, samples: string[], sample_format: string}|Failure
 	 */
 	public static function parse( $json, string $id, callable $sanitize_text, DateTimeZone $timezone, int $max_samples ) {
 		$info = is_array( $json ) && isset( $json[0] ) && is_array( $json[0] ) ? $json[0] : null;
 		$main = $info && isset( $info['image_main']['url'] ) ? self::imageUrl( $info['image_main']['url'] ) : '';
 		if ( ! $info ) {
-			return new Failure( 'doujin_profile_not_found', "DLsite に作品番号 {$id} の作品が見つかりません。番号を確かめてください。", 404 );
+			return ShopFailure::notFound( 'dlsite', $id );
 		}
 		if ( '' === $main ) {
 			return new Failure( 'doujin_profile_bad_image_url', 'DLsite の画像の置き場所が想定と違うため、取り込みを中止しました。画像を手でドロップしてください。', 502 );
@@ -89,35 +79,24 @@ final class Dlsite {
 			}
 		}
 
-		$site_id = isset( $info['site_id'] ) && is_string( $info['site_id'] ) && preg_match( '/^[a-z0-9-]{1,20}$/', $info['site_id'] ) ? $info['site_id'] : 'maniax';
+		// 作画担当: 「作者」と「イラスト」。シナリオや声優は入れない (作家の欄は作画担当。T31.1)。
+		$artists = array();
+		foreach ( array( 'created_by', 'illust_by' ) as $role ) {
+			foreach ( is_array( $info['creaters'][ $role ] ?? null ) ? $info['creaters'][ $role ] : array() as $creator ) {
+				$artists[] = isset( $creator['name'] ) && is_string( $creator['name'] ) ? trim( (string) $sanitize_text( $creator['name'] ) ) : '';
+			}
+		}
+
 		$title   = isset( $info['work_name'] ) && is_string( $info['work_name'] ) ? (string) $sanitize_text( $info['work_name'] ) : '';
 		$release = isset( $info['regist_date'] ) && is_string( $info['regist_date'] ) ? ReleaseDate::normalize( $info['regist_date'], $timezone ) : '';
 
 		return array(
-			'image_url'  => $main,
-			'shop_url'   => self::shopUrl( $site_id, $id ),
-			'title'      => $title,
-			'release_at' => $release,
-			'samples'    => array_slice( $samples, 0, $max_samples ),
+			'image_url'     => $main,
+			'title'         => $title,
+			'artists'       => array_values( array_unique( array_filter( $artists, 'strlen' ) ) ),
+			'release_at'    => $release,
+			'samples'       => array_slice( $samples, 0, $max_samples ),
+			'sample_format' => '',
 		);
-	}
-
-	/**
-	 * 接続できなかったときの失敗。
-	 *
-	 * @return Failure
-	 */
-	public static function connectionFailure(): Failure {
-		return new Failure( 'doujin_profile_fetch_failed', 'DLsite に接続できませんでした。しばらくしてからもう一度お試しください。', 502 );
-	}
-
-	/**
-	 * 200 以外が返ったときの失敗。
-	 *
-	 * @param int $code HTTP の状態。
-	 * @return Failure
-	 */
-	public static function httpFailure( int $code ): Failure {
-		return new Failure( 'doujin_profile_fetch_failed', "DLsite から作品情報を取れませんでした (HTTP {$code})。", 502 );
 	}
 }

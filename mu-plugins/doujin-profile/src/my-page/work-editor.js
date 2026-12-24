@@ -3,8 +3,8 @@
  *
  * 投稿の標準の項目 (title・excerpt・featured_media・status・artist) とメタ (doujin_*) を core-data で編集し、
  * 保存は標準の wp/v2/posts 1 回 (検査は includes/data/ の登録に任せる)。
- * 公開日時は保存時にサーバのルールで決まる (発売日時と今の早いほう)。
- * 取り込みの結果の受け方 (lib/import.js)・サンプルの足し方 (lib/list.js)・リンクの検査 (lib/links.js) は純粋なロジック。
+ * 公開日時は保存時にサーバのルールで決まる (いちばん早い発売日時と今の早いほう)。
+ * 販売先の決まりと、店から読んだ情報の受け方 (lib/shops.js)・サンプルの足し方 (lib/list.js) は純粋なロジック。
  */
 
 import { useSelect, useDispatch, useRegistry } from '@wordpress/data';
@@ -22,18 +22,16 @@ import {
 	ToggleControl,
 } from '@wordpress/components';
 
-import { data, StatusNotice, WORK_CARD_BLOCK, useNotice } from './util';
+import { data, StatusNotice, WORK_CARD_BLOCK, useNotice, useShopContext } from './util';
+import { ensureArtist } from './artist-terms';
 import { errorText } from './lib/errors';
 import { appendUnique } from './lib/list';
-import { cleanLinks, findBadLink } from './lib/links';
-import { coverEdits } from './lib/import';
-import { releaseInput } from './lib/release';
+import { cleanShops, productEdits, shopsProblem, upcomingShops } from './lib/shops';
 import { workStatus } from './lib/status';
 import { ArtistField } from './artists';
-import { ImportField } from './import';
 import { CoverField } from './cover';
 import { SamplesField } from './samples';
-import { LinkList } from './link-list';
+import { ShopsField } from './shops';
 
 /**
  * @param {Object}   props
@@ -58,6 +56,7 @@ export function WorkEditor( { id, onBack } ) {
 	);
 	const { editEntityRecord, saveEditedEntityRecord, deleteEntityRecord } = useDispatch( coreStore );
 	const [ notice, setNotice, clearNotice ] = useNotice();
+	const ctx = useShopContext();
 
 	if ( hasResolved && ! saved ) {
 		return (
@@ -86,16 +85,16 @@ export function WorkEditor( { id, onBack } ) {
 	const edit = ( patch ) => editEntityRecord( 'postType', 'post', id, patch );
 	const setMeta = ( key, value ) => edit( { meta: { [ key ]: value } } ); // meta は部分的に書いてもマージされる。
 	const isPublic = 'publish' === work.status;
-	const status = workStatus( work );
+	const status = workStatus( work, upcomingShops( meta.doujin_shops, ctx, Date.now() / 1000 ) );
 
 	const save = async () => {
 		setNotice( null );
-		const problem = findBadLink( meta.doujin_shop_links, '販売先リンク' );
+		const problem = shopsProblem( meta.doujin_shops, ctx );
 		if ( problem ) {
 			setNotice( { status: 'error', text: problem } );
 			return;
 		}
-		const edits = { meta: { doujin_shop_links: cleanLinks( meta.doujin_shop_links ) } };
+		const edits = { meta: { doujin_shops: cleanShops( meta.doujin_shops, ctx ) } };
 		if ( ! String( work.content || '' ).trim() ) {
 			edits.content = WORK_CARD_BLOCK; // 本文が空なら作品カードを 1 つ置く (spec §6.2)。
 		}
@@ -124,14 +123,29 @@ export function WorkEditor( { id, onBack } ) {
 		}
 	};
 
-	// 書影の取り込みの結果 (import.js)。アイキャッチはサーバが設定済み。リンク・題名・発売日時は編集として受け、「保存」で書く。
-	const onImported = ( result ) => edit( coverEdits( work, result ) );
+	const current = () => registry.select( coreStore ).getEditedEntityRecord( 'postType', 'post', id );
+
+	// 店から読んだ情報 (shops.js・import.js)。待つあいだに入れた内容を消さないよう、閉じ込めた work ではなくストアの今の値に足す。
+	// アイキャッチはサーバが設定済み。販売先・題・作家は空いている欄だけを編集として受け、「保存」で書く。
+	const onProduct = async ( info ) => {
+		edit( productEdits( current(), info, ctx ) );
+		if ( ! ( current().artist || [] ).length && info.artists && info.artists.length ) {
+			try {
+				const artist = await Promise.all( info.artists.map( ensureArtist ) );
+				if ( ! ( current().artist || [] ).length ) {
+					edit( { artist } );
+				}
+			} catch ( error ) {
+				setNotice( { status: 'warning', text: `作家「${ info.artists.join( '・' ) }」を登録できませんでした。手で入れてください。` } );
+			}
+		}
+	};
 
 	// サンプルの取り込み (import.js)。1 枚ずつ続けて届くので、閉じ込めた meta ではなくストアの今の並びに足す。
 	// まだ入っていない ID だけを末尾に足し、足したあとの枚数を返す (上限の判定は呼ぶ側)。
 	const appendSamples = ( newIds ) => {
-		const current = registry.select( coreStore ).getEditedEntityRecord( 'postType', 'post', id );
-		const list = current && current.meta && Array.isArray( current.meta.doujin_sample_ids ) ? current.meta.doujin_sample_ids : [];
+		const now = current();
+		const list = now && now.meta && Array.isArray( now.meta.doujin_sample_ids ) ? now.meta.doujin_sample_ids : [];
 		const { list: next } = appendUnique( list, newIds, data.maxSamples || 80 );
 		if ( next.length !== list.length ) {
 			setMeta( 'doujin_sample_ids', next );
@@ -151,7 +165,16 @@ export function WorkEditor( { id, onBack } ) {
 			</CardHeader>
 			<CardBody>
 				<StatusNotice notice={ notice } onRemove={ clearNotice } />
-				<ImportField workId={ id } title={ work.title } onCover={ onImported } onSamples={ appendSamples } disabled={ locked } />
+				<ShopsField
+					entries={ meta.doujin_shops }
+					ctx={ ctx }
+					workId={ id }
+					title={ work.title }
+					onChange={ ( shops ) => setMeta( 'doujin_shops', shops ) }
+					onProduct={ onProduct }
+					onSamples={ appendSamples }
+					disabled={ locked }
+				/>
 				<TextControl
 					__nextHasNoMarginBottom
 					__next40pxDefaultSize
@@ -176,38 +199,16 @@ export function WorkEditor( { id, onBack } ) {
 					onChange={ ( featured_media ) => edit( { featured_media } ) }
 					disabled={ locked }
 				/>
-				<div className="doujin-profile-release">
-					<TextControl
-						__nextHasNoMarginBottom
-						__next40pxDefaultSize
-						label="発売日時"
-						type="datetime-local"
-						help="未来の日時のまま公開すると「予告」の印が付きます。並びはこの日時 (と今の早いほう) で決まります。"
-						value={ releaseInput( meta.doujin_release_at ) }
-						onChange={ ( value ) => setMeta( 'doujin_release_at', value ) }
-						disabled={ locked }
-					/>
-					<TextControl
-						__nextHasNoMarginBottom
-						__next40pxDefaultSize
-						label="発売日の表記"
-						help="空なら発売日時から自動で作ります。「2026年5月下旬」のような書き方にしたいときに。"
-						maxLength={ 200 }
-						value={ meta.doujin_release_label || '' }
-						onChange={ ( value ) => setMeta( 'doujin_release_label', value ) }
-						disabled={ locked }
-					/>
-				</div>
-				<section className="doujin-profile-section">
-					<h3>販売先リンク</h3>
-					<p className="description">この作品の販売ページ。発売前は予約・予告のページ、発売後は手で直します。</p>
-					<LinkList
-						links={ meta.doujin_shop_links || [] }
-						onChange={ ( links ) => setMeta( 'doujin_shop_links', links ) }
-						addLabel="販売先を足す"
-						disabled={ locked }
-					/>
-				</section>
+				<TextControl
+					__nextHasNoMarginBottom
+					__next40pxDefaultSize
+					label="発売日の表記"
+					help="空なら、販売先の発売日時から自動で作ります。「2026年5月下旬」のような書き方にしたいときだけ。"
+					maxLength={ 200 }
+					value={ meta.doujin_release_label || '' }
+					onChange={ ( value ) => setMeta( 'doujin_release_label', value ) }
+					disabled={ locked }
+				/>
 				<SamplesField
 					workId={ id }
 					ids={ meta.doujin_sample_ids || [] }

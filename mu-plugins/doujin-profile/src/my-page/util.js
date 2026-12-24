@@ -3,6 +3,8 @@
  */
 
 import { useState } from '@wordpress/element';
+import { useSelect } from '@wordpress/data';
+import { store as coreStore } from '@wordpress/core-data';
 import { Notice } from '@wordpress/components';
 
 // PHP 側 (includes/my-page/assets.php) が渡す、保存しないサイトの情報。
@@ -37,4 +39,17 @@ export function StatusNotice( { notice, onRemove } ) {
 			{ notice.text }
 		</Notice>
 	);
+}
+
+/**
+ * 販売先の決まり (lib/shops.js) に渡す、店の定義・表示名・サイトのアフィリエイト ID・時差。
+ *
+ * @return {Object}
+ */
+export function useShopContext() {
+	const affiliateIds = useSelect( ( select ) => {
+		const site = select( coreStore ).getEditedEntityRecord( 'root', 'site' );
+		return site && site.doujin_profile_affiliate_ids;
+	}, [] );
+	return { shops: data.shops || {}, services: data.services || { other: 'その他' }, affiliateIds: affiliateIds || {}, utcOffset: data.utcOffset || '+09:00' };
 }

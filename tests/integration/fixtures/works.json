@@ -12,6 +12,7 @@
 	"accounts": [
 		{ "service": "x", "url": "https://x.com/example" }
 	],
+	"affiliate_ids": { "dlsite": "aff2" },
 	"works": [
 		{
 			"key": "work-one",
@@ -19,10 +20,10 @@
 			"title": { "ja": "作品その一", "en": "Work One" },
 			"summary": { "ja": "あらすじ一。<b>太字</b>も。" },
 			"artists": [ "作家A", "作家B" ],
-			"release_at": "2026-01-10T00:00:00+09:00",
-			"links": [
-				{ "service": "dlsite", "url": "https://www.dlsite.com/maniax/work/=/product_id/RJ00000001.html", "sponsored": true },
-				{ "service": "fanza", "url": "https://www.dmm.co.jp/dc/doujin/-/detail/=/cid=d_000001/", "label": { "ja": "FANZA で買う" } }
+			"shops": [
+				{ "service": "dlsite", "id": "RJ00000001", "release_at": "2026-01-11T00:00:00+09:00" },
+				{ "service": "fanza", "id": "d_000001", "release_at": "2026-01-10T00:00:00+09:00" },
+				{ "service": "booth", "url": "https://example.booth.pm/items/1", "label": { "ja": "紙の本" }, "state": "upcoming" }
 			],
 			"cover": "images/cover1.jpg",
 			"samples": [ "images/sample1.jpg", "images/sample2.jpg", "images/sample3.jpg" ]

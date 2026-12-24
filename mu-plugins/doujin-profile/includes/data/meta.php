@@ -2,18 +2,19 @@
 /**
  * 作品 (投稿) のメタの登録 (spec §6.0)。型・上限・サニタイズはここに 1 度だけ書く。
  *
- *   doujin_release_at      発売日時 (ISO 8601。サイトのタイムゾーン)
- *   doujin_release_label   発売日の表記 (空なら発売日時から自動)
- *   doujin_shop_links      販売先リンク (上限 30)
+ *   doujin_shops           販売先の一覧 (上限 30)。店・商品 ID・その店での発売日時・状態 (docs/shops-design.md)
+ *   doujin_release_label   発売日の表記 (空なら販売先の発売日時から自動)
  *   doujin_sample_ids      サンプル画像の添付 ID (順 = 並び。上限 80)
+ *
+ * 作品の側に発売日時は持たない。発売日時も「予告」も販売先ごと。
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-use DoujinProfile\Data\ReleaseDate;
 use DoujinProfile\Data\ReleaseLabel;
+use DoujinProfile\Shops\Entries;
 
 /**
  * メタの登録 (サイト単位。init で毎回)。
@@ -26,18 +27,18 @@ function doujin_profile_register_meta() {
 
 	register_post_meta(
 		'post',
-		'doujin_release_at',
+		'doujin_shops',
 		$meta_common + array(
-			'type'              => 'string',
-			'label'             => '発売日時',
-			'description'       => 'ISO 8601 (例 2026-05-29T00:00:00+09:00)。空なら未設定',
-			'default'           => '',
-			'sanitize_callback' => 'doujin_profile_sanitize_release_at',
+			'type'              => 'array',
+			'label'             => '販売先',
+			'description'       => '店ごとに 1 件。商品 ID・その店での発売日時・状態',
+			'default'           => array(),
+			'sanitize_callback' => 'doujin_profile_sanitize_shops',
 			'show_in_rest'      => array(
 				'schema' => array(
-					'type'      => 'string',
-					'pattern'   => ReleaseDate::REST_PATTERN, // 空か ISO 8601 (分まで必須。秒とオフセットは任意)
-					'maxLength' => ReleaseDate::REST_MAX_LENGTH,
+					'type'     => 'array',
+					'maxItems' => Entries::MAX,
+					'items'    => Entries::schema(),
 				),
 			),
 		)
@@ -49,31 +50,13 @@ function doujin_profile_register_meta() {
 		$meta_common + array(
 			'type'              => 'string',
 			'label'             => '発売日の表記',
-			'description'       => '空なら発売日時から自動で作る',
+			'description'       => '空なら販売先の発売日時から自動で作る',
 			'default'           => '',
 			'sanitize_callback' => 'doujin_profile_sanitize_release_label',
 			'show_in_rest'      => array(
 				'schema' => array(
 					'type'      => 'string',
 					'maxLength' => ReleaseLabel::MAX_LENGTH,
-				),
-			),
-		)
-	);
-
-	register_post_meta(
-		'post',
-		'doujin_shop_links',
-		$meta_common + array(
-			'type'              => 'array',
-			'label'             => '販売先リンク',
-			'default'           => array(),
-			'sanitize_callback' => 'doujin_profile_sanitize_links',
-			'show_in_rest'      => array(
-				'schema' => array(
-					'type'     => 'array',
-					'maxItems' => DOUJIN_PROFILE_MAX_LINKS,
-					'items'    => doujin_profile_link_schema(),
 				),
 			),
 		)

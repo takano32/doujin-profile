@@ -2,25 +2,20 @@ import { describe, expect, it } from 'vitest';
 
 import { workStatus, workTitle } from './status';
 
-const NOW = Date.parse( '2026-05-29T00:00:00+09:00' );
-
 describe( 'workStatus', () => {
-	it( '公開で発売日時が未来なら予告', () => {
-		expect( workStatus( { status: 'publish', meta: { doujin_release_at: '2026-06-01T00:00:00+09:00' } }, NOW ) ).toEqual( { key: 'upcoming', label: '予告' } );
-	} );
-
-	it( '公開で発売日時が過去・無しなら公開', () => {
-		expect( workStatus( { status: 'publish', meta: { doujin_release_at: '2026-05-01T00:00:00+09:00' } }, NOW ) ).toEqual( { key: 'publish', label: '公開' } );
-		expect( workStatus( { status: 'publish', meta: { doujin_release_at: '' } }, NOW ) ).toEqual( { key: 'publish', label: '公開' } );
-		expect( workStatus( { status: 'publish' }, NOW ) ).toEqual( { key: 'publish', label: '公開' } );
+	it( '公開中は、発売前の店を添える', () => {
+		expect( workStatus( { status: 'publish' } ) ).toEqual( { key: 'publish', label: '公開' } );
+		expect( workStatus( { status: 'publish' }, [ 'DLsite' ] ) ).toEqual( { key: 'upcoming', label: '公開 (予告: DLsite)' } );
+		expect( workStatus( { status: 'publish' }, [ 'FANZA', 'DLsite' ] ).label ).toBe( '公開 (予告: FANZA・DLsite)' );
+		expect( workStatus( { status: 'publish' }, [ '' ] ).label ).toBe( '公開 (予告)' );
 	} );
 
 	it( '予約・非公開・下書き (それ以外も下書き扱い)', () => {
-		expect( workStatus( { status: 'future' }, NOW ) ).toEqual( { key: 'future', label: '予約' } );
-		expect( workStatus( { status: 'private' }, NOW ) ).toEqual( { key: 'private', label: '非公開' } );
-		expect( workStatus( { status: 'draft' }, NOW ) ).toEqual( { key: 'draft', label: '下書き' } );
-		expect( workStatus( { status: 'pending' }, NOW ) ).toEqual( { key: 'draft', label: '下書き' } );
-		expect( workStatus( null, NOW ) ).toEqual( { key: 'draft', label: '下書き' } );
+		expect( workStatus( { status: 'future' }, [ 'DLsite' ] ) ).toEqual( { key: 'future', label: '予約' } );
+		expect( workStatus( { status: 'private' }, [ 'DLsite' ] ) ).toEqual( { key: 'private', label: '非公開' } );
+		expect( workStatus( { status: 'draft' }, [ 'DLsite' ] ) ).toEqual( { key: 'draft', label: '下書き' } );
+		expect( workStatus( { status: 'pending' }, [ 'DLsite' ] ) ).toEqual( { key: 'draft', label: '下書き' } );
+		expect( workStatus( null ) ).toEqual( { key: 'draft', label: '下書き' } );
 	} );
 } );
 

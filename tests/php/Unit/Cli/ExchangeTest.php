@@ -63,6 +63,56 @@ final class ExchangeTest extends TestCase {
 		);
 	}
 
+	public function test_shops_from_json_new_form(): void {
+		$this->assertNull( Exchange::shopsFromJson( array( 'title' => 'x' ) ), '書かれていなければ、いまの値を変えない' );
+		$shops = Exchange::shopsFromJson( array( 'release_at' => '2020-01-01', 'shops' => array( array( 'service' => 'dlsite', 'id' => 'RJ01726121', 'release_at' => '2026-12-24T00:00:00+09:00' ), array( 'service' => 'booth', 'url' => 'https://b/', 'label' => array( 'ja' => '紙' ) ) ) ) );
+		$this->assertCount( 2, $shops );
+		$this->assertSame( 'RJ01726121', $shops[0]['product_id'] );
+		$this->assertSame( '2026-12-24T00:00:00+09:00', $shops[0]['release_at'] );
+		$this->assertSame( '紙', $shops[1]['label'] );
+	}
+
+	public function test_shops_from_json_old_form(): void {
+		$shops = Exchange::shopsFromJson(
+			array(
+				'release_at' => '2026-08-13T00:00:00+09:00',
+				'links'      => array(
+					array( 'service' => 'fanza', 'url' => 'https://al.fanza.co.jp/?lurl=https%3A%2F%2Fwww.dmm.co.jp%2Fdc%2Fdoujin%2F-%2Fdetail%2F%3D%2Fcid%3Dd_801879%2F&af_id=ftsf-005&ch=toolbar&ch_id=link', 'label' => 'FANZA で予告', 'sponsored' => true ),
+					array( 'service' => 'dlsite', 'url' => 'https://dlaf.jp/maniax/dlaf/=/t/m/link/work/aid/ftsf2/id/RJ01686832.html', 'sponsored' => true ),
+					array( 'service' => 'melonbooks', 'url' => 'https://www.melonbooks.co.jp/detail/1' ),
+				),
+			)
+		);
+		$this->assertSame( array( 'service' => 'fanza', 'product_id' => 'd_801879', 'release_at' => '2026-08-13T00:00:00+09:00' ), $shops[0], '商品 ID が取れたら URL も手書きの文言も引き継がない' );
+		$this->assertSame( array( 'service' => 'dlsite', 'product_id' => 'RJ01686832' ), $shops[1], '空の店は先頭と同じ日時とみなされる' );
+		$this->assertSame( 'https://www.melonbooks.co.jp/detail/1', $shops[2]['url'] );
+
+		$this->assertSame( array( array( 'service' => 'other', 'release_at' => '2099-12-31' ) ), Exchange::shopsFromJson( array( 'release_at' => '2099-12-31' ) ) );
+		$this->assertSame( array(), Exchange::shopsFromJson( array( 'links' => array() ) ) );
+	}
+
+	private function shop( array $set ): array {
+		return $set + array( 'service' => 'dlsite', 'product_id' => '', 'release_at' => '', 'state' => '', 'url' => '', 'label' => '', 'sponsored' => false );
+	}
+
+	public function test_keep_dates_does_not_lose_dates_when_an_old_json_is_imported_again(): void {
+		$current = array( $this->shop( array( 'service' => 'fanza', 'product_id' => 'd_1', 'release_at' => '2026-05-29T00:00:00+09:00' ) ), $this->shop( array( 'product_id' => 'RJ01634826', 'release_at' => '2026-05-30T00:00:00+09:00' ) ), $this->shop( array( 'product_id' => 'RJ00000009', 'state' => 'released' ) ) );
+		$json    = array( $this->shop( array( 'service' => 'fanza', 'product_id' => 'd_1', 'release_at' => '2026-05-28T00:00:00+09:00' ) ), $this->shop( array( 'product_id' => 'RJ01634826' ) ), $this->shop( array( 'product_id' => 'RJ00000001' ) ) );
+		$kept    = Exchange::keepDates( $json, $current );
+		$this->assertSame( array( '2026-05-28T00:00:00+09:00', '2026-05-30T00:00:00+09:00', '' ), array_column( $kept, 'release_at' ) );
+		$this->assertSame( array( '', '', '' ), array_column( $kept, 'state' ) );
+	}
+
+	public function test_shops_to_json_writes_only_what_is_set(): void {
+		$this->assertSame(
+			array(
+				array( 'service' => 'dlsite', 'id' => 'RJ01726121', 'release_at' => '2026-12-24T00:00:00+09:00' ),
+				array( 'service' => 'booth', 'state' => 'released', 'url' => 'https://b/', 'label' => array( 'ja' => '紙' ), 'sponsored' => true ),
+			),
+			Exchange::shopsToJson( array( $this->shop( array( 'product_id' => 'RJ01726121', 'release_at' => '2026-12-24T00:00:00+09:00' ) ), $this->shop( array( 'service' => 'booth', 'state' => 'released', 'url' => 'https://b/', 'label' => '紙', 'sponsored' => true ) ) ) )
+		);
+	}
+
 	public function test_image_kind(): void {
 		$this->assertSame( Exchange::IMAGE_PRODUCT, Exchange::imageKind( array( 'service' => 'fanza', 'id' => 'd_1' ) ) );
 		$this->assertSame( Exchange::IMAGE_URL, Exchange::imageKind( ' https://x/a.jpg ' ) );

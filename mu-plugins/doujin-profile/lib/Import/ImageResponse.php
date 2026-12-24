@@ -32,7 +32,7 @@ final class ImageResponse {
 			return null;
 		}
 		$hint = in_array( $code, array( 302, 404 ), true )
-			? 'その作品番号の画像が見つかりません。番号を確かめてください。'
+			? 'その商品 ID の画像が見つかりません。番号を確かめてください。'
 			: '販売サイトから画像を取れませんでした。しばらくしてからもう一度お試しください。';
 
 		return new Failure( 'doujin_profile_download_failed', $hint . ( $code ? " (HTTP {$code})" : '' ), 502 );

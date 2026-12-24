@@ -1,5 +1,5 @@
 /**
- * 書影 (アイキャッチ画像)。ドロップ / メディアから選ぶ (spec §8.3)。作品番号からの取り込みは import.js。
+ * 書影 (アイキャッチ画像)。ドロップ / メディアから選ぶ (spec §8.3)。店からの取り込みは import.js。
  */
 
 import { useState } from '@wordpress/element';
@@ -43,7 +43,7 @@ export function CoverField( { workId, value, onChange, disabled } ) {
 			__nextHasNoMarginBottom
 			id="doujin-profile-cover"
 			label="書影"
-			help="表紙の画像。ここにドロップするか、メディアから選びます。FANZA・DLsite で販売中なら、上の「作品番号から取り込む」でも入ります。"
+			help="表紙の画像。ここにドロップするか、メディアから選びます。販売先に商品 ID を入れると、その店から取り込めます。"
 		>
 			<StatusNotice notice={ notice } onRemove={ clearNotice } />
 			<div className="doujin-profile-cover-field">

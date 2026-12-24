@@ -3,20 +3,20 @@
  */
 
 /**
- * 作品の状態の印。予告は「公開 + 発売日時が未来」から導く (別の状態は持たない。spec §6.0)。
+ * 作品の状態の印。作品としての「予告」は持たないので、公開中の作品に、発売前の店を添える (docs/shops-design.md §2.4)。
  *
- * @param {Object} work  投稿 (保存済みでも編集中でも)。
- * @param {number} [now] 今 (ミリ秒)。省くと現在時刻。
+ * @param {Object}   work       投稿 (保存済みでも編集中でも)。
+ * @param {string[]} [upcoming] 発売前の店の表示名 (lib/shops.js の upcomingShops())。名前の無い店は空文字。
  * @return {{ key: string, label: string }}
  */
-export function workStatus( work, now = Date.now() ) {
+export function workStatus( work, upcoming = [] ) {
 	const status = work && work.status;
 	if ( 'publish' === status ) {
-		const releaseAt = work.meta && work.meta.doujin_release_at;
-		if ( releaseAt && new Date( releaseAt ).getTime() > now ) {
-			return { key: 'upcoming', label: '予告' };
+		if ( ! upcoming.length ) {
+			return { key: 'publish', label: '公開' };
 		}
-		return { key: 'publish', label: '公開' };
+		const names = upcoming.filter( Boolean ).join( '・' );
+		return { key: 'upcoming', label: names ? `公開 (予告: ${ names })` : '公開 (予告)' };
 	}
 	if ( 'future' === status ) {
 		return { key: 'future', label: '予約' }; // 保存のルールで publish になるはずだが、念のため。

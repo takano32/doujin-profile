@@ -38,7 +38,7 @@ final class ProductIdTest extends TestCase {
 		);
 	}
 
-	public function test_patterns_cover_both_services(): void {
-		$this->assertSame( array( 'fanza', 'dlsite' ), array_keys( ProductId::patterns() ) );
+	public function test_message_shows_an_example_for_every_shop(): void {
+		$this->assertSame( '商品 ID の形が違います (例: FANZA は d_801879、DLsite は RJ01726121)。', ProductId::badFormatMessage() );
 	}
 }

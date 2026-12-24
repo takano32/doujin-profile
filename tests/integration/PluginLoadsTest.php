@@ -29,8 +29,10 @@ final class PluginLoadsTest extends IntegrationTestCase {
 			array( 'init', 'doujin_profile_register_patterns', 10 ),
 			array( 'init', 'doujin_profile_register_preparing', 10 ),
 			array( 'wp_insert_post_data', 'doujin_profile_apply_release_date', 10 ),
-			array( 'added_post_meta', 'doujin_profile_release_at_changed', 10 ),
-			array( 'updated_post_meta', 'doujin_profile_release_at_changed', 10 ),
+			array( 'added_post_meta', 'doujin_profile_shops_changed', 10 ),
+			array( 'updated_post_meta', 'doujin_profile_shops_changed', 10 ),
+			array( 'wp_after_insert_post', 'doujin_profile_schedule_reorder', 10 ),
+			array( 'doujin_profile_reorder', 'doujin_profile_reorder', 10 ),
 			array( 'posts_search', 'doujin_profile_search_by_artist', 10 ),
 			array( 'login_redirect', 'doujin_profile_login_redirect', 10 ),
 			array( 'admin_menu', 'doujin_profile_add_my_page_menu', 10 ),
@@ -61,9 +63,8 @@ final class PluginLoadsTest extends IntegrationTestCase {
 
 		$keys = get_registered_meta_keys( 'post', 'post' );
 		foreach ( array(
-			'doujin_release_at'    => 'doujin_profile_sanitize_release_at',
+			'doujin_shops'         => 'doujin_profile_sanitize_shops',
 			'doujin_release_label' => 'doujin_profile_sanitize_release_label',
-			'doujin_shop_links'    => 'doujin_profile_sanitize_links',
 			'doujin_sample_ids'    => 'doujin_profile_sanitize_sample_ids',
 		) as $key => $sanitize ) {
 			$this->assertTrue( registered_meta_key_exists( 'post', $key, 'post' ), $key );
@@ -72,10 +73,11 @@ final class PluginLoadsTest extends IntegrationTestCase {
 			$this->assertTrue( $keys[ $key ]['single'] );
 			$this->assertNotEmpty( $keys[ $key ]['show_in_rest'] );
 		}
-		$this->assertSame( 30, $keys['doujin_shop_links']['show_in_rest']['schema']['maxItems'] );
+		$this->assertSame( 30, $keys['doujin_shops']['show_in_rest']['schema']['maxItems'] );
 		$this->assertSame( 80, $keys['doujin_sample_ids']['show_in_rest']['schema']['maxItems'] );
 
 		$settings = get_registered_settings();
+		$this->assertSame( array( 'fanza' => '', 'dlsite' => '' ), $settings['doujin_profile_affiliate_ids']['default'] );
 		$this->assertSame( 'doujin_profile', $settings['doujin_profile_links']['group'] );
 		$this->assertSame( 'doujin_profile_sanitize_profile_links', $settings['doujin_profile_links']['sanitize_callback'] );
 		$this->assertSame( 'doujin_profile', $settings['doujin_profile_preparing']['group'] );
@@ -97,6 +99,7 @@ final class PluginLoadsTest extends IntegrationTestCase {
 
 		$routes = rest_get_server()->get_routes( 'doujin-profile/v1' );
 		$this->assertArrayHasKey( '/doujin-profile/v1/works/(?P<id>\d+)/cover', $routes );
+		$this->assertSame( array( 'GET' => true ), $routes['/doujin-profile/v1/works/(?P<id>\d+)/product'][0]['methods'] );
 		$this->assertArrayHasKey( '/doujin-profile/v1/works/(?P<id>\d+)/samples', $routes );
 		$this->assertSame( array( 'POST' => true ), $routes['/doujin-profile/v1/works/(?P<id>\d+)/cover'][0]['methods'] );
 		$this->assertSame( array( 'GET' => true ), $routes['/doujin-profile/v1/works/(?P<id>\d+)/samples'][0]['methods'] );
@@ -109,6 +112,8 @@ final class PluginLoadsTest extends IntegrationTestCase {
 		$data = doujin_profile_my_page_data();
 		$this->assertSame( 30, $data['maxLinks'] );
 		$this->assertSame( 80, $data['maxSamples'] );
+		$this->assertSame( array( 'fanza', 'dlsite' ), array_keys( $data['shops'] ) );
+		$this->assertSame( '+09:00', $data['utcOffset'] );
 		$this->assertSame( '/doujin-profile/v1/works/%d/cover', $data['coverImportPath'] );
 		$this->assertSame( '/doujin-profile/v1/works/%d/samples', $data['sampleImportPath'] );
 		$this->assertCount( 16, $data['services'] );

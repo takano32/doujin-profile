@@ -2,8 +2,8 @@
 /**
  * 作品カードの描画 (spec §6.2、並びは T32.3.3.2)。
  *
- * 書影 → タイトル・作家 → 発売日の表記 (未来なら「予告」の印) → あらすじ (抜粋) →
- * 「サンプルを見る」「シェア」→ 販売先のボタンを縦に。データはすべて投稿から読む (属性は無い)。
+ * 書影 → タイトル・作家 → 発売日の表記 (すべての店が同じ日のとき) → あらすじ (抜粋) →
+ * 「サンプルを見る」「シェア」→ 販売先を縦に (「予告」の印は店ごと)。データはすべて投稿から読む (属性は無い)。
  *
  * 単体ページ (作品のページ) では、テーマのテンプレートがタイトルと書影を出すので、カードはそれを重ねない。
  * サンプルビューアは <dialog> で、画像の一覧は JSON で持ち、view.js が開いたときに描く。
@@ -24,20 +24,12 @@ if ( ! $doujin_post || 'post' !== $doujin_post->post_type ) {
 $doujin_in_single = is_singular() && (int) get_queried_object_id() === $doujin_post_id;
 $doujin_permalink = get_permalink( $doujin_post );
 $doujin_title     = get_the_title( $doujin_post );
-$doujin_release   = doujin_profile_release_info( $doujin_post_id );
-$doujin_shops     = doujin_profile_sanitize_links( get_post_meta( $doujin_post_id, 'doujin_shop_links', true ) );
+$doujin_view      = doujin_profile_shops_view( $doujin_post_id );
 $doujin_pages     = doujin_profile_sample_pages( $doujin_post_id );
 $doujin_artists   = get_the_term_list( $doujin_post_id, 'artist', '', '、' );
 $doujin_excerpt   = has_excerpt( $doujin_post ) ? get_the_excerpt( $doujin_post ) : '';
 
-$doujin_wrapper = get_block_wrapper_attributes(
-	array_filter(
-		array(
-			'class'           => 'doujin-profile-work-card',
-			'data-release-at' => $doujin_release['release_at'], // view.js が現在時刻で「予告」の印を見直す (spec §9.5)。
-		)
-	)
-);
+$doujin_wrapper = get_block_wrapper_attributes( array( 'class' => 'doujin-profile-work-card' ) );
 ?>
 <article <?php echo $doujin_wrapper; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
 	<?php if ( ! $doujin_in_single ) : ?>
@@ -53,12 +45,7 @@ $doujin_wrapper = get_block_wrapper_attributes(
 		<p class="doujin-profile-work-card__artists">作家: <?php echo $doujin_artists; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- コアが作るリンク ?></p>
 	<?php endif; ?>
 
-	<?php if ( '' !== $doujin_release['label'] || $doujin_release['upcoming'] ) : ?>
-		<p class="doujin-profile-work-card__release">
-			<span class="doujin-profile-work-card__upcoming"<?php echo $doujin_release['upcoming'] ? '' : ' hidden'; ?>>予告</span>
-			<span class="doujin-profile-work-card__release-label"><?php echo esc_html( $doujin_release['label'] ); ?></span>
-		</p>
-	<?php endif; ?>
+	<?php echo doujin_profile_render_release( $doujin_view['release'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 
 	<?php if ( '' !== $doujin_excerpt ) : ?>
 		<div class="doujin-profile-work-card__summary"><?php echo wpautop( wp_kses_post( $doujin_excerpt ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
@@ -71,7 +58,7 @@ $doujin_wrapper = get_block_wrapper_attributes(
 		<div class="wp-block-button is-style-outline"><button type="button" class="wp-block-button__link wp-element-button" data-doujin-share data-url="<?php echo esc_url( $doujin_permalink ); ?>" data-title="<?php echo esc_attr( $doujin_title ); ?>">シェア</button></div>
 	</div>
 
-	<?php echo doujin_profile_render_link_buttons( $doujin_shops, 'is-vertical doujin-profile-work-card__shops', true ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+	<?php echo doujin_profile_render_shops( $doujin_view['shops'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 
 	<?php if ( $doujin_pages ) : ?>
 		<dialog class="doujin-profile-viewer" aria-label="<?php echo esc_attr( $doujin_title ); ?> のサンプル">

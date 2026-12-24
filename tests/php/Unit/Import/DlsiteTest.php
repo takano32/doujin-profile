@@ -5,6 +5,7 @@ namespace DoujinProfile\Tests\Unit\Import;
 use DateTimeZone;
 use DoujinProfile\Failure;
 use DoujinProfile\Import\Dlsite;
+use DoujinProfile\Import\ShopFailure;
 use DoujinProfile\Tests\Stubs;
 use PHPUnit\Framework\TestCase;
 
@@ -20,7 +21,7 @@ final class DlsiteTest extends TestCase {
 				array(
 					'work_name'     => ' <b>作品名</b> ',
 					'regist_date'   => '2026-05-29 00:00:00',
-					'site_id'       => 'maniax',
+					'creaters'      => array( 'created_by' => array( array( 'name' => '作画' ) ), 'illust_by' => array( array( 'name' => '作画' ), array( 'name' => ' 絵師 ' ), array( 'id' => 1 ) ), 'scenario_by' => array( array( 'name' => '脚本' ) ) ),
 					'image_main'    => array( 'url' => '//img.dlsite.jp/modpub/images2/work/doujin/RJ01635000/RJ01634826_img_main.jpg' ),
 					'image_samples' => array(
 						array( 'url' => '//img.dlsite.jp/x/smp1.jpg' ),
@@ -48,11 +49,12 @@ final class DlsiteTest extends TestCase {
 		$this->assertSame( '', Dlsite::imageUrl( array( '//img.dlsite.jp/a.jpg' ) ) );
 	}
 
-	public function test_parse_reads_title_release_shop_and_samples(): void {
+	public function test_parse_reads_title_artists_release_and_samples(): void {
 		$source = $this->parse( $this->info() );
 		$this->assertIsArray( $source );
 		$this->assertSame( 'https://img.dlsite.jp/modpub/images2/work/doujin/RJ01635000/RJ01634826_img_main.jpg', $source['image_url'] );
-		$this->assertSame( 'https://www.dlsite.com/maniax/work/=/product_id/RJ01634826.html', $source['shop_url'] );
+		$this->assertSame( array( '作画', '絵師' ), $source['artists'], '作者とイラスト。シナリオは入れない・重なりは 1 つに' );
+		$this->assertSame( '', $source['sample_format'] );
 		$this->assertSame( '作品名', $source['title'] );
 		$this->assertSame( '2026-05-29T00:00:00+09:00', $source['release_at'] );
 		$this->assertSame( array( 'https://img.dlsite.jp/x/smp1.jpg', 'https://img.dlsite.jp/x/smp3.jpg' ), $source['samples'] ); // 他のホストと壊れた件は捨てる
@@ -63,17 +65,12 @@ final class DlsiteTest extends TestCase {
 		$this->assertSame( array( 'https://img.dlsite.jp/x/smp1.jpg' ), $source['samples'] );
 	}
 
-	public function test_parse_uses_site_id_when_well_formed(): void {
-		$this->assertStringContainsString( '/girls/work/', $this->parse( $this->info( array( 'site_id' => 'girls' ) ) )['shop_url'] );
-		$this->assertStringContainsString( '/maniax/work/', $this->parse( $this->info( array( 'site_id' => '../evil' ) ) )['shop_url'] );
-		$this->assertStringContainsString( '/maniax/work/', $this->parse( $this->info( array( 'site_id' => null ) ) )['shop_url'] );
-	}
-
 	public function test_parse_tolerates_missing_optional_fields(): void {
-		$source = $this->parse( $this->info( array( 'work_name' => null, 'regist_date' => 'bad', 'image_samples' => 'nope' ) ) );
+		$source = $this->parse( $this->info( array( 'work_name' => null, 'regist_date' => 'bad', 'image_samples' => 'nope', 'creaters' => array() ) ) );
 		$this->assertSame( '', $source['title'] );
 		$this->assertSame( '', $source['release_at'] );
 		$this->assertSame( array(), $source['samples'] );
+		$this->assertSame( array(), $source['artists'] );
 	}
 
 	public function test_parse_empty_list_is_not_found(): void {
@@ -97,7 +94,8 @@ final class DlsiteTest extends TestCase {
 	}
 
 	public function test_http_failures(): void {
-		$this->assertSame( 502, Dlsite::connectionFailure()->status );
-		$this->assertStringContainsString( 'HTTP 503', Dlsite::httpFailure( 503 )->message );
+		$this->assertSame( 502, ShopFailure::connection( 'dlsite' )->status );
+		$this->assertStringContainsString( 'FANZA に接続できませんでした', ShopFailure::connection( 'fanza' )->message );
+		$this->assertStringContainsString( 'DLsite から作品情報を取れませんでした (HTTP 503)', ShopFailure::http( 'dlsite', 503 )->message );
 	}
 }

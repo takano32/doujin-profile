@@ -1,6 +1,6 @@
 <?php
 /**
- * リンクの正規化 (メタ doujin_shop_links と設定 doujin_profile_links で共用。spec §6.2)。
+ * サイトのリンク集 (設定 doujin_profile_links) の正規化 (spec §6.2)。作品の販売先は lib/Shops/Entries.php。
  *
  * 1 件はサービス種別・URL (https: のみ)・表示名 (100 文字まで)・アフィリエイトの有無。一覧は上限 30 で、壊れた件は捨てる。
  * URL と文字列の検査そのもの (WordPress の sanitize_url() / sanitize_text_field()) は注入する。

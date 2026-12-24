@@ -2,29 +2,31 @@
 
 namespace DoujinProfile\Tests\Unit\Import;
 
+use DateTimeZone;
 use DoujinProfile\Import\Fanza;
+use DoujinProfile\Tests\Stubs;
 use PHPUnit\Framework\TestCase;
 
 final class FanzaTest extends TestCase {
 
-	public function test_source_builds_fixed_urls_without_title(): void {
-		$source = Fanza::source( 'd_737824' );
-		$this->assertSame( 'https://doujin-assets.dmm.co.jp/digital/comic/d_737824/d_737824pl.jpg', $source['image_url'] );
-		$this->assertSame( 'https://www.dmm.co.jp/dc/doujin/-/detail/=/cid=d_737824/', $source['shop_url'] );
-		$this->assertSame( '', $source['title'] );
-		$this->assertSame( '', $source['release_at'] );
-		$this->assertNull( $source['samples'] );
+	private function source( string $html ): array {
+		return Fanza::source( 'd_737824', $html, Stubs::text(), new DateTimeZone( 'Asia/Tokyo' ) );
 	}
 
-	public function test_sample_url_is_zero_padded(): void {
-		$this->assertSame( 'https://doujin-assets.dmm.co.jp/digital/comic/d_737824/d_737824jp-001.jpg', Fanza::sampleUrl( 'd_737824', 1 ) );
-		$this->assertSame( 'https://doujin-assets.dmm.co.jp/digital/comic/d_737824/d_737824jp-012.jpg', Fanza::sampleUrl( 'd_737824', 12 ) );
+	public function test_reads_title_artist_and_release_from_the_page(): void {
+		$source = $this->source( (string) file_get_contents( dirname( __DIR__, 3 ) . '/integration/fixtures/fanza-page.html' ) );
+		$this->assertSame( '人生改変 & 薔薇色の日々', $source['title'] );
+		$this->assertSame( array( '作画の人' ), $source['artists'], 'シナリオの人は作画担当ではない' );
+		$this->assertSame( '2026-03-26T00:00:00+09:00', $source['release_at'] );
 	}
 
-	public function test_connection_failure(): void {
-		$failure = Fanza::connectionFailure();
-		$this->assertSame( 'doujin_profile_fetch_failed', $failure->code );
-		$this->assertSame( 502, $failure->status );
-		$this->assertStringContainsString( 'FANZA', $failure->message );
+	public function test_images_come_from_the_product_id_even_without_the_page(): void {
+		foreach ( array( '', '<html><head><meta property="og:title" content=""></head><dt>配信開始日</dt><dd>近日</dd></html>' ) as $html ) {
+			$source = $this->source( $html );
+			$this->assertSame( 'https://doujin-assets.dmm.co.jp/digital/comic/d_737824/d_737824pl.jpg', $source['image_url'] );
+			$this->assertNull( $source['samples'] );
+			$this->assertSame( 'https://doujin-assets.dmm.co.jp/digital/comic/d_737824/d_737824jp-012.jpg', sprintf( $source['sample_format'], 12 ) );
+			$this->assertSame( array( '', array(), '' ), array( $source['title'], $source['artists'], $source['release_at'] ) );
+		}
 	}
 }

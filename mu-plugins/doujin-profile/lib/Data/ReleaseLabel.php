@@ -1,12 +1,9 @@
 <?php
 /**
- * 発売日の表記 (メタ doujin_release_label。空なら発売日時から自動。spec §6.0)。
+ * 発売日の表記 (メタ doujin_release_label。空なら販売先の発売日時から自動。spec §6.0)。
  */
 
 namespace DoujinProfile\Data;
-
-use DateTimeImmutable;
-use DateTimeZone;
 
 final class ReleaseLabel {
 
@@ -37,29 +34,5 @@ final class ReleaseLabel {
 	 */
 	public static function auto( string $date, bool $upcoming ): string {
 		return $upcoming ? '発売予定日: ' . $date : $date . '発売';
-	}
-
-	/**
-	 * 作品の発売日の表記 (作品カードが使う形)。
-	 *
-	 * @param string                 $label       正規化済みの表記 (空なら発売日時から自動)。
-	 * @param DateTimeImmutable|null $datetime    発売日時 (無ければ null)。
-	 * @param int                    $now         今 (UNIX 時刻)。
-	 * @param callable               $format_date UNIX 時刻を「Y年n月j日」の形にする (サイトのタイムゾーンで。WordPress の wp_date())。
-	 * @param DateTimeZone           $timezone    サイトのタイムゾーン (release_at の表記に使う)。
-	 * @return array{label: string, upcoming: bool, release_at: string} release_at は ISO 8601 (無ければ空)。
-	 */
-	public static function info( string $label, ?DateTimeImmutable $datetime, int $now, callable $format_date, DateTimeZone $timezone ): array {
-		$upcoming = ReleaseDate::isUpcoming( $datetime, $now );
-
-		if ( '' === $label && $datetime ) {
-			$label = self::auto( (string) $format_date( $datetime->getTimestamp() ), $upcoming );
-		}
-
-		return array(
-			'label'      => $label,
-			'upcoming'   => $upcoming,
-			'release_at' => $datetime ? $datetime->setTimezone( $timezone )->format( ReleaseDate::FORMAT ) : '',
-		);
 	}
 }

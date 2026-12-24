@@ -3,7 +3,6 @@
  *
  *   - サンプルビューアのページの数え方: 見開きかどうか、見えるページの範囲、めくる幅、「いま / 全体」の文
  *   - クリック (左半分 = 次、右半分 = 前) とスワイプ (右へ = 次、左へ = 前) の向き
- *   - 「予告」の印を現在時刻で見直す
  */
 
 export const SWIPE_PX = 40;
@@ -93,19 +92,4 @@ export function pointerDirection( dx, clientX, left, width, swipePx = SWIPE_PX )
  */
 export function keyAction( key ) {
 	return { ArrowLeft: 'next', ArrowRight: 'prev', Home: 'first', End: 'last' }[ key ] || null;
-}
-
-/**
- * 「予告」の印を隠すか (発売日時を過ぎた HTML がキャッシュから出ても印が残らないように)。
- *
- * @param {string} releaseAt data-release-at (ISO 8601)。
- * @param {number} now       今 (ミリ秒)。
- * @return {boolean|null} 読めない日時なら null (触らない)。
- */
-export function upcomingHidden( releaseAt, now ) {
-	const at = Date.parse( releaseAt );
-	if ( Number.isNaN( at ) ) {
-		return null;
-	}
-	return at <= now;
 }

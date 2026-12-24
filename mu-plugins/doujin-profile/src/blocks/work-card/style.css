@@ -8,24 +8,41 @@
 	max-width: 100%;
 }
 
-.doujin-profile-work-card__upcoming {
-	border: 1px solid currentColor;
-	border-radius: 0.25em;
-	font-size: 0.8em;
-	padding: 0 0.4em;
-}
-
-/* 「サンプルを見る」「シェア」の行と販売先のボタンの間。カードは layout を持たないので blockGap が効かず、テーマのブロック間隔の変数を借りる。 */
-.doujin-profile-work-card__shops {
+/* 販売先: 1 店 1 行。ボタンの横に「予告」の印と、店ごとに違うときの日付。狭ければ下へ折り返す。
+   カードは layout を持たないので blockGap が効かず、テーマのブロック間隔の変数を借りる。 */
+.doujin-profile-shops {
+	display: grid;
+	gap: 0.5em;
 	margin-block-start: var(--wp--style--block-gap, 1.2em);
 }
 
-.doujin-profile-work-card__shops > .wp-block-button {
+.doujin-profile-shop {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25em 0.75em;
+}
+
+.doujin-profile-shop > .wp-block-button {
+	flex: 1 1 12em;
+}
+
+.doujin-profile-shop > .wp-block-button > .wp-block-button__link {
 	width: 100%;
 }
 
-.doujin-profile-work-card__shops > .wp-block-button > .wp-block-button__link {
-	width: 100%;
+.doujin-profile-shop__release {
+	align-items: center;
+	display: inline-flex;
+	flex-wrap: wrap;
+	font-size: 0.875em;
+	gap: 0.5em;
+}
+
+.doujin-profile-shop__upcoming {
+	border: 1px solid currentColor;
+	border-radius: 0.25em;
+	padding: 0 0.4em;
 }
 
 .doujin-profile-editor-notice {

@@ -1,28 +1,27 @@
 <?php
 /**
- * サンプル画像の URL。DLsite は作品情報の一覧から、FANZA は連番を HEAD で探る (探る処理は注入。結果の保存は糊)。
+ * サンプル画像の URL。作品情報に一覧があればそれを、無ければ連番 (sample_format) を HEAD で探る
+ * (探る処理は注入。結果の保存は糊)。どちらの形かは店の情報の読み方 (lib/Import/) が決め、ここは店の名前を見ない。
  */
 
 namespace DoujinProfile\Import;
 
-use DoujinProfile\Failure;
-
 final class SampleUrls {
 
 	/**
-	 * FANZA のサンプルの枚数。1 枚目から順に、画像が返るところまで数える。
+	 * 連番のサンプルの枚数。1 枚目から順に、画像が返るところまで数える。
 	 *
-	 * @param string   $cid   作品番号。
-	 * @param int      $max   上限。
-	 * @param callable $probe URL を HEAD で見る (fn( string $url ): array{code: int, type: string}|null。null は接続できなかった)。
-	 * @return int|Failure
+	 * @param string   $format 連番の URL の形 (sprintf。例 https://…-%03d.jpg)。
+	 * @param int      $max    上限。
+	 * @param callable $probe  URL を HEAD で見る (fn( string $url ): array{code: int, type: string}|null。null は接続できなかった)。
+	 * @return int|null 接続できなければ null。
 	 */
-	public static function fanzaCount( string $cid, int $max, callable $probe ) {
+	public static function count( string $format, int $max, callable $probe ): ?int {
 		$count = 0;
 		for ( $i = 1; $i <= $max; $i++ ) {
-			$response = $probe( Fanza::sampleUrl( $cid, $i ) );
+			$response = $probe( sprintf( $format, $i ) );
 			if ( null === $response ) {
-				return Fanza::connectionFailure();
+				return null;
 			}
 			if ( 200 !== (int) $response['code'] || ! str_starts_with( (string) $response['type'], 'image/' ) ) {
 				break;
@@ -34,34 +33,33 @@ final class SampleUrls {
 	}
 
 	/**
-	 * FANZA のサンプルの URL の一覧 (1 枚目から count 枚)。
+	 * 連番のサンプルの URL の一覧 (1 枚目から count 枚)。
 	 *
-	 * @param string $cid   作品番号。
-	 * @param int    $count 枚数。
+	 * @param string $format 連番の URL の形。
+	 * @param int    $count  枚数。
 	 * @return string[]
 	 */
-	public static function fanzaList( string $cid, int $count ): array {
+	public static function numbered( string $format, int $count ): array {
 		$urls = array();
 		for ( $i = 1; $i <= $count; $i++ ) {
-			$urls[] = Fanza::sampleUrl( $cid, $i );
+			$urls[] = sprintf( $format, $i );
 		}
 
 		return $urls;
 	}
 
 	/**
-	 * サンプル画像 1 枚の URL。DLsite は一覧から、FANZA は番号から組む (無ければ取るときに 302 で分かる)。
+	 * サンプル画像 1 枚の URL。連番のときは番号から組む (無ければ取るときに分かる)。
 	 *
-	 * @param array $product 作品番号 (ProductId::parse() の結果)。
-	 * @param array $source  作品情報。
-	 * @param int   $index   何枚目か (1 から)。
+	 * @param array $source 作品情報 (samples か sample_format を持つ)。
+	 * @param int   $index  何枚目か (1 から)。
 	 * @return string 無ければ空。
 	 */
-	public static function one( array $product, array $source, int $index ): string {
+	public static function one( array $source, int $index ): string {
 		if ( is_array( $source['samples'] ) ) {
-			return isset( $source['samples'][ $index - 1 ] ) ? $source['samples'][ $index - 1 ] : '';
+			return $source['samples'][ $index - 1 ] ?? '';
 		}
 
-		return Fanza::sampleUrl( $product['id'], $index );
+		return '' !== $source['sample_format'] ? sprintf( $source['sample_format'], $index ) : '';
 	}
 }
