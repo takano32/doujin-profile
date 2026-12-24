@@ -12,9 +12,10 @@
 
 文書の地図は `docs/README.md`。
 
-## いまの状態(2026-10-25 時点。最新は design-log が正)
+## いまの状態(2026-12-25 時点。最新は design-log が正)
 
 - **2026-10-26 に再開**(2026-10-25 の中断の手順は design-log の「中断」の節)。**いまは `ftsf` からマイページの感想を待っている**(届いたら 1 件ずつ選択式に整理して聞く)。
+- **2026-12-25 に本体をドメインの設計(`docs/domain.md`)で書き直して公開した(T58・T60)**: 1 作品が多数の販売先を持ち、発売日時で自動で切り替わる。前の版は `mu-plugins/doujin-profile.old/`、戻し方は design-log。**次は T58 の 2 回目**(パッケージ画像からサンプルを開く・最終ページのボタン・検索欄)、そのあと OGP の画像。
 - **2026-11-05 に本体をリファクタリングして配備した(T54)**: 純粋なロジックは `lib/`(名前空間 `DoujinProfile\`)、WordPress の糊は `includes/` の小さなファイル。試験は `scripts/test.sh`(JS は手元、PHP の単体と結合はさくらの `~/doujin-profile-test/`)。**本体を大きく入れ替えるときは入れ替え式で**(サーバで `doujin-profile.new/` に用意して `mv`)。opcache が約 2 秒ごとにしかファイルを見直さないので、入れ替えの直後の数秒は新旧が混ざることがある。戻すのも同じで、気軽に行き来しない。
 - **本番はさくらのレンタルサーバ**(`~/www/doujin-profile/`)。**サブドメイン型の Multisite** で、ネットワークは `https://dp.no32.tk/`、各サイトは `https://<名前>.dp.no32.tk/`(spec v0.8)。サイトはメインサイト(blog_id 1)と `ftsf.me`(blog_id 4。**2026-11-27 から独自ドメイン**。旧アドレス `ftsf.dp.no32.tk` と `www.ftsf.me` は a1-free の Caddy で 301。管理者 `ftsf`。f_tsf の作品 3 件・サンプル 54 枚を投入済み、成人向けの印あり、公開中)。ユーザは `takano32` と `ftsf`(どちらも特権管理者)。一時ユーザ・一時サイトは残っていない。
 - **前段に Caddy**(2026-11-26 から a1-free。Oracle Cloud の東京、Docker の Caddy 2.11。それまでは GCP の e2-micro、米国)。サイトごとの証明書(on-demand TLS + ask)と、さくらへの中継。本当のホスト名と訪問者の IP は合言葉付きのヘッダで渡し、`wp-config.php` の数行で受け取る。手順と戻し方は `docs/caddy-front-trial.md`。a1-free は国内なので、さくらの国外 IP フィルタには掛からない(e2-micro の IP を許可した設定(T25)は、さくらのパネルに残っている。T55.3.1)。
@@ -58,7 +59,7 @@
 | `scripts/test.sh [js\|php\|lint\|integration\|sync]` | 試験。JS は手元、PHP はターゲットの `~/doujin-profile-test/` で(`tests/remote/*.sh` を同期して実行) |
 
 - いまの本番は `sakura`(`https://doujin-profile.no32.tk/`。`docs/environment.md` §S)。**同じアカウントに別のサイトが同居している**(`~/www/tsket/` ほか)。WordPress の設置先の外には触れない。
-- 前段の Caddy は a1-free(このリポジトリを置いている作業マシンと同じ箱。`~/opt/caddy-docker/`、Docker の `caddy` コンテナ、`network_mode: host`)。`dp.no32.tk` と `*.dp.no32.tk` をさくらへ中継している。同居サービスがあるので、Caddyfile を変えるときは `doujin-profile` のブロックだけを触る。Caddyfile は bind mount の 1 ファイルなので、書き換えは同じファイルへの上書きで(`mv` で置き換えるとコンテナから見えなくなる)、反映は `docker compose exec -w /etc/caddy caddy caddy reload`。合言葉は `~/opt/caddy-docker/config/doujin-profile-proxy-secret`(600。`{file.*}` で読む)。手順と戻し方は `docs/caddy-front-trial.md` §5。e2-micro の doujin-profile の設定は 2026-11-27 に消した(戻し方は `docs/caddy-front-trial.md` §7)。
+- 前段の Caddy は a1-free(このリポジトリを置いている作業マシンと同じ箱。`~/opt/caddy-compose/`、Docker の `caddy` コンテナ、`network_mode: host`)。`dp.no32.tk` と `*.dp.no32.tk` をさくらへ中継している。同居サービスがあるので、Caddyfile を変えるときは `doujin-profile` のブロックだけを触る。Caddyfile は bind mount の 1 ファイルなので、書き換えは同じファイルへの上書きで(`mv` で置き換えるとコンテナから見えなくなる)、反映は `docker compose exec -w /etc/caddy caddy caddy reload`。合言葉は `~/opt/caddy-compose/config/doujin-profile-proxy-secret`(600。`{file.*}` で読む)。手順と戻し方は `docs/caddy-front-trial.md` §5。e2-micro の doujin-profile の設定は 2026-11-27 に消した(戻し方は `docs/caddy-front-trial.md` §7)。
 - 旧ホスト `xserver`(`profile.xwp.jp`)は Multisite なので、サイトを指すときは `--url=https://profile.xwp.jp/ftsf/`。
 - 変更の前に `~/dumps/` へバックアップ(`wp db export` など。無ければ 700 で作る)。手順と戻し方を先に文書にしてから実行する。一時的に作ったユーザやページは必ず消す。
 - サーバ上で直接編集しない。リポジトリが正本。
