@@ -8,7 +8,7 @@
  *
  * WordPress 同梱の部品は externals (wp.*) なので、ビルド物には含まれない。
  *
- *   profile.js      プロフィール (サークル名・リード文・アイコン)
+ *   profile.js      プロフィール (サークル名・リード文・アイコン・Google アナリティクスの測定 ID)
  *   links.js        リンク集 (販売ページ・お知らせ)      link-list.js  リンク一覧の編集 (共用)
  *   works.js        作品の一覧・追加                       work-editor.js 作品の編集
  *   import.js       作品番号から取り込む (書影・サンプル)   cover.js      書影 (ドロップ・選ぶ)
@@ -17,7 +17,7 @@
  *   site.js         サイト設定の保存 (共用)                 util.js       React の小物と PHP 側から渡される情報
  *   lib/            WordPress を読まない純粋なロジック (vitest で試験。npm test):
  *                   list.js (並び)・links.js (リンクの決まり)・status.js (状態の印とタイトル)・release.js (発売日時の入力)・
- *                   errors.js (REST のエラーの文)・media.js (添付の読み方)・upload.js (まとめて上げる流れ)・import.js (取り込みの受け方)
+ *                   analytics.js (測定 ID)・errors.js (REST のエラーの文)・media.js (添付の読み方)・upload.js (まとめて上げる流れ)・import.js (取り込みの受け方)
  */
 
 import { createRoot, useState } from '@wordpress/element';

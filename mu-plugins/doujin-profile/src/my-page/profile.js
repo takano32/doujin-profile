@@ -1,6 +1,7 @@
 /**
  * プロフィール: サークル名 (blogname)・リード文 (blogdescription)・アイコン (site_icon。サイトロゴ site_logo にも同じ画像)。
  * どれもコアが REST の wp/v2/settings に載せている項目で、独自の設定は無い (spec §6.0)。
+ * Google アナリティクスの測定 ID だけは独自の設定 (doujin_profile_ga4_id。includes/analytics.php)。
  * 準備中のサイトには「公開する」(設定 doujin_profile_preparing を偽に。同じ wp/v2/settings。includes/preparing.php)。
  * 準備中へ戻すのは運営者だけ (WP-CLI) なので、戻すボタンは無い。
  */
@@ -22,6 +23,7 @@ import {
 } from '@wordpress/components';
 
 import { data, StatusNotice } from './util';
+import { cleanGa4Id, ga4Problem } from './lib/analytics';
 import { thumbnailUrl } from './lib/media';
 import { useSiteSave } from './site';
 
@@ -36,7 +38,15 @@ export function ProfileCard() {
 		setSiteLogo( id );
 	};
 	const icon = useSelect( ( select ) => ( iconId ? select( coreStore ).getEntityRecord( 'postType', 'attachment', iconId ) : null ), [ iconId ] );
-	const { isLoaded, hasEdits, isSaving, save, notice, clearNotice } = useSiteSave();
+	const [ ga4Id, setGa4Id ] = useEntityProp( 'root', 'site', 'doujin_profile_ga4_id' );
+	const beforeSave = () => {
+		const problem = ga4Problem( ga4Id );
+		if ( ! problem && ga4Id !== undefined && cleanGa4Id( ga4Id ) !== ga4Id ) {
+			setGa4Id( cleanGa4Id( ga4Id ) );
+		}
+		return problem;
+	};
+	const { isLoaded, hasEdits, isSaving, save, notice, clearNotice } = useSiteSave( beforeSave );
 
 	// 準備中 → 公開 (T11)。true / false 以外 (古い本体で設定が無い) なら何も出さない。
 	const [ preparing, setPreparing ] = useEntityProp( 'root', 'site', 'doujin_profile_preparing' );
@@ -123,6 +133,15 @@ export function ProfileCard() {
 								</div>
 							</div>
 						</BaseControl>
+						<TextControl
+							__nextHasNoMarginBottom
+							__next40pxDefaultSize
+							label="Google アナリティクスの測定 ID"
+							help="アクセスを計測するときだけ。G- で始まる番号 (例 G-XXXXXXXXXX)。空なら計測しません。"
+							value={ ga4Id || '' }
+							onChange={ setGa4Id }
+							disabled={ isSaving }
+						/>
 						<div className="doujin-profile-actions">
 							<Button
 								variant="primary"

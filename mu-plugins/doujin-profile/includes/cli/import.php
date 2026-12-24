@@ -11,6 +11,7 @@
 namespace DoujinProfile\Commands;
 
 use DoujinProfile\Cli\Exchange;
+use DoujinProfile\Head\GoogleAnalytics;
 use DoujinProfile\Import\ProductId;
 use WP_CLI;
 use WP_Error;
@@ -162,6 +163,14 @@ final class Import {
 				)
 			);
 			$this->set_option( 'doujin_profile_links', $links, sprintf( 'リンク集 (販売ページ %d 件・お知らせ %d 件)', count( $links['shops'] ), count( $links['accounts'] ) ) );
+		}
+
+		if ( array_key_exists( 'ga4_id', $data ) ) {
+			$ga4_id = GoogleAnalytics::normalize( $data['ga4_id'] );
+			if ( '' === $ga4_id && ! empty( $data['ga4_id'] ) ) {
+				WP_CLI::warning( 'ga4_id が GA4 の測定 ID (G- で始まる番号) の形ではないので、空にします。' );
+			}
+			$this->set_option( DOUJIN_PROFILE_GA4_OPTION, $ga4_id, 'Google アナリティクスの測定 ID' );
 		}
 
 		if ( array_key_exists( 'mature', $data ) && is_multisite() ) {

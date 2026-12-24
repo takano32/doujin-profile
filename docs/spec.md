@@ -91,7 +91,7 @@
 | 発売日時での自動切替(予告→最新作、DLsite の URL と rel の差し替え、予告ページの転送) | 「予告」の印だけ自動(公開済みで発売日時が未来なら付き、過ぎたら消える。§6.0)。**DLsite のリンクと文言も、発売日時で自動で切り替える**(§6.0。T58。実装前)。予告ページの転送は、`/announce/` の要否とあわせて実装時に再検討 |
 | `announce.html`(予告作品用の OGP を持つ別 URL) | そのサイトの固定ページ `https://<名前>.dp.no32.tk/announce/`。要るかどうかは実装時に再検討 |
 | OGP / Twitter Card / JSON-LD / theme-color / canonical(`https://ftsf.me/` を指す) | 説明文 = キャッチフレーズか抜粋、OGP 画像 = アイキャッチ画像かサイトアイコン(どれもコア標準の欄)。`ftsf.me` の扱いは §11・T8 |
-| GA4(gtag)の埋め込み | サイトの設定に測定 ID を持ち、プラグインが公開ページの head に 1 回だけ出す(仕様 [`v0.2.1`](specs/v0.2.1.md)。T10。実装前) |
+| GA4(gtag)の埋め込み | サイトの設定に測定 ID を持ち、プラグインが公開ページの head に 1 回だけ出す(仕様 [`v0.2.1`](specs/v0.2.1.md)。設定 `doujin_profile_ga4_id`、`includes/analytics.php`。T10) |
 | フッタのアフィリエイト表記 | sponsored なリンクが 1 つでもあれば自動で表示 |
 | 紫×白のデザイン。git 履歴に CSS だけの全面リスキンが 4 回ある | TT5 の子テーマにスタイルバリエーションとして入れる(§9.3)。過去 4 種の配色も同じ形で足せる |
 | ヘッダのナビ(サイト名とページ内アンカー) | サイト名・ナビはテーマのヘッダがそのまま担う(サイトごとに別)。ページ内ナビは**独自ブロック**「プロフィールヘッダ」 |
@@ -323,6 +323,7 @@ f_tsf の初期データはこれで投入する。例(抜粋・URL は省略):
   "title": { "ja": "TSFのF", "en": "TSF no F" },
   "lead": { "ja": "…同人サークル『TSFのF』のリンク集です。", "en": "A link hub for TSF no F, …" },
   "icon": "favicon.png",
+  "ga4_id": "G-XXXXXXXXXX",
   "mature": true,
   "theme": "twentytwentyfive",
   "shops": [

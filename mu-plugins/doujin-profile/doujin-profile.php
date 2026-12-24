@@ -9,7 +9,7 @@
  *   lib/Import/                       作品番号・FANZA と DLsite の URL と JSON の解釈・サンプルの URL・画像の応答の判定・添付の題名
  *   lib/Blocks/LinkLabel.php          リンクボタンの表示名と rel
  *   lib/Links/IconSource.php          リンクのカードのアイコンの探し方 (トップページの指定から候補を選ぶ)
- *   lib/Head/MetaTags.php             head の meta の組み立て
+ *   lib/Head/                         head の meta の組み立て・Google タグ (GA4)
  *   lib/Login/Redirect.php            ログイン後の送り先の判定
  *   lib/Search/ArtistSearch.php       作家名の検索の SQL
  *   lib/Cli/                          交換形式の決まり・メールの伏せ字・点検の記録と判定
@@ -26,6 +26,7 @@
  *   includes/cli/                     WP-CLI (wp dp init-site / import / export / invite / publish / doctor。子コマンドごとに 1 ファイル)
  *   includes/age-gate.php             年齢確認 (成人向けの印が付いたサイトだけ)
  *   includes/head.php                 head の説明文・OGP・Twitter カード (テーマに依存しない)
+ *   includes/analytics.php            Google アナリティクス 4 (設定 doujin_profile_ga4_id。head に Google タグ)
  *   src/                              JS のソース。build/ に手元でビルドしてコミットする (サーバに node は無い)。純粋なロジックは src/∗/lib/ (jest で試験)
  *
  * Multisite ではネットワーク内の全サイトで読み込まれる。登録はどれもサイト単位 (init で毎回)。
@@ -65,3 +66,4 @@ require_once DOUJIN_PROFILE_DIR . '/includes/preparing.php';
 require_once DOUJIN_PROFILE_DIR . '/includes/cli/cli.php';
 require_once DOUJIN_PROFILE_DIR . '/includes/age-gate.php';
 require_once DOUJIN_PROFILE_DIR . '/includes/head.php';
+require_once DOUJIN_PROFILE_DIR . '/includes/analytics.php';

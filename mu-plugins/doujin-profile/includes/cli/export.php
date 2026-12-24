@@ -35,6 +35,7 @@ final class Export {
 			'title'    => array( 'ja' => (string) get_option( 'blogname' ) ),
 			'lead'     => array( 'ja' => (string) get_option( 'blogdescription' ) ),
 			'icon'     => (string) wp_get_attachment_url( (int) get_option( 'site_icon' ) ),
+			'ga4_id'   => (string) get_option( DOUJIN_PROFILE_GA4_OPTION, '' ),
 			'mature'   => is_multisite() && (bool) get_site()->mature,
 			'theme'    => get_stylesheet(),
 			'shops'    => Exchange::linksToJson( $links['shops'] ),

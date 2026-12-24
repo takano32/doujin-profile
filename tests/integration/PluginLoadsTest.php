@@ -43,6 +43,8 @@ final class PluginLoadsTest extends IntegrationTestCase {
 			array( 'wp_head', 'doujin_profile_age_gate_head', 1 ),
 			array( 'wp_footer', 'doujin_profile_age_gate_dialog', 1 ),
 			array( 'wp_head', 'doujin_profile_head_meta', 2 ),
+			array( 'init', 'doujin_profile_register_analytics', 10 ),
+			array( 'wp_head', 'doujin_profile_analytics_head', 1 ),
 			array( 'wp_generate_attachment_metadata', 'doujin_profile_discard_original_image', 99 ),
 		);
 		foreach ( $expected as list( $hook, $callback, $priority ) ) {
