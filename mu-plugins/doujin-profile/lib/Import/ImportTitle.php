@@ -3,14 +3,16 @@
  * 取り込んだ添付の題名。
  */
 
+declare( strict_types=1 );
+
 namespace DoujinProfile\Import;
 
 final class ImportTitle {
 
 	/**
-	 * 店の作品情報の題名 → 画面で入力中のタイトル → 商品 ID。
+	 * 販売サイトの作品情報の題名 → 画面で入力中のタイトル → 商品 ID。
 	 *
-	 * @param string $source_title  店の作品情報の題名 (取れなければ空)。
+	 * @param string $source_title  販売サイトの作品情報の題名 (取れなければ空)。
 	 * @param string $request_title 画面で入力中のタイトル。
 	 * @param string $product_id    商品 ID。
 	 * @return string

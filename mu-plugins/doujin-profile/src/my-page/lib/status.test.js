@@ -3,11 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { workStatus, workTitle } from './status';
 
 describe( 'workStatus', () => {
-	it( '公開中は、発売前の店を添える', () => {
+	it( '公開中は、予告中の販売サイトを添える', () => {
 		expect( workStatus( { status: 'publish' } ) ).toEqual( { key: 'publish', label: '公開' } );
 		expect( workStatus( { status: 'publish' }, [ 'DLsite' ] ) ).toEqual( { key: 'upcoming', label: '公開 (予告: DLsite)' } );
 		expect( workStatus( { status: 'publish' }, [ 'FANZA', 'DLsite' ] ).label ).toBe( '公開 (予告: FANZA・DLsite)' );
-		expect( workStatus( { status: 'publish' }, [ '' ] ).label ).toBe( '公開 (予告)' );
 	} );
 
 	it( '予約・非公開・下書き (それ以外も下書き扱い)', () => {

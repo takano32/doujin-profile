@@ -1,9 +1,9 @@
 /**
- * 作品の販売先 (メタ doujin_shops。docs/shops-design.md §2.6)。
+ * 作品の販売先 (メタ doujin_profile_shops。docs/domain.md §3)。
  *
- * どの店も同じ形の欄: 商品 ID (番号からリンクを作れない店は URL)・その店での発売日時・空なら予告中 / 発売済み・
- * 保存前のリンクの確認・店からの取り込み。よく使う店の欄は最初から並べ、「ほかの販売先を足す」で増やす。
- * 決まりは lib/shops.js、店からの取り込みは import.js。保存は呼ぶ側 (標準の REST)。
+ * どの販売サイトも同じ形の欄: 商品 ID (か URL)・発売日時・日時が無いときの状態・保存前のリンクの確認・販売サイトからの取り込み。
+ * よく使う販売サイトの欄は最初から並べ、「ほかの販売先を足す」で増やす。
+ * 決まりは lib/shop-list.js、取り込みは import.js。保存は呼ぶ側 (標準の REST)。
  */
 
 import { useEffect, useRef, useState } from '@wordpress/element';
@@ -11,146 +11,166 @@ import { Button, ExternalLink, SelectControl, TextControl, ToggleControl } from 
 
 import { data } from './util';
 import { ImportButtons, readProduct } from './import';
+import { dateInput } from './lib/date-input';
 import { errorText } from './lib/errors';
+import { readNotice } from './lib/import';
 import { move } from './lib/list';
-import { releaseInput } from './lib/release';
-import { changesAtRelease, emptyShop, formatTime, padShops, productId, readProductId, releaseStates, shopLinks } from './lib/shops';
+import { emptyShop, formatTime, hasAnnouncePage, padShopList, productIdOf, productIdPatch, shopKeys, shopLinks, shopStatuses } from './lib/shop-list';
 
-// 商品 ID を打ち終わったとみなすまでの待ち (ミリ秒)。途中の番号も形としては正しいことがあるため (d_80 と d_801879)。
+// 商品 ID を打ち終わったとみなすまでの待ち (ミリ秒)。途中の番号も形としては正しいことがあるため (RJ017261 と RJ01726121)。
 const READ_DELAY = 800;
 
 /**
- * 保存前の確認: 作られるリンクと、切り替わる日時。
+ * 保存前の確認: ボタンの文言とリンク、切り替わる日時。
  *
  * @param {Object}  props
- * @param {Object}  props.links     shopLinks() の結果。
- * @param {Object}  props.state     releaseStates() の 1 件。
- * @param {boolean} props.changes   発売の前後でリンクが変わる店か。
- * @param {boolean} props.needsId   アフィリエイト ID が未設定か。
- * @param {string}  props.utcOffset サイトの時差。
+ * @param {Object}  props.links   shopLinks() の結果。
+ * @param {Object}  props.status  shopStatuses() の 1 件。
+ * @param {boolean} props.changes 発売の前後でリンクが変わるか。
  */
-function LinkPreview( { links, state, changes, needsId, utcOffset } ) {
-	const now = state.upcoming ? links.before : links.after;
+function LinkPreview( { links, status, changes } ) {
 	const row = ( label, link ) => (
 		<li>
 			{ label }「{ link.text }」 <ExternalLink href={ link.url }>{ link.url }</ExternalLink>
 		</li>
 	);
+	const at = status.changesAt ? formatTime( status.changesAt ) : '';
 	return (
 		<div className="doujin-profile-shop-preview">
 			<ul>
-				{ changes ? (
-					<>
-						{ row( state.at ? `${ formatTime( state.at, utcOffset ) }より前: ` : '予告中: ', links.before ) }
-						{ row( state.at ? `${ formatTime( state.at, utcOffset ) }から: ` : '発売済み: ', links.after ) }
-					</>
-				) : (
-					row( 'リンク: ', links.after )
-				) }
+				{ changes && status.upcoming && row( at ? `${ at }より前: ` : '予告中: ', links.upcoming ) }
+				{ row( changes && status.upcoming ? ( at ? `${ at }から: ` : '発売されたら: ' ) : 'いまのリンク: ', links.released ) }
 			</ul>
-			<p className="description">
-				{ changes && <>いま出るのは「{ now.text }」です。 </> }
-				{ needsId && <>アフィリエイト ID が未設定なので、発売後もアフィリエイトなしのリンクです (「リンク集」で設定できます)。</> }
-			</p>
+			{ ! links.released.sponsored && changes && (
+				<p className="description">アフィリエイト ID が未設定なので、アフィリエイトなしのリンクです (「リンク集」で設定できます)。</p>
+			) }
 		</div>
 	);
 }
 
 /**
- * 販売先 1 件。
+ * 商品 ID が入ったら、販売サイトから発売日時などを読む (空いている欄だけを埋める)。開いたときに入っていた番号では読まない。
  *
- * @param {Object}   props
- * @param {Object}   props.entry      販売先。
- * @param {Object}   props.state      releaseStates() の 1 件。
- * @param {boolean}  props.hasOthers  ほかの販売先に日時か状態があるか。
- * @param {Object}   props.ctx        店の定義など (lib/shops.js)。
- * @param {number}   props.workId     作品の投稿 ID。
- * @param {string}   props.title      入力中の題。
- * @param {Function} props.onChange   項目の変更を受け取る。
- * @param {Function} props.onProduct  店から読んだ情報を受け取る。
- * @param {Function} props.onSamples  取り込んだサンプルの添付 ID を受け取り、足したあとの枚数を返す。
- * @param {Function|null} props.onUp   上へ動かす。動かせなければ null。
- * @param {Function|null} props.onDown 下へ動かす。動かせなければ null。
- * @param {Function} props.onRemove   欄を消す (最初から並ぶ店では、中身を空にする)。
- * @param {boolean}  props.disabled   保存中など。
+ * @param {string}   shop      販売サイト。
+ * @param {string}   productId 商品 ID (形は検査済み。違えば空)。
+ * @param {string}   name      販売サイトの名前。
+ * @param {number}   workId    作品の投稿 ID。
+ * @param {Function} onProduct 読んだ情報を受け取り、発売日時を欄に入れたかを返す。
+ * @return {string} 知らせの文。
  */
-function ShopRow( { entry, state, hasOthers, ctx, workId, title, onChange, onProduct, onSamples, onUp, onDown, onRemove, disabled } ) {
-	const definition = ctx.shops[ entry.service ];
-	const name = ctx.services[ entry.service ] || '';
-	const id = productId( definition, entry.product_id );
-	const links = shopLinks( entry, ctx );
-	const filled = !! ( entry.product_id || entry.url || entry.release_at || entry.state );
-	const byUrl = ! definition || ( ! entry.product_id && !! entry.url );
-	const [ reading, setReading ] = useState( '' ); // 店から読んでいる・読んだ結果の文
+function useProductReader( shop, productId, name, workId, onProduct ) {
+	const [ text, setText ] = useState( '' );
+	const read = useRef( productId ); // 読み終わった (か、読まなくてよい) 番号。
+	const receive = useRef( onProduct );
+	receive.current = onProduct;
 
-	// 商品 ID が入ったら、その店の発売日時などを読む (空いている欄だけを埋める)。開いたときに入っていた番号では読まない。
-	const lastRead = useRef( id );
 	useEffect( () => {
-		if ( ! id || id === lastRead.current ) {
+		if ( ! productId || productId === read.current ) {
+			if ( ! productId ) {
+				read.current = '';
+				setText( '' );
+			}
 			return undefined;
 		}
-		let stale = false;
-		const read = async () => {
-			lastRead.current = id;
-			setReading( `${ name } から発売日時を読んでいます…` );
-			let text = '';
+		let cancelled = false; // 番号が変わったら、前の番号の応答は捨てる。戻したときは、もう一度読む。
+		setText( '' );
+		const timer = setTimeout( async () => {
+			setText( `${ name } から発売日時を読んでいます…` );
+			let result;
 			try {
-				const info = await readProduct( workId, id );
-				if ( stale ) {
+				const info = await readProduct( workId, shop, productId );
+				if ( cancelled ) {
 					return;
 				}
-				onProduct( info );
-				text = info.release_at ? `${ name } の発売日時を読みました。違っていたら直してください。` : `${ name } から発売日時を読めませんでした。手で入れてください。`;
+				result = readNotice( info, receive.current( info ), name );
 			} catch ( error ) {
-				text = errorText( error, `${ name } から読めませんでした。手で入れてください。` );
+				result = errorText( error, `${ name } から読めませんでした。手で入れてください。` );
 			}
-			if ( ! stale ) {
-				setReading( text );
+			if ( ! cancelled ) {
+				read.current = productId;
+				setText( result );
 			}
-		};
-		const timer = setTimeout( read, READ_DELAY );
+		}, READ_DELAY );
 		return () => {
-			stale = true;
+			cancelled = true;
 			clearTimeout( timer );
 		};
-	}, [ id ] ); // eslint-disable-line react-hooks/exhaustive-deps
+	}, [ shop, productId, name, workId ] );
 
-	const others = Object.keys( ctx.services ).filter( ( service ) => ! ctx.shops[ service ] );
+	return text;
+}
+
+/**
+ * 販売先 1 件。
+ *
+ * @param {Object}        props
+ * @param {Object}        props.entry         販売先。
+ * @param {Object}        props.status        shopStatuses() の 1 件。
+ * @param {Object}        props.ctx           販売サイトの定義など (lib/shop-list.js)。
+ * @param {number}        props.workId        作品の投稿 ID。
+ * @param {string}        props.title         入力中の題。
+ * @param {Function}      props.onChange      項目の変更を受け取る。
+ * @param {Function}      props.onProduct     販売サイトから読んだ情報を受け取る。
+ * @param {Function}      props.onSamplePages 取り込んだサンプルのページの添付 ID を受け取り、足したあとの枚数を返す。
+ * @param {Function|null} props.onUp          上へ動かす。動かせなければ null。
+ * @param {Function|null} props.onDown        下へ動かす。動かせなければ null。
+ * @param {Function}      props.onRemove      欄を消す (最初から並ぶ販売サイトでは、中身を空にする)。
+ * @param {boolean}       props.disabled      保存中など。
+ */
+function ShopRow( { entry, status, ctx, workId, title, onChange, onProduct, onSamplePages, onUp, onDown, onRemove, disabled } ) {
+	const definition = ctx.definitions[ entry.shop ] || { name: entry.shop };
+	const { name } = definition;
+	const [ byUrl, setByUrl ] = useState( ! definition.productId || ( ! entry.product_id && !! entry.url ) );
+	const useUrl = ! definition.productId || byUrl;
+	const id = definition.productId ? productIdOf( entry, ctx ) : '';
+	const links = shopLinks( entry, ctx );
+	const filled = !! ( entry.product_id || entry.url || entry.release_at || entry.status_without_date );
+	const changes = hasAnnouncePage( entry, ctx );
+	const text = useProductReader( entry.shop, definition.readable ? id : '', name, workId, onProduct );
+	const urlOnly = Object.keys( ctx.definitions ).filter( ( shop ) => ! ctx.definitions[ shop ].productId );
+	const label = definition.productId ? name : '販売先';
+
 	return (
 		<li className="doujin-profile-link-row">
 			<div className="doujin-profile-row-tools">
-				<h4 className="doujin-profile-shop-title">{ definition ? name : '販売先' }</h4>
-				{ filled && ( links || state.at || entry.state ) && (
-					<span className={ `doujin-profile-status doujin-profile-status-${ state.upcoming ? 'upcoming' : 'publish' }` }>{ state.upcoming ? '予告' : '発売済み' }</span>
+				<h4 className="doujin-profile-shop-title">{ label }</h4>
+				{ filled && (
+					<span className={ `doujin-profile-status doujin-profile-status-${ status.upcoming ? 'upcoming' : 'publish' }` }>{ status.upcoming ? '予告中' : '発売済み' }</span>
 				) }
 				<span className="doujin-profile-row-remove">
-					<Button icon="arrow-up-alt2" label={ `${ name }を上へ` } onClick={ onUp } disabled={ disabled || ! onUp } />
-					<Button icon="arrow-down-alt2" label={ `${ name }を下へ` } onClick={ onDown } disabled={ disabled || ! onDown } />
-					<Button icon="no-alt" label={ definition ? `${ name }の欄を空にする` : 'この販売先を消す' } isDestructive onClick={ onRemove } disabled={ disabled || ( !! definition && ! filled ) } />
+					<Button icon="arrow-up-alt2" label={ `${ label }を上へ` } onClick={ onUp } disabled={ disabled || ! onUp } />
+					<Button icon="arrow-down-alt2" label={ `${ label }を下へ` } onClick={ onDown } disabled={ disabled || ! onDown } />
+					<Button
+						icon="no-alt"
+						label={ definition.productId ? `${ name }の欄を空にする` : 'この販売先を消す' }
+						isDestructive
+						onClick={ onRemove }
+						disabled={ disabled || ( !! definition.productId && ! filled ) }
+					/>
 				</span>
 			</div>
 			<div className="doujin-profile-link-fields">
-				{ definition && ! byUrl && (
+				{ ! useUrl && (
 					<TextControl
 						__nextHasNoMarginBottom
 						__next40pxDefaultSize
 						label="商品 ID"
-						help={ `例: ${ definition.id_example }。作品のページの URL を貼っても入ります。` }
+						help={ `例: ${ definition.productId.example }。作品のページの URL を貼っても入ります。` }
 						value={ entry.product_id }
-						onChange={ ( text ) => onChange( { product_id: readProductId( definition, text ) } ) }
+						onChange={ ( value ) => onChange( productIdPatch( entry, value, ctx ) ) }
 						disabled={ disabled }
 					/>
 				) }
-				{ byUrl && (
+				{ useUrl && (
 					<>
-						{ ! definition && (
+						{ ! definition.productId && (
 							<SelectControl
 								__nextHasNoMarginBottom
 								__next40pxDefaultSize
-								label="店"
-								value={ entry.service }
-								options={ others.map( ( value ) => ( { value, label: ctx.services[ value ] } ) ) }
-								onChange={ ( service ) => onChange( { service } ) }
+								label="販売サイト"
+								value={ entry.shop }
+								options={ urlOnly.map( ( value ) => ( { value, label: ctx.definitions[ value ].name } ) ) }
+								onChange={ ( shop ) => onChange( { shop } ) }
 								disabled={ disabled }
 							/>
 						) }
@@ -171,7 +191,7 @@ function ShopRow( { entry, state, hasOthers, ctx, workId, title, onChange, onPro
 							label="ボタンの文言 (空なら「〜で見る」)"
 							maxLength={ 100 }
 							value={ entry.label }
-							onChange={ ( label ) => onChange( { label } ) }
+							onChange={ ( value ) => onChange( { label: value } ) }
 							disabled={ disabled }
 						/>
 						<ToggleControl
@@ -186,11 +206,12 @@ function ShopRow( { entry, state, hasOthers, ctx, workId, title, onChange, onPro
 				<TextControl
 					__nextHasNoMarginBottom
 					__next40pxDefaultSize
-					label={ definition ? `${ name } の発売日時 (日本時間)` : '発売日時 (日本時間)' }
+					label="発売日時 (日本時間)"
 					type="datetime-local"
-					help="例: 2026年12月24日 0時00分"
-					value={ releaseInput( entry.release_at ) }
-					onChange={ ( release ) => onChange( { release_at: release, state: '' } ) }
+					max="9999-12-31T23:59"
+					help={ entry.release_at_auto ? '販売サイトから読んだ日時です。延期されたら自動で直ります。' : '例: 2026年12月24日 0時00分' }
+					value={ dateInput( entry.release_at ) }
+					onChange={ ( value ) => onChange( { release_at: value, release_at_auto: false, status_without_date: '' } ) }
 					disabled={ disabled }
 				/>
 				{ ! entry.release_at && filled && (
@@ -198,33 +219,32 @@ function ShopRow( { entry, state, hasOthers, ctx, workId, title, onChange, onPro
 						__nextHasNoMarginBottom
 						__next40pxDefaultSize
 						label="発売日時が空のとき"
-						help="既刊は「発売済み」にすれば、日付を調べなくて済みます。"
-						value={ entry.state }
+						help="昔の作品は「発売済み」にすれば、日付を調べなくて済みます。"
+						value={ entry.status_without_date }
 						options={ [
-							{ value: '', label: changesAtRelease( definition ) && id ? '選んでください' : hasOthers ? 'ほかの販売先と同じ' : '指定なし (発売済みとみなす)' },
+							{ value: '', label: changes ? '販売サイトで日時が分かるまで予告中' : 'ほかの販売先に合わせる' },
 							{ value: 'upcoming', label: '予告中' },
 							{ value: 'released', label: '発売済み' },
 						] }
-						onChange={ ( value ) => onChange( { state: value } ) }
+						onChange={ ( value ) => onChange( { status_without_date: value } ) }
 						disabled={ disabled }
 					/>
 				) }
 			</div>
-			{ reading && (
+			{ definition.productId && ! entry.product_id && ! entry.url && (
+				<Button variant="link" onClick={ () => setByUrl( ! byUrl ) } disabled={ disabled }>
+					{ byUrl ? '商品 ID で入れる' : '商品 ID が無いときは、URL で入れる' }
+				</Button>
+			) }
+			{ text && (
 				<p className="description" role="status">
-					{ reading }
+					{ text }
 				</p>
 			) }
-			{ links && (
-				<LinkPreview
-					links={ links }
-					state={ state }
-					changes={ changesAtRelease( definition ) && !! id }
-					needsId={ !! id && ! ( ctx.affiliateIds && ctx.affiliateIds[ entry.service ] ) }
-					utcOffset={ ctx.utcOffset }
-				/>
+			{ links && <LinkPreview links={ links } status={ status } changes={ changes } /> }
+			{ id && definition.readable && (
+				<ImportButtons workId={ workId } title={ title } shop={ entry.shop } productId={ id } name={ name } onProduct={ onProduct } onSamplePages={ onSamplePages } disabled={ disabled } />
 			) }
-			{ id && <ImportButtons workId={ workId } title={ title } productId={ id } name={ name } onProduct={ onProduct } onSamples={ onSamples } disabled={ disabled } /> }
 		</li>
 	);
 }
@@ -233,43 +253,45 @@ function ShopRow( { entry, state, hasOthers, ctx, workId, title, onChange, onPro
  * 販売先の一覧。
  *
  * @param {Object}   props
- * @param {Array}    props.entries   販売先。
- * @param {Object}   props.ctx       店の定義など (lib/shops.js)。
- * @param {number}   props.workId    作品の投稿 ID。
- * @param {string}   props.title     入力中の題。
- * @param {Function} props.onChange  新しい一覧を受け取る。
- * @param {Function} props.onProduct 店から読んだ情報を受け取る。
- * @param {Function} props.onSamples 取り込んだサンプルの添付 ID を受け取り、足したあとの枚数を返す。
- * @param {boolean}  props.disabled  保存中など。
+ * @param {Array}    props.entries       販売先。
+ * @param {Object}   props.ctx           販売サイトの定義など (lib/shop-list.js)。
+ * @param {number}   props.workId        作品の投稿 ID。
+ * @param {string}   props.title         入力中の題。
+ * @param {Function} props.onChange      新しい一覧を受け取る。
+ * @param {Function} props.onProduct     販売サイトから読んだ情報を受け取り、発売日時を欄に入れたかを返す。
+ * @param {Function} props.onSamplePages 取り込んだサンプルのページの添付 ID を受け取り、足したあとの枚数を返す。
+ * @param {boolean}  props.disabled      保存中など。
  */
-export function ShopsField( { entries, ctx, workId, title, onChange, onProduct, onSamples, disabled } ) {
-	const list = padShops( entries, ctx );
-	const states = releaseStates( list, Date.now() / 1000, ctx.utcOffset );
-	const max = data.maxShops || 30;
+export function ShopsField( { entries, ctx, workId, title, onChange, onProduct, onSamplePages, disabled } ) {
+	const list = padShopList( entries, ctx );
+	const keys = shopKeys( list );
+	const statuses = shopStatuses( list, Date.now() / 1000, ctx );
 	const update = ( index, patch ) => onChange( list.map( ( entry, i ) => ( i === index ? { ...entry, ...patch } : entry ) ) );
-	const remove = ( index ) =>
-		onChange( ctx.shops[ list[ index ].service ] ? list.map( ( entry, i ) => ( i === index ? emptyShop( entry.service ) : entry ) ) : list.filter( ( _, i ) => i !== index ) );
+	const remove = ( index ) => {
+		const { shop } = list[ index ];
+		const isPadded = !! ctx.definitions[ shop ]?.productId && list.filter( ( entry ) => entry.shop === shop ).length === 1;
+		onChange( isPadded ? list.map( ( entry, i ) => ( i === index ? emptyShop( shop ) : entry ) ) : list.filter( ( _, i ) => i !== index ) );
+	};
 	const mover = ( index, to ) => ( to >= 0 && to < list.length ? () => onChange( move( list, index, to ) ) : null );
 
 	return (
 		<section className="doujin-profile-section">
 			<h3>販売先</h3>
 			<p className="description">
-				この作品を売っている店を、店ごとに入れます。リンクは商品 ID から自動で作り、発売日時になったら自動で切り替わります。発売前の店には「予告」の印が付きます。
+				この作品を売っている販売サイトを、1 つずつ入れます。リンクは商品 ID から自動で作り、発売日時になったら自動で切り替わります。発売前の販売先には「予告」の印が付きます。
 			</p>
 			<ul className="doujin-profile-link-rows">
 				{ list.map( ( entry, index ) => (
 					<ShopRow
-						key={ `${ index }-${ ctx.shops[ entry.service ] ? entry.service : '' }` }
+						key={ keys[ index ] }
 						entry={ entry }
-						state={ states[ index ] }
-						hasOthers={ list.some( ( other, i ) => i !== index && ( other.release_at || other.state ) ) }
+						status={ statuses[ index ] }
 						ctx={ ctx }
 						workId={ workId }
 						title={ title }
 						onChange={ ( patch ) => update( index, patch ) }
 						onProduct={ onProduct }
-						onSamples={ onSamples }
+						onSamplePages={ onSamplePages }
 						onUp={ mover( index, index - 1 ) }
 						onDown={ mover( index, index + 1 ) }
 						onRemove={ () => remove( index ) }
@@ -277,7 +299,7 @@ export function ShopsField( { entries, ctx, workId, title, onChange, onProduct, 
 					/>
 				) ) }
 			</ul>
-			<Button variant="secondary" __next40pxDefaultSize onClick={ () => onChange( [ ...list, emptyShop() ] ) } disabled={ disabled || list.length >= max }>
+			<Button variant="secondary" __next40pxDefaultSize onClick={ () => onChange( [ ...list, emptyShop() ] ) } disabled={ disabled || list.length >= ( data.maxShops || 30 ) }>
 				ほかの販売先を足す
 			</Button>
 		</section>

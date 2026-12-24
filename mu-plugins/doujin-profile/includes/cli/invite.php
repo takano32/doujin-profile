@@ -11,6 +11,8 @@ namespace DoujinProfile\Commands;
 
 use DoujinProfile\Cli\EmailMask;
 use WP_CLI;
+use function DoujinProfile\cli_error_text;
+use const DoujinProfile\PREPARING_OPTION;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -78,14 +80,14 @@ final class Invite {
 			$check = wpmu_validate_user_signup( $name, $email );
 			if ( $check['errors']->has_errors() ) {
 				$hint = username_exists( $name ) ? ' 既にいるユーザをこのサイトの持ち主にするなら --user=' . $name . ' を付けてください。' : '';
-				WP_CLI::error( 'ユーザを作れません: ' . doujin_profile_cli_error_text( $check['errors'] ) . $hint );
+				WP_CLI::error( 'ユーザを作れません: ' . cli_error_text( $check['errors'] ) . $hint );
 			}
 		}
 
 		// 2. サイト名。コアの検証 (禁止名・既存のサイト・ほかのユーザの名前の予約)。
 		$check = wpmu_validate_blog_signup( $name, $title, $user ? $user : '' );
 		if ( $check['errors']->has_errors() ) {
-			WP_CLI::error( 'サイトを作れません: ' . doujin_profile_cli_error_text( $check['errors'] ) );
+			WP_CLI::error( 'サイトを作れません: ' . cli_error_text( $check['errors'] ) );
 		}
 		$domain = $check['domain'];
 		$path   = $check['path'];
@@ -119,7 +121,7 @@ final class Invite {
 			array(
 				'public'                        => 1, // 検索エンジンには載せる (所有者の裁定)。準備中の間は準備中のページが noindex。
 				'mature'                        => $mature ? 1 : 0,
-				DOUJIN_PROFILE_PREPARING_OPTION => 1, // 最初から準備中 (populate_options で入る)。
+				PREPARING_OPTION => 1, // 最初から準備中 (populate_options で入る)。
 			),
 			get_current_network_id()
 		);

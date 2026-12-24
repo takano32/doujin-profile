@@ -1,31 +1,66 @@
 /**
- * サイトのリンク集 (shops / accounts) の決まり。作品の販売先は lib/shops.js。
- * 1 件はサービス種別・URL (https: のみ)・表示名・アフィリエイトの有無 (PHP 側の登録は includes/data/settings.php)。
+ * サークルのリンク: 販売サイトのサークルページ (販売ページ) と、ソーシャルアカウント (お知らせ・活動情報) の決まり (docs/domain.md §2)。
+ * 作品の販売先は shop-list.js。
+ *
+ * サークルページは、サークル ID からリンクを作れる販売サイトなら circle_id を、ほかは URL を持つ。ソーシャルアカウントは URL だけ。
  */
 
-export const EMPTY_LINK = { service: 'other', url: '', label: '', sponsored: false };
+import { normalizeId } from './id-format';
+
+export const EMPTY_CIRCLE_PAGE = { shop: 'other', circle_id: '', url: '', label: '', sponsored: false };
+export const EMPTY_SOCIAL_ACCOUNT = { service: 'other', url: '', label: '' };
 
 /**
- * 保存の前に、URL が空の行を落とす (足しただけの行)。
+ * サークル ID の形。番号からリンクを作れない販売サイトなら null。
  *
- * @param {Array} links リンク。
- * @return {Array}
+ * @param {Object} definitions 販売サイトの定義。
+ * @param {string} shop        販売サイト。
+ * @return {Object|null}
  */
-export function cleanLinks( links ) {
-	return ( links || [] ).filter( ( link ) => link && String( link.url || '' ).trim() !== '' );
+export function circleIdFormat( definitions, shop ) {
+	return ( definitions[ shop ] && definitions[ shop ].circleId ) || null;
 }
 
 /**
- * 保存できない行があれば、その説明を返す (REST のスキーマが https: 以外を弾くため、先に知らせる)。
+ * 保存の前に、何も入っていない行を落とす。サークル ID があれば URL などは空にする。
  *
- * @param {Array}  links リンク。
- * @param {string} where どの一覧か (文に入れる)。
+ * @param {Array} pages 販売サイトのサークルページ。
+ * @return {Array}
+ */
+export function cleanCirclePages( pages ) {
+	return ( pages || [] )
+		.filter( ( page ) => String( page.circle_id || page.url || '' ).trim() )
+		.map( ( page ) => ( page.circle_id ? { ...EMPTY_CIRCLE_PAGE, shop: page.shop, circle_id: page.circle_id } : page ) );
+}
+
+/**
+ * 保存の前に、URL の無い行を落とす。
+ *
+ * @param {Array} accounts ソーシャルアカウント。
+ * @return {Array}
+ */
+export function cleanSocialAccounts( accounts ) {
+	return ( accounts || [] ).filter( ( account ) => String( account.url || '' ).trim() );
+}
+
+/**
+ * 保存できない行があれば、その説明を返す (サーバが断ったり落としたりする前に知らせる)。
+ *
+ * @param {Array}  rows        一覧。
+ * @param {string} where       どの一覧か (文に入れる)。
+ * @param {Object} definitions 販売サイトの定義 (ソーシャルアカウントなら空)。
  * @return {string|null}
  */
-export function findBadLink( links, where ) {
-	const bad = cleanLinks( links ).find( ( link ) => ! /^https:\/\/\S+$/.test( String( link.url ).trim() ) );
-	if ( ! bad ) {
-		return null;
+export function linksProblem( rows, where, definitions = {} ) {
+	for ( const row of rows || [] ) {
+		const format = circleIdFormat( definitions, row.shop );
+		const url = String( row.url || '' ).trim();
+		if ( format && row.circle_id && ! normalizeId( format, row.circle_id ) ) {
+			return `${ where }の ${ definitions[ row.shop ].name } のサークル ID の形が違います (${ row.circle_id })。例: ${ format.example }`;
+		}
+		if ( ! row.circle_id && url && ! /^https:\/\/\S+$/.test( url ) ) {
+			return `${ where }の URL は https:// から始まるように入れてください (${ url })。`;
+		}
 	}
-	return `${ where }の URL は https:// から始まるように入れてください (${ bad.url })。`;
+	return null;
 }

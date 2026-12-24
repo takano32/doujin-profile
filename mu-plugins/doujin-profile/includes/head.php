@@ -10,6 +10,8 @@
  * SEO 系のプラグインは入れない前提なので、重複の気遣いはしない。meta の組み立ては lib/Head/MetaTags.php。
  */
 
+namespace DoujinProfile;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -21,7 +23,7 @@ use DoujinProfile\Head\MetaTags;
  *
  * @return array{title: string, description: string, url: string, type: string, image: array{url: string, width: int, height: int}|null}|null
  */
-function doujin_profile_head_data() {
+function head_data() {
 	if ( ! ( is_front_page() || is_singular() ) ) {
 		return null;
 	}
@@ -37,7 +39,7 @@ function doujin_profile_head_data() {
 		$type        = 'article';
 
 		$thumbnail_id = get_post_thumbnail_id( $post );
-		$image        = doujin_profile_head_image( $thumbnail_id ? wp_get_attachment_image_src( $thumbnail_id, 'large' ) : false );
+		$image        = head_image( $thumbnail_id ? wp_get_attachment_image_src( $thumbnail_id, 'large' ) : false );
 	} else {
 		$title       = (string) get_bloginfo( 'name', 'display' );
 		$description = $tagline;
@@ -47,12 +49,12 @@ function doujin_profile_head_data() {
 
 	if ( ! $image ) {
 		$icon_id = (int) get_option( 'site_icon' );
-		$image   = doujin_profile_head_image( $icon_id ? wp_get_attachment_image_src( $icon_id, array( 512, 512 ) ) : false );
+		$image   = head_image( $icon_id ? wp_get_attachment_image_src( $icon_id, array( 512, 512 ) ) : false );
 	}
 
 	return array(
 		'title'       => $title,
-		'description' => MetaTags::description( $description, $tagline, 'wp_strip_all_tags' ),
+		'description' => MetaTags::description( $description, $tagline, wp_strip_all_tags( ... ) ),
 		'url'         => $url,
 		'type'        => $type,
 		'image'       => $image,
@@ -65,7 +67,7 @@ function doujin_profile_head_data() {
  * @param array|false $src [URL, 幅, 高さ, …] か false。
  * @return array{url: string, width: int, height: int}|null
  */
-function doujin_profile_head_image( $src ) {
+function head_image( $src ) {
 	if ( ! $src ) {
 		return null;
 	}
@@ -80,7 +82,7 @@ function doujin_profile_head_image( $src ) {
 /**
  * head に meta を出す。
  */
-function doujin_profile_head_meta() {
+function head_meta() {
 	if ( is_multisite() && ! is_main_site() ) {
 		$site = get_site();
 		if ( $site && 1 === (int) $site->mature ) {
@@ -88,7 +90,7 @@ function doujin_profile_head_meta() {
 		}
 	}
 
-	$data = doujin_profile_head_data();
+	$data = head_data();
 	if ( ! $data ) {
 		return;
 	}
@@ -97,4 +99,4 @@ function doujin_profile_head_meta() {
 		printf( '<meta %s="%s" content="%s" />' . "\n", $m[0], esc_attr( $m[1] ), esc_attr( $m[2] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- 属性名は固定
 	}
 }
-add_action( 'wp_head', 'doujin_profile_head_meta', 2 );
+add_action( 'wp_head', __NAMESPACE__ . '\\head_meta', 2 );

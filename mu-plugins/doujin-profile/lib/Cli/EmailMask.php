@@ -3,6 +3,8 @@
  * メールアドレスをログ用に伏せる (先頭 1 文字とドメインだけ)。
  */
 
+declare( strict_types=1 );
+
 namespace DoujinProfile\Cli;
 
 final class EmailMask {

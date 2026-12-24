@@ -6,6 +6,8 @@
 namespace DoujinProfile\Commands;
 
 use WP_CLI;
+use function DoujinProfile\cli_require_profile_site;
+use function DoujinProfile\init_site;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -24,9 +26,9 @@ final class InitSite {
 	 *     wp dp init-site --url=https://ftsf.dp.no32.tk
 	 */
 	public function __invoke( $args, $assoc_args ) {
-		doujin_profile_cli_require_profile_site();
+		cli_require_profile_site();
 
-		$result = doujin_profile_init_site( get_current_user_id() );
+		$result = init_site( get_current_user_id() );
 		foreach ( $result['done'] as $line ) {
 			WP_CLI::log( '- ' . $line );
 		}

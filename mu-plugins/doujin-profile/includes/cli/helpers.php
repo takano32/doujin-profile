@@ -3,14 +3,18 @@
  * WP-CLI の子コマンドが共用する小物。
  */
 
+namespace DoujinProfile;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use WP_CLI;
+
 /**
  * メインサイトでは止める (プロフィールのサイトで使うコマンド)。
  */
-function doujin_profile_cli_require_profile_site() {
+function cli_require_profile_site() {
 	if ( is_multisite() && is_main_site() ) {
 		WP_CLI::error( 'このコマンドはプロフィールのサイトで使います。--url=https://<名前>.dp.no32.tk を付けてください (メインサイトには効かせません)。' );
 	}
@@ -21,7 +25,7 @@ function doujin_profile_cli_require_profile_site() {
  *
  * @return string
  */
-function doujin_profile_cli_site_name() {
+function cli_site_name() {
 	$domain = is_multisite() ? get_site()->domain : (string) wp_parse_url( home_url(), PHP_URL_HOST );
 
 	return (string) strtok( $domain, '.' );
@@ -32,12 +36,12 @@ function doujin_profile_cli_site_name() {
  *
  * @return int
  */
-function doujin_profile_cli_author_id() {
+function cli_author_id() {
 	if ( get_current_user_id() ) {
 		return get_current_user_id();
 	}
 
-	return doujin_profile_first_admin_id();
+	return first_admin_id();
 }
 
 /**
@@ -46,6 +50,6 @@ function doujin_profile_cli_author_id() {
  * @param WP_Error $errors 検証の結果。
  * @return string
  */
-function doujin_profile_cli_error_text( $errors ) {
+function cli_error_text( $errors ) {
 	return wp_strip_all_tags( implode( ' / ', $errors->get_error_messages() ) );
 }

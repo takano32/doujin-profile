@@ -5,27 +5,25 @@
  * 行の出し方 (WP_CLI::log) は注入する。--fix のときは、直す処理 (安全なものだけ) があれば実行して [FIXED] にする。
  */
 
+declare( strict_types=1 );
+
 namespace DoujinProfile\Cli;
+
+use Closure;
 
 final class DoctorReport {
 
-	/** @var bool --fix か。 */
-	private $fix;
-
-	/** @var callable 1 行出す (fn( string ): void)。 */
-	private $log;
-
-	/** @var int NG の数。 */
-	private $ng = 0;
+	/** NG の数。 */
+	private int $ng = 0;
 
 	/**
-	 * @param bool     $fix --fix か。
-	 * @param callable $log 1 行出す。
+	 * @param bool                  $fix --fix か。
+	 * @param Closure(string): void $log 1 行出す。
 	 */
-	public function __construct( bool $fix, callable $log ) {
-		$this->fix = $fix;
-		$this->log = $log;
-	}
+	public function __construct(
+		private readonly bool $fix,
+		private readonly Closure $log,
+	) {}
 
 	/**
 	 * 点検 1 件。NG なら直し方を添え、--fix と直す処理があれば直す。
@@ -35,7 +33,7 @@ final class DoctorReport {
 	 * @param string        $fix   直し方 (人向け)。
 	 * @param callable|null $fixer --fix で行う直し (安全なものだけ)。
 	 */
-	public function check( $ok, string $what, string $fix = '', ?callable $fixer = null ): void {
+	public function check( mixed $ok, string $what, string $fix = '', ?callable $fixer = null ): void {
 		if ( $ok ) {
 			( $this->log )( "[OK] {$what}" );
 			return;

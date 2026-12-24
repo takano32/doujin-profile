@@ -11,6 +11,8 @@
  *   doujin-profile/more-works  さらに作品を見る (クエリーループの次のページを下へ継ぎ足す。T31.4)
  */
 
+namespace DoujinProfile;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -18,13 +20,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * build/blocks/ 以下の block.json をすべて登録する (ビルドが無ければ何もしない)。
  */
-function doujin_profile_register_blocks() {
+function register_blocks() {
 	$metadata_files = glob( DOUJIN_PROFILE_DIR . '/build/blocks/*/block.json' );
 	foreach ( $metadata_files ? $metadata_files : array() as $metadata_file ) {
 		register_block_type( dirname( $metadata_file ) );
 	}
 }
-add_action( 'init', 'doujin_profile_register_blocks' );
+add_action( 'init', __NAMESPACE__ . '\\register_blocks' );
 
 /**
  * インサーターに「サークル紹介」のカテゴリを足す (独自ブロックとパターンの置き場)。
@@ -32,7 +34,7 @@ add_action( 'init', 'doujin_profile_register_blocks' );
  * @param array $categories ブロックのカテゴリ。
  * @return array
  */
-function doujin_profile_block_category( $categories ) {
+function block_category( $categories ) {
 	$categories[] = array(
 		'slug'  => 'doujin-profile',
 		'title' => 'サークル紹介',
@@ -40,4 +42,4 @@ function doujin_profile_block_category( $categories ) {
 
 	return $categories;
 }
-add_filter( 'block_categories_all', 'doujin_profile_block_category' );
+add_filter( 'block_categories_all', __NAMESPACE__ . '\\block_category' );

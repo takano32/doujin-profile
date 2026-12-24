@@ -3,54 +3,69 @@
  * マイページのスクリプトの読み込み (spec §8)。build/my-page.js (@wordpress/scripts が手元で作る) と、画面が要るサイトの情報。
  */
 
+namespace DoujinProfile;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-use DoujinProfile\Shops\Definitions;
-use DoujinProfile\Shops\Entries;
+use DoujinProfile\Domain\Circle;
+use DoujinProfile\Domain\Sample;
+use DoujinProfile\Domain\ShopList;
+use DoujinProfile\Domain\SocialAccount;
+use DoujinProfile\Parts\ShopDefinition;
 
 /**
  * マイページを開いたときだけ、スクリプトとメディアの部品を読み込む。
  *
  * @param string $hook_suffix 開いている管理画面。
  */
-function doujin_profile_enqueue_my_page( $hook_suffix ) {
-	if ( 'toplevel_page_' . DOUJIN_PROFILE_MY_PAGE_SLUG !== $hook_suffix ) {
+function enqueue_my_page( $hook_suffix ) {
+	if ( 'toplevel_page_' . MY_PAGE_SLUG !== $hook_suffix ) {
 		return;
 	}
 
-	wp_enqueue_media(); // 書影・サンプルを選ぶメディアのモーダル (wp.media)。
-	$handle = doujin_profile_enqueue_build( 'my-page' );
+	wp_enqueue_media(); // パッケージ画像・サンプルを選ぶメディアのモーダル (wp.media)。
+	$handle = enqueue_build( 'my-page' );
 	if ( ! $handle ) {
 		return;
 	}
 
-	wp_add_inline_script( $handle, 'var doujinProfileData = ' . wp_json_encode( doujin_profile_my_page_data() ) . ';', 'before' );
+	wp_add_inline_script( $handle, 'var doujinProfileData = ' . wp_json_encode( my_page_data() ) . ';', 'before' );
 }
-add_action( 'admin_enqueue_scripts', 'doujin_profile_enqueue_my_page' );
+add_action( 'admin_enqueue_scripts', __NAMESPACE__ . '\\enqueue_my_page' );
 
 /**
- * 画面が要る、サイトの情報。保存はしない (保存は REST。書影・サンプルの取り込みだけ独自の REST。includes/import/rest.php)。
+ * 画面が要る、サイトの情報。保存はしない (保存は REST。パッケージ画像・サンプルの取り込みだけ独自の REST。includes/import/rest.php)。
  *
  * @return array
  */
-function doujin_profile_my_page_data() {
+function my_page_data() {
 	return array(
 		'homeUrl'          => home_url( '/' ),
 		'adminUrl'         => admin_url(),
 		'themesUrl'        => admin_url( 'themes.php' ),
 		'siteEditorUrl'    => admin_url( 'site-editor.php' ),
-		'services'         => doujin_profile_services(),
-		'shops'            => Definitions::all(),   // 店の定義 (lib/Shops/)。リンクの確認表示に使う
-		'utcOffset'        => wp_date( 'P' ),       // 発売日時の入力欄 (時差なし) をサイトの時差で読む
-		'maxLinks'         => DOUJIN_PROFILE_MAX_LINKS,
-		'maxShops'         => Entries::MAX,
-		'maxSamples'       => DOUJIN_PROFILE_MAX_SAMPLES,
-		'productPath'      => '/' . DOUJIN_PROFILE_REST_NAMESPACE . '/works/%d/product',
-		'coverImportPath'  => '/' . DOUJIN_PROFILE_REST_NAMESPACE . '/works/%d/cover',   // %d に作品の投稿 ID を入れる。
-		'sampleImportPath' => '/' . DOUJIN_PROFILE_REST_NAMESPACE . '/works/%d/samples',
+		'shopDefinitions'  => my_page_shop_definitions(),
+		'services'         => array_map( static fn( array $service ): string => $service['name'], SocialAccount::SERVICES ),
+		'maxLinks'         => Circle::MAX_LINKS,
+		'maxShops'         => ShopList::MAX,
+		'maxSamplePages'   => Sample::MAX_PAGES,
+		'productPath'      => '/' . REST_NAMESPACE . '/works/%d/product',
+		'coverPath'        => '/' . REST_NAMESPACE . '/works/%d/cover',   // %d に作品の投稿 ID を入れる。
+		'samplePagesPath'  => '/' . REST_NAMESPACE . '/works/%d/sample-pages',
 	);
+}
+
+/**
+ * 販売サイトの定義と、商品情報を読めるか。画面はこれだけを見て、販売サイトの名前では分岐しない。
+ *
+ * @return array<string, array<string, mixed>>
+ */
+function my_page_shop_definitions(): array {
+	$readers = product_readers();
+
+	return array_map( static fn( ShopDefinition $shop ): array => $shop->toArray() + array( 'readable' => isset( $readers[ $shop->key ] ) ), ShopDefinition::all() );
 }
 
 /**
@@ -59,7 +74,7 @@ function doujin_profile_my_page_data() {
  * @param string $name エントリの名前 (例 my-page)。
  * @return array|null 無ければ null。
  */
-function doujin_profile_build_asset( $name ) {
+function build_asset( $name ) {
 	$asset_file = DOUJIN_PROFILE_DIR . "/build/{$name}.asset.php";
 	if ( ! is_readable( $asset_file ) ) {
 		return null;
@@ -75,8 +90,8 @@ function doujin_profile_build_asset( $name ) {
  * @param string $name エントリの名前 (例 my-page)。
  * @return string|null スクリプトのハンドル。ビルドが無ければ null。
  */
-function doujin_profile_enqueue_build( $name ) {
-	$asset = doujin_profile_build_asset( $name );
+function enqueue_build( $name ) {
+	$asset = build_asset( $name );
 	if ( ! $asset ) {
 		return null;
 	}

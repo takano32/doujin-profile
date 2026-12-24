@@ -16,18 +16,18 @@ final class LoginRedirectTest extends IntegrationTestCase {
 		$my     = admin_url( 'admin.php?page=doujin-profile' ); // スキームは要求が SSL か次第 (CLI では http、本番は https)
 		$this->assertStringEndsWith( '://ftsf.dp.test/wp-admin/admin.php?page=doujin-profile', $my );
 
-		$this->assertSame( $my, doujin_profile_login_redirect( admin_url(), '', $owner ) );
-		$this->assertSame( $my, doujin_profile_login_redirect( admin_url(), admin_url(), $owner ) ); // ダッシュボードを求めたらマイページ
-		$this->assertSame( $my, doujin_profile_login_redirect( admin_url( 'index.php' ), admin_url( 'index.php' ), $owner ) );
+		$this->assertSame( $my, \DoujinProfile\redirect_to_my_page( admin_url(), '', $owner ) );
+		$this->assertSame( $my, \DoujinProfile\redirect_to_my_page( admin_url(), admin_url(), $owner ) ); // ダッシュボードを求めたらマイページ
+		$this->assertSame( $my, \DoujinProfile\redirect_to_my_page( admin_url( 'index.php' ), admin_url( 'index.php' ), $owner ) );
 
 		$edit = admin_url( 'post.php?post=1&action=edit' );
-		$this->assertSame( $edit, doujin_profile_login_redirect( $edit, $edit, $owner ), 'ほかの画面を求めていれば邪魔しない' );
-		$this->assertSame( admin_url(), doujin_profile_login_redirect( admin_url(), '', $reader ), '購読者はコアの既定' );
-		$this->assertSame( admin_url(), doujin_profile_login_redirect( admin_url(), '', new WP_Error( 'x' ) ) );
+		$this->assertSame( $edit, \DoujinProfile\redirect_to_my_page( $edit, $edit, $owner ), 'ほかの画面を求めていれば邪魔しない' );
+		$this->assertSame( admin_url(), \DoujinProfile\redirect_to_my_page( admin_url(), '', $reader ), '購読者はコアの既定' );
+		$this->assertSame( admin_url(), \DoujinProfile\redirect_to_my_page( admin_url(), '', new WP_Error( 'x' ) ) );
 	}
 
 	public function test_main_site_keeps_the_core_default(): void {
 		$admin = get_user_by( 'login', 'admin' );
-		$this->assertSame( admin_url(), doujin_profile_login_redirect( admin_url(), '', $admin ) );
+		$this->assertSame( admin_url(), \DoujinProfile\redirect_to_my_page( admin_url(), '', $admin ) );
 	}
 }

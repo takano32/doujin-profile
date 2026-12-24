@@ -1,12 +1,13 @@
 /**
  * 作品の編集 (spec §8.2)。
  *
- * 投稿の標準の項目 (title・excerpt・featured_media・status・artist) とメタ (doujin_*) を core-data で編集し、
+ * 投稿の標準の項目 (title・excerpt・featured_media・status・作家の分類) とメタ (doujin_profile_*) を core-data で編集し、
  * 保存は標準の wp/v2/posts 1 回 (検査は includes/data/ の登録に任せる)。
- * 公開日時は保存時にサーバのルールで決まる (いちばん早い発売日時と今の早いほう)。
- * 販売先の決まりと、店から読んだ情報の受け方 (lib/shops.js)・サンプルの足し方 (lib/list.js) は純粋なロジック。
+ * 並びは保存時にサーバのルールで決まる (includes/data/sorting.php)。
+ * 販売先の決まりと、販売サイトから読んだ情報の受け方 (lib/shop-list.js)・サンプルの足し方 (lib/list.js) は純粋なロジック。
  */
 
+import { useRef } from '@wordpress/element';
 import { useSelect, useDispatch, useRegistry } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { addQueryArgs } from '@wordpress/url';
@@ -23,10 +24,10 @@ import {
 } from '@wordpress/components';
 
 import { data, StatusNotice, WORK_CARD_BLOCK, useNotice, useShopContext } from './util';
-import { ensureArtist } from './artist-terms';
+import { ARTIST_TAXONOMY, ensureArtist } from './artist-terms';
 import { errorText } from './lib/errors';
 import { appendUnique } from './lib/list';
-import { cleanShops, productEdits, shopsProblem, upcomingShops } from './lib/shops';
+import { cleanShopList, productEdits, shopListProblem, upcomingShopNames } from './lib/shop-list';
 import { workStatus } from './lib/status';
 import { ArtistField } from './artists';
 import { CoverField } from './cover';
@@ -57,6 +58,7 @@ export function WorkEditor( { id, onBack } ) {
 	const { editEntityRecord, saveEditedEntityRecord, deleteEntityRecord } = useDispatch( coreStore );
 	const [ notice, setNotice, clearNotice ] = useNotice();
 	const ctx = useShopContext();
+	const fromShop = useRef( {} ); // 販売サイト → そこから読んで入れた題と作家 (その販売サイトの番号を直して読み直したら、これだけを替える)。
 
 	if ( hasResolved && ! saved ) {
 		return (
@@ -85,21 +87,23 @@ export function WorkEditor( { id, onBack } ) {
 	const edit = ( patch ) => editEntityRecord( 'postType', 'post', id, patch );
 	const setMeta = ( key, value ) => edit( { meta: { [ key ]: value } } ); // meta は部分的に書いてもマージされる。
 	const isPublic = 'publish' === work.status;
-	const status = workStatus( work, upcomingShops( meta.doujin_shops, ctx, Date.now() / 1000 ) );
+	const status = workStatus( work, upcomingShopNames( meta.doujin_profile_shops, ctx, Date.now() / 1000 ) );
 
 	const save = async () => {
 		setNotice( null );
-		const problem = shopsProblem( meta.doujin_shops, ctx );
+		const problem = shopListProblem( meta.doujin_profile_shops, ctx );
 		if ( problem ) {
 			setNotice( { status: 'error', text: problem } );
 			return;
 		}
-		const edits = { meta: { doujin_shops: cleanShops( meta.doujin_shops, ctx ) } };
+		const edits = { meta: { doujin_profile_shops: cleanShopList( meta.doujin_profile_shops, ctx ) } };
 		if ( ! String( work.content || '' ).trim() ) {
 			edits.content = WORK_CARD_BLOCK; // 本文が空なら作品カードを 1 つ置く (spec §6.2)。
 		}
 		edit( edits );
-		const result = await saveEditedEntityRecord( 'postType', 'post', id );
+		// 空の欄を落とした結果が保存済みと同じなら、送るものが無い (送ると、コアが「変更なし」を失敗のように返す)。
+		const unchanged = ! registry.select( coreStore ).hasEditsForEntityRecord( 'postType', 'post', id );
+		const result = unchanged || ( await saveEditedEntityRecord( 'postType', 'post', id ) );
 		if ( result ) {
 			setNotice( { status: 'success', text: isPublic ? '保存しました。公開ページに反映されています。' : '下書きとして保存しました。' } );
 		} else {
@@ -125,30 +129,50 @@ export function WorkEditor( { id, onBack } ) {
 
 	const current = () => registry.select( coreStore ).getEditedEntityRecord( 'postType', 'post', id );
 
-	// 店から読んだ情報 (shops.js・import.js)。待つあいだに入れた内容を消さないよう、閉じ込めた work ではなくストアの今の値に足す。
-	// アイキャッチはサーバが設定済み。販売先・題・作家は空いている欄だけを編集として受け、「保存」で書く。
-	const onProduct = async ( info ) => {
-		edit( productEdits( current(), info, ctx ) );
-		if ( ! ( current().artist || [] ).length && info.artists && info.artists.length ) {
-			try {
-				const artist = await Promise.all( info.artists.map( ensureArtist ) );
-				if ( ! ( current().artist || [] ).length ) {
-					edit( { artist } );
-				}
-			} catch ( error ) {
-				setNotice( { status: 'warning', text: `作家「${ info.artists.join( '・' ) }」を登録できませんでした。手で入れてください。` } );
+	// 販売サイトから読んだ情報 (shops.js・import.js)。待つあいだに入れた内容を消さないよう、閉じ込めた work ではなくストアの今の値に足す。
+	// アイキャッチはサーバが設定済み。販売先・題・作家は、空いている欄と、前に読んで入れたものだけを編集として受け、「保存」で書く。
+	const onProduct = ( info ) => {
+		const filled = ( fromShop.current[ info.shop ] = fromShop.current[ info.shop ] || {} );
+		const { edits, matched } = productEdits( current(), info, ctx, filled.title );
+		if ( Object.keys( edits ).length ) {
+			edit( edits );
+		}
+		if ( edits.title ) {
+			filled.title = edits.title;
+		}
+		if ( matched ) {
+			fillArtists( info.artists || [], filled );
+		}
+		return !! edits.meta;
+	};
+
+	const fillArtists = async ( names, filled ) => {
+		const isFree = () => {
+			const ids = current()[ ARTIST_TAXONOMY ] || [];
+			return ! ids.length || ( !! filled.artists && ids.join() === filled.artists.join() );
+		};
+		if ( ! names.length || ! isFree() ) {
+			return;
+		}
+		try {
+			const ids = await Promise.all( names.map( ensureArtist ) );
+			if ( isFree() ) {
+				filled.artists = ids;
+				edit( { [ ARTIST_TAXONOMY ]: ids } );
 			}
+		} catch ( error ) {
+			setNotice( { status: 'warning', text: `作家「${ names.join( '・' ) }」を登録できませんでした。手で入れてください。` } );
 		}
 	};
 
 	// サンプルの取り込み (import.js)。1 枚ずつ続けて届くので、閉じ込めた meta ではなくストアの今の並びに足す。
 	// まだ入っていない ID だけを末尾に足し、足したあとの枚数を返す (上限の判定は呼ぶ側)。
-	const appendSamples = ( newIds ) => {
+	const appendSamplePages = ( newIds ) => {
 		const now = current();
-		const list = now && now.meta && Array.isArray( now.meta.doujin_sample_ids ) ? now.meta.doujin_sample_ids : [];
-		const { list: next } = appendUnique( list, newIds, data.maxSamples || 80 );
+		const list = ( now && now.meta && now.meta.doujin_profile_sample_pages ) || [];
+		const { list: next } = appendUnique( list, newIds, data.maxSamplePages || 80 );
 		if ( next.length !== list.length ) {
-			setMeta( 'doujin_sample_ids', next );
+			setMeta( 'doujin_profile_sample_pages', next );
 		}
 		return next.length;
 	};
@@ -166,13 +190,13 @@ export function WorkEditor( { id, onBack } ) {
 			<CardBody>
 				<StatusNotice notice={ notice } onRemove={ clearNotice } />
 				<ShopsField
-					entries={ meta.doujin_shops }
+					entries={ meta.doujin_profile_shops }
 					ctx={ ctx }
 					workId={ id }
 					title={ work.title }
-					onChange={ ( shops ) => setMeta( 'doujin_shops', shops ) }
+					onChange={ ( shops ) => setMeta( 'doujin_profile_shops', shops ) }
 					onProduct={ onProduct }
-					onSamples={ appendSamples }
+					onSamplePages={ appendSamplePages }
 					disabled={ locked }
 				/>
 				<TextControl
@@ -183,7 +207,7 @@ export function WorkEditor( { id, onBack } ) {
 					onChange={ ( title ) => edit( { title } ) }
 					disabled={ locked }
 				/>
-				<ArtistField value={ work.artist } onChange={ ( artist ) => edit( { artist } ) } disabled={ locked } />
+				<ArtistField value={ work[ ARTIST_TAXONOMY ] } onChange={ ( artists ) => edit( { [ ARTIST_TAXONOMY ]: artists } ) } disabled={ locked } />
 				<TextareaControl
 					__nextHasNoMarginBottom
 					label="あらすじ"
@@ -199,20 +223,10 @@ export function WorkEditor( { id, onBack } ) {
 					onChange={ ( featured_media ) => edit( { featured_media } ) }
 					disabled={ locked }
 				/>
-				<TextControl
-					__nextHasNoMarginBottom
-					__next40pxDefaultSize
-					label="発売日の表記"
-					help="空なら、販売先の発売日時から自動で作ります。「2026年5月下旬」のような書き方にしたいときだけ。"
-					maxLength={ 200 }
-					value={ meta.doujin_release_label || '' }
-					onChange={ ( value ) => setMeta( 'doujin_release_label', value ) }
-					disabled={ locked }
-				/>
 				<SamplesField
 					workId={ id }
-					ids={ meta.doujin_sample_ids || [] }
-					onChange={ ( ids ) => setMeta( 'doujin_sample_ids', ids ) }
+					ids={ meta.doujin_profile_sample_pages || [] }
+					onChange={ ( ids ) => setMeta( 'doujin_profile_sample_pages', ids ) }
 					disabled={ locked }
 				/>
 				<ToggleControl

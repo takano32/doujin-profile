@@ -7,17 +7,16 @@ use PHPUnit\Framework\TestCase;
 
 final class IconSourceTest extends TestCase {
 
-	public function test_key_is_service_for_known_homepages_and_host_for_others(): void {
-		$this->assertSame( 'pixiv', IconSource::key( 'pixiv', 'https://www.pixiv.net/users/1' ) );
-		$this->assertSame( 'other:example.com', IconSource::key( 'other', 'https://Example.com/a' ) );
-		$this->assertSame( 'misskey:misskey.io', IconSource::key( 'misskey', 'https://misskey.io/@f' ) );
-		$this->assertSame( '', IconSource::key( 'other', 'http://example.com/' ) );
+	public function test_key_is_the_shop_or_service_when_its_homepage_is_known(): void {
+		$this->assertSame( 'pixiv', IconSource::key( 'pixiv', 'https://www.pixiv.net/', 'https://www.pixiv.net/users/1' ) );
+		$this->assertSame( 'other:example.com', IconSource::key( 'other', '', 'https://Example.com/a' ) );
+		$this->assertSame( '', IconSource::key( 'other', '', 'http://example.com/' ) );
 	}
 
-	public function test_homepage(): void {
-		$this->assertSame( 'https://www.dlsite.com/maniax/', IconSource::homepage( 'dlsite', 'https://dlaf.jp/x' ) );
-		$this->assertSame( 'https://example.com/', IconSource::homepage( 'other', 'https://example.com/a/b' ) );
-		$this->assertSame( '', IconSource::homepage( 'other', 'javascript:alert(1)' ) );
+	public function test_page(): void {
+		$this->assertSame( 'https://www.dlsite.com/maniax/', IconSource::page( 'https://www.dlsite.com/maniax/', 'https://dlaf.jp/x' ) );
+		$this->assertSame( 'https://example.com/', IconSource::page( '', 'https://example.com/a/b' ) );
+		$this->assertSame( '', IconSource::page( '', 'javascript:alert(1)' ) );
 	}
 
 	public function test_candidates_prefer_apple_touch_icon_then_larger_icons_and_end_with_favicon(): void {

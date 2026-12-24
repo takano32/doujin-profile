@@ -29,17 +29,17 @@ final class CliTest extends IntegrationTestCase {
 			'[OK] ローダ mu-plugins/doujin-profile.php がある',
 			'[OK] マイページのビルド build/my-page.js がある',
 			'[OK] ブロック doujin-profile/work-card のビルドがあり、登録されている',
-			'[OK] 分類 artist と作品のメタが登録されている',
+			'[OK] 作家の分類と作品のメタが登録されている',
 			'[OK] 年齢確認と準備中の仕組みが読み込まれている',
 			'[OK] home が https でサイトのドメインと一致 (https://ftsf.dp.test)',
 			'[--] 公開中',
 			'[--] 成人向けの印: オン',
-			'[OK] 書き換え規則に分類 artist (/artist/<slug>/) が入っている',
+			'[OK] 書き換え規則に作家のページ (/artist/<slug>/) が入っている',
 			'[OK] トップページに作品カード (クエリーループ) がある',
 			'[OK] 初期のhello-world が残っていない',
 			'[OK] テーマ doujin-profile-tt5 があり、使える',
 			'[OK] 作品「作品その一」',
-			'[--] 作品 3 件 (公開 2・予約 0・下書き 1・予告 1・書影なし 1)',
+			'[--] 作品 3 件 (公開 2・予約 0・下書き 1・予告 1・パッケージ画像なし 1)',
 			'[OK] このサイトの administrator: ',
 			'Success: NG はありません。',
 		) as $line ) {
@@ -82,9 +82,9 @@ final class CliTest extends IntegrationTestCase {
 		$this->assertSame( array( 'ja' => '試験サークル' ), $data['title'] );
 		$this->assertTrue( $data['mature'] );
 		$this->assertSame( 'doujin-profile-tt5', $data['theme'] );
-		$this->assertCount( 2, $data['shops'] ); // http の 1 件は入っていない
-		$this->assertSame( array( 'ja' => 'FANZA の店' ), $data['shops'][0]['label'] );
-		$this->assertTrue( $data['shops'][1]['sponsored'] );
+		$this->assertSame( array( 'dlsite' => 'aff2' ), $data['affiliate_ids'] );
+		$this->assertSame( array( array( 'shop' => 'fanza', 'circle_id' => '1' ), array( 'shop' => 'booth', 'url' => 'https://example.booth.pm/', 'label' => array( 'ja' => 'BOOTH の売り場' ), 'sponsored' => true ) ), $data['circle_pages'], 'https でない 1 件は入っていない' );
+		$this->assertSame( array( array( 'service' => 'x', 'url' => 'https://x.com/example' ) ), $data['social_accounts'] );
 
 		$works = array_column( $data['works'], null, 'key' );
 		$this->assertArrayHasKey( 'work-one', $works );
@@ -94,15 +94,14 @@ final class CliTest extends IntegrationTestCase {
 		$this->assertStringContainsString( 'cover1', $one['cover'] );
 		$this->assertSame(
 			array(
-				array( 'service' => 'dlsite', 'id' => 'RJ00000001', 'release_at' => '2026-01-11T00:00:00+09:00' ),
-				array( 'service' => 'fanza', 'id' => 'd_000001', 'release_at' => '2026-01-10T00:00:00+09:00' ),
-				array( 'service' => 'booth', 'state' => 'upcoming', 'url' => 'https://example.booth.pm/items/1', 'label' => array( 'ja' => '紙の本' ) ),
+				array( 'shop' => 'dlsite', 'product_id' => 'RJ00000001', 'release_at' => '2026-01-11T00:00:00+09:00' ),
+				array( 'shop' => 'fanza', 'product_id' => 'd_000001', 'release_at' => '2026-01-10T00:00:00+09:00' ),
+				array( 'shop' => 'booth', 'status_without_date' => 'upcoming', 'url' => 'https://example.booth.pm/items/1', 'label' => array( 'ja' => '紙の本' ) ),
 			),
 			$one['shops']
 		);
-		$this->assertSame( array( 'dlsite' => 'aff2' ), $data['affiliate_ids'] );
-		$this->assertSame( array( array( 'service' => 'other', 'release_at' => '2099-12-31T00:00:00+09:00' ) ), $works['work-two']['shops'], '古い形の release_at だけの作品' );
-		$this->assertCount( 3, $one['samples'] );
+		$this->assertSame( array( array( 'shop' => 'other', 'release_at' => '2099-12-31T00:00:00+09:00' ) ), $works['work-two']['shops'], '古い形の release_at だけの作品' );
+		$this->assertCount( 3, $one['sample_pages'] );
 		$this->assertSame( 'draft', $works['%e4%b8%8b%e6%9b%b8%e3%81%8d%e3%81%ae%e4%bd%9c%e5%93%81']['status'] ); // key の無い作品はタイトルの slug
 	}
 
@@ -116,12 +115,12 @@ final class CliTest extends IntegrationTestCase {
 		$r = self::wpSite( 'dp import ' . escapeshellarg( $json ) );
 		$this->assertSame( 0, $r['code'], $r['out'] );
 		$this->assertStringContainsString( 'Success: 作品 3 件 (作成 0・更新 3・失敗 0)。', $r['out'] );
-		$this->assertStringContainsString( '発売日時「not a date」が読めないので空にします', $r['out'] );
+		$this->assertStringContainsString( '発売日時「not a date」が読めないので空にしました', $r['out'] );
 
 		$this->useSite();
 		$this->assertSame( 3, (int) wp_count_posts( 'post' )->publish + (int) wp_count_posts( 'post' )->draft );
 		$attachments = get_posts( array( 'post_type' => 'attachment', 'post_parent' => self::workBySlug( 'work-one' )->ID, 'posts_per_page' => -1, 'fields' => 'ids' ) );
-		$this->assertCount( 4, $attachments, '書影 1 + サンプル 3 のまま (二重にならない)' );
+		$this->assertCount( 4, $attachments, 'パッケージ画像 1 + サンプル 3 のまま (二重にならない)' );
 	}
 
 	public function test_import_checks_the_site_name_and_reads_product_ids_in_dry_run(): void {
@@ -135,10 +134,11 @@ final class CliTest extends IntegrationTestCase {
 		$this->assertSame( 0, $r['code'], $r['out'] );
 		unlink( $tmp );
 
-		$f_tsf = dirname( self::fixtures() ) . '/src/data/f_tsf.json'; // 本番の見本 (作品番号で書影を指す)。dry-run なので取りに行かない
+		$f_tsf = dirname( self::fixtures() ) . '/src/data/f_tsf.json'; // 本番の見本 (商品 ID でパッケージ画像を指す)。dry-run なので取りに行かない
 		$r     = self::wpSite( 'dp import ' . escapeshellarg( $f_tsf ) . ' --dry-run' );
 		$this->assertSame( 0, $r['code'], $r['out'] );
-		$this->assertStringContainsString( '書影: 作品番号 ', $r['out'] );
+		$this->assertStringContainsString( 'パッケージ画像: FANZA の ', $r['out'] );
+		$this->assertStringNotContainsString( 'アフィリエイト ID が未設定', $r['out'], 'JSON の ID で確かめる' );
 		$works = count( json_decode( (string) file_get_contents( $f_tsf ), true )['works'] );
 		$this->assertStringContainsString( "Success: dry-run: 作品 {$works} 件", $r['out'] );
 	}

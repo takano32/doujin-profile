@@ -14,19 +14,23 @@
  * 公開 → 準備中へ戻せるのは運営者だけ (特権管理者か WP-CLI の wp dp publish --unpublish)。持ち主の REST からは戻せない。
  */
 
+namespace DoujinProfile;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const DOUJIN_PROFILE_PREPARING_OPTION = 'doujin_profile_preparing';
+use WP_CLI;
+
+const PREPARING_OPTION = 'doujin_profile_preparing';
 
 /**
  * 設定の登録 (REST の wp/v2/settings に載る)。
  */
-function doujin_profile_register_preparing() {
+function register_preparing() {
 	register_setting(
 		'doujin_profile',
-		DOUJIN_PROFILE_PREPARING_OPTION,
+		PREPARING_OPTION,
 		array(
 			'type'              => 'boolean',
 			'label'             => '準備中',
@@ -37,15 +41,15 @@ function doujin_profile_register_preparing() {
 		)
 	);
 }
-add_action( 'init', 'doujin_profile_register_preparing' );
+add_action( 'init', __NAMESPACE__ . '\\register_preparing' );
 
 /**
  * いまのサイトが準備中か。メインサイトは常に公開。
  *
  * @return bool
  */
-function doujin_profile_is_preparing() {
-	return is_multisite() && ! is_main_site() && (bool) get_option( DOUJIN_PROFILE_PREPARING_OPTION, false );
+function is_preparing() {
+	return is_multisite() && ! is_main_site() && (bool) get_option( PREPARING_OPTION, false );
 }
 
 /**
@@ -55,20 +59,20 @@ function doujin_profile_is_preparing() {
  * @param mixed $old_value いまの値。
  * @return mixed
  */
-function doujin_profile_guard_preparing( $value, $old_value ) {
+function guard_preparing( $value, $old_value ) {
 	if ( $value && ! $old_value && ! is_super_admin() && ! ( defined( 'WP_CLI' ) && WP_CLI ) ) {
 		return $old_value;
 	}
 
 	return $value;
 }
-add_filter( 'pre_update_option_' . DOUJIN_PROFILE_PREPARING_OPTION, 'doujin_profile_guard_preparing', 10, 2 );
+add_filter( 'pre_update_option_' . PREPARING_OPTION, __NAMESPACE__ . '\\guard_preparing', 10, 2 );
 
 /**
  * 準備中のサイトでは、編集できない訪問者に「準備中です」だけを出して終える。
  */
-function doujin_profile_preparing_gate() {
-	if ( ! doujin_profile_is_preparing() || is_robots() || current_user_can( 'edit_posts' ) ) {
+function preparing_gate() {
+	if ( ! is_preparing() || is_robots() || current_user_can( 'edit_posts' ) ) {
 		return;
 	}
 
@@ -92,4 +96,4 @@ function doujin_profile_preparing_gate() {
 	<?php
 	exit;
 }
-add_action( 'template_redirect', 'doujin_profile_preparing_gate', 1 );
+add_action( 'template_redirect', __NAMESPACE__ . '\\preparing_gate', 1 );

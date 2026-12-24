@@ -1,12 +1,20 @@
 <?php
 /**
- * wp dp export: いまのサイトの内容を交換形式の JSON (spec §6.4) で書き出す。形の決まりは lib/Cli/Exchange.php。
+ * wp dp export: いまのサイトの内容をサイトの JSON (spec §6.4) で書き出す。形の決まりは lib/Cli/SiteJson.php。
  */
 
 namespace DoujinProfile\Commands;
 
-use DoujinProfile\Cli\Exchange;
+use DoujinProfile\Cli\SiteJson;
+use DoujinProfile\Domain\CirclePage;
+use DoujinProfile\Domain\SocialAccount;
 use WP_CLI;
+use function DoujinProfile\circle;
+use function DoujinProfile\cli_require_profile_site;
+use function DoujinProfile\cli_site_name;
+use function DoujinProfile\work;
+use function DoujinProfile\work_posts;
+use const DoujinProfile\GA4_OPTION;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -15,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Export {
 
 	/**
-	 * いまのサイトの内容を交換形式の JSON (spec §6.4) で書き出す。画像は URL。
+	 * いまのサイトの内容をサイトの JSON (spec §6.4) で書き出す。画像は URL。
 	 *
 	 * ## OPTIONS
 	 *
@@ -27,35 +35,26 @@ final class Export {
 	 *     wp dp export --url=https://ftsf.dp.no32.tk --out=ftsf.json
 	 */
 	public function __invoke( $args, $assoc_args ) {
-		doujin_profile_cli_require_profile_site();
+		cli_require_profile_site();
 
-		$links = doujin_profile_sanitize_profile_links( get_option( 'doujin_profile_links', array() ) );
-		$data  = array(
-			'name'          => doujin_profile_cli_site_name(),
-			'title'         => array( 'ja' => (string) get_option( 'blogname' ) ),
-			'lead'          => array( 'ja' => (string) get_option( 'blogdescription' ) ),
-			'icon'          => (string) wp_get_attachment_url( (int) get_option( 'site_icon' ) ),
-			'ga4_id'        => (string) get_option( DOUJIN_PROFILE_GA4_OPTION, '' ),
-			'mature'        => is_multisite() && (bool) get_site()->mature,
-			'theme'         => get_stylesheet(),
-			'shops'         => Exchange::linksToJson( $links['shops'] ),
-			'accounts'      => Exchange::linksToJson( $links['accounts'] ),
-			'affiliate_ids' => (object) array_filter( doujin_profile_affiliate_ids(), 'strlen' ),
-			'works'         => array(),
+		$circle = circle();
+		$data   = array(
+			'name'            => cli_site_name(),
+			'title'           => array( 'ja' => $circle->name ),
+			'lead'            => array( 'ja' => $circle->lead ),
+			'icon'            => (string) wp_get_attachment_url( $circle->icon ),
+			'ga4_id'          => (string) get_option( GA4_OPTION, '' ),
+			'mature'          => is_multisite() && (bool) get_site()->mature,
+			'theme'           => get_stylesheet(),
+			'affiliate_ids'   => (object) array_filter( $circle->affiliateIds ),
+			'circle_pages'    => SiteJson::toJson( array_map( static fn( CirclePage $page ): array => $page->toArray(), $circle->circlePages ) ),
+			'social_accounts' => SiteJson::toJson( array_map( static fn( SocialAccount $account ): array => $account->toArray(), $circle->socialAccounts ) ),
+			'works'           => array(),
 		);
 
-		$posts = get_posts(
-			array(
-				'post_type'      => 'post',
-				'post_status'    => array( 'publish', 'future', 'draft', 'pending', 'private' ),
-				'posts_per_page' => -1,
-				'orderby'        => 'date',
-				'order'          => 'DESC',
-				'no_found_rows'  => true,
-			)
-		);
+		$posts = work_posts();
 		foreach ( $posts as $post ) {
-			$data['works'][] = $this->work( $post );
+			$data['works'][] = $this->export_work( $post );
 		}
 
 		$json = wp_json_encode( $data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) . "\n";
@@ -70,34 +69,24 @@ final class Export {
 	}
 
 	/**
-	 * 作品 1 件を交換形式にする。
+	 * 作品 1 件をサイトの JSONにする。
 	 *
 	 * @param \WP_Post $post 投稿。
 	 * @return array
 	 */
-	private function work( $post ) {
-		$artists = wp_get_post_terms( $post->ID, 'artist', array( 'fields' => 'names' ) );
-		$work    = array(
-			'key'           => $post->post_name,
-			'status'        => Exchange::exportStatus( $post->post_status ),
-			'title'         => array( 'ja' => $post->post_title ),
-			'summary'       => array( 'ja' => $post->post_excerpt ),
-			'artists'       => is_array( $artists ) ? array_values( $artists ) : array(),
-			'release_label' => array( 'ja' => (string) get_post_meta( $post->ID, 'doujin_release_label', true ) ),
+	private function export_work( $post ) {
+		$work = work( $post->ID );
+		$item = array(
+			'key'          => $post->post_name,
+			'status'       => SiteJson::exportStatus( $post->post_status ),
+			'title'        => array( 'ja' => $work->title ),
+			'summary'      => array( 'ja' => $work->summary ),
+			'artists'      => $work->artists,
+			'cover'        => (string) wp_get_attachment_url( $work->cover ),
+			'shops'        => SiteJson::toJson( $work->shops->toArray() ),
+			'sample_pages' => array_values( array_filter( array_map( wp_get_attachment_url( ... ), $work->sample->pages ) ) ),
 		);
-		$cover   = get_post_thumbnail_id( $post );
-		if ( $cover && wp_get_attachment_url( $cover ) ) {
-			$work['cover'] = wp_get_attachment_url( $cover );
-		}
-		$work['shops']   = Exchange::shopsToJson( doujin_profile_shops( $post->ID ) );
-		$work['samples'] = array();
-		foreach ( doujin_profile_sanitize_sample_ids( get_post_meta( $post->ID, 'doujin_sample_ids', true ) ) as $attachment_id ) {
-			$url = wp_get_attachment_url( $attachment_id );
-			if ( $url ) {
-				$work['samples'][] = $url;
-			}
-		}
 
-		return $work;
+		return array_filter( $item, static fn( $value ): bool => '' !== $value );
 	}
 }

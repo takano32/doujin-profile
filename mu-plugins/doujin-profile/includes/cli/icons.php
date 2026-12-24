@@ -7,6 +7,10 @@ namespace DoujinProfile\Commands;
 
 use DoujinProfile\Links\IconSource;
 use WP_CLI;
+use function DoujinProfile\circle_links;
+use function DoujinProfile\cli_require_profile_site;
+use function DoujinProfile\fetch_link_icons;
+use function DoujinProfile\link_icons;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -31,10 +35,9 @@ final class Icons {
 	 *     wp dp icons --url=https://ftsf.me --refresh
 	 */
 	public function __invoke( $args, $assoc_args ) {
-		doujin_profile_cli_require_profile_site();
+		cli_require_profile_site();
 
-		$links   = get_option( 'doujin_profile_links', array() );
-		$results = doujin_profile_fetch_link_icons( $links, (bool) \WP_CLI\Utils\get_flag_value( $assoc_args, 'refresh', false ) );
+		$results = fetch_link_icons( (bool) \WP_CLI\Utils\get_flag_value( $assoc_args, 'refresh', false ) );
 		$failed  = 0;
 		foreach ( $results as $key => $result ) {
 			if ( is_wp_error( $result ) ) {
@@ -45,13 +48,11 @@ final class Icons {
 			}
 		}
 
-		$map = doujin_profile_link_icons();
-		foreach ( doujin_profile_sanitize_profile_links( $links ) as $list ) {
-			foreach ( $list as $link ) {
-				$key = IconSource::key( $link['service'], $link['url'] );
-				if ( '' !== $key && ! isset( $map[ $key ] ) && ! isset( $results[ $key ] ) ) {
-					WP_CLI::log( "{$key}: アイコンなし (頭文字で出す)" );
-				}
+		$map = link_icons();
+		foreach ( array( ...circle_links( 'shops' ), ...circle_links( 'accounts' ) ) as $item ) {
+			$unit = IconSource::key( $item['key'], $item['homepage'], $item['link']->url );
+			if ( '' !== $unit && ! isset( $map[ $unit ] ) && ! isset( $results[ $unit ] ) ) {
+				WP_CLI::log( "{$unit}: アイコンなし (頭文字で出す)" );
 			}
 		}
 

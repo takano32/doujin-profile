@@ -8,6 +8,8 @@
  * そのサイトを編集できる人 (持ち主・運営者) には出さない。文言は f_tsf の年齢確認に合わせた。
  */
 
+namespace DoujinProfile;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -17,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @return bool
  */
-function doujin_profile_needs_age_gate() {
+function needs_age_gate() {
 	if ( ! is_multisite() || is_main_site() || is_admin() || wp_doing_ajax() || is_feed() || is_robots() ) {
 		return false;
 	}
@@ -33,8 +35,8 @@ function doujin_profile_needs_age_gate() {
 /**
  * 確認が済むまで本文を隠す (描画の前に head で判定し、ちらつきを防ぐ)。
  */
-function doujin_profile_age_gate_head() {
-	if ( ! doujin_profile_needs_age_gate() ) {
+function age_gate_head() {
+	if ( ! needs_age_gate() ) {
 		return;
 	}
 	?>
@@ -49,13 +51,13 @@ try { if ( 'yes' !== localStorage.getItem( 'doujin_profile_age_ok_v1' ) ) { docu
 </script>
 	<?php
 }
-add_action( 'wp_head', 'doujin_profile_age_gate_head', 1 );
+add_action( 'wp_head', __NAMESPACE__ . '\\age_gate_head', 1 );
 
 /**
  * 年齢確認のダイアログ。確認済みなら何もしない。
  */
-function doujin_profile_age_gate_dialog() {
-	if ( ! doujin_profile_needs_age_gate() ) {
+function age_gate_dialog() {
+	if ( ! needs_age_gate() ) {
 		return;
 	}
 	?>
@@ -63,8 +65,8 @@ function doujin_profile_age_gate_dialog() {
 	<h2 id="doujin-profile-age-gate-title">年齢確認</h2>
 	<p>このサイトには成人向け同人作品へのリンクを含みます。あなたは18歳以上ですか？</p>
 	<div class="wp-block-buttons is-layout-flex">
-		<div class="wp-block-button"><button type="button" class="wp-block-button__link wp-element-button" data-doujin-age="yes">はい、18歳以上です</button></div>
-		<div class="wp-block-button is-style-outline"><button type="button" class="wp-block-button__link wp-element-button" data-doujin-age="no">いいえ</button></div>
+		<div class="wp-block-button"><button type="button" class="wp-block-button__link wp-element-button" data-doujin-profile-age="yes">はい、18歳以上です</button></div>
+		<div class="wp-block-button is-style-outline"><button type="button" class="wp-block-button__link wp-element-button" data-doujin-profile-age="no">いいえ</button></div>
 	</div>
 </dialog>
 <script id="doujin-profile-age-gate-js">
@@ -76,7 +78,7 @@ function doujin_profile_age_gate_dialog() {
 	}
 	gate.addEventListener( 'cancel', function ( event ) { event.preventDefault(); } ); // Esc では閉じない。
 	gate.addEventListener( 'click', function ( event ) {
-		var answer = event.target.getAttribute && event.target.getAttribute( 'data-doujin-age' );
+		var answer = event.target.getAttribute && event.target.getAttribute( 'data-doujin-profile-age' );
 		if ( 'yes' === answer ) {
 			try { localStorage.setItem( 'doujin_profile_age_ok_v1', 'yes' ); } catch ( e ) {}
 			gate.close();
@@ -91,4 +93,4 @@ function doujin_profile_age_gate_dialog() {
 </script>
 	<?php
 }
-add_action( 'wp_footer', 'doujin_profile_age_gate_dialog', 1 );
+add_action( 'wp_footer', __NAMESPACE__ . '\\age_gate_dialog', 1 );

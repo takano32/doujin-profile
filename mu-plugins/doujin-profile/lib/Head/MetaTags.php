@@ -3,7 +3,11 @@
  * head の説明文・OGP・Twitter カードの組み立て (spec §9.4)。出力 (エスケープと echo) は糊。
  */
 
+declare( strict_types=1 );
+
 namespace DoujinProfile\Head;
+
+use Closure;
 
 final class MetaTags {
 
@@ -12,10 +16,10 @@ final class MetaTags {
 	 *
 	 * @param string   $raw        抜粋など。
 	 * @param string   $tagline    キャッチフレーズ (リード文)。
-	 * @param callable $strip_tags タグを外す (fn( string ): string。WordPress の wp_strip_all_tags())。
+	 * @param Closure(string): string $strip_tags タグを外す (WordPress の wp_strip_all_tags())。
 	 * @return string
 	 */
-	public static function description( string $raw, string $tagline, callable $strip_tags ): string {
+	public static function description( string $raw, string $tagline, Closure $strip_tags ): string {
 		$description = trim( (string) preg_replace( '/\s+/u', ' ', (string) $strip_tags( $raw ) ) );
 
 		return '' === $description ? $tagline : $description;
@@ -50,9 +54,7 @@ final class MetaTags {
 		return array_values(
 			array_filter(
 				$meta,
-				static function ( $m ) {
-					return '' !== $m[2];
-				}
+				static fn( array $m ): bool => '' !== $m[2]
 			)
 		);
 	}

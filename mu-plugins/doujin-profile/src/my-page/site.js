@@ -34,7 +34,9 @@ export function useSiteSave( beforeSave ) {
 			setNotice( { status: 'error', text: problem } );
 			return;
 		}
-		const saved = await saveEditedEntityRecord( 'root', 'site' );
+		// 検査で整えた結果が保存済みと同じなら、送るものが無い (送ると、コアが「変更なし」を失敗のように返す)。
+		const unchanged = ! registry.select( coreStore ).hasEditsForEntityRecord( 'root', 'site' );
+		const saved = unchanged || ( await saveEditedEntityRecord( 'root', 'site' ) );
 		if ( saved ) {
 			setNotice( { status: 'success', text: '保存しました。' } );
 		} else {

@@ -1,146 +1,102 @@
 <?php
 /**
- * 商品 ID からの取り込み: 独自 REST の入口 (spec §8.3、docs/shops-design.md §2.7)。
+ * 販売サイトからの取り込みの入口。唯一の独自 REST (spec §8.3)。マイページの、作品の販売先の欄から呼ぶ。
  *
- * マイページの販売先の欄で商品 ID (例 d_737824、RJ01634826) を入れてボタンを押すと、
- * サーバが販売サイトから画像を取ってメディアライブラリに保存する (添付の親 = その作品)。
- * 標準の REST に無い処理なので、ここだけが独自の保存口:
+ *   GET  /wp-json/doujin-profile/v1/works/<投稿 ID>/product       商品情報を読む (何も保存しない)
+ *   POST /wp-json/doujin-profile/v1/works/<投稿 ID>/cover         パッケージ画像を取ってメディアに入れ、アイキャッチにする
+ *   GET  /wp-json/doujin-profile/v1/works/<投稿 ID>/sample-pages  サンプルの枚数と、取り込み済みの添付
+ *   POST /wp-json/doujin-profile/v1/works/<投稿 ID>/sample-pages  index 枚目を取ってメディアに入れる
  *
- *   GET  /wp-json/doujin-profile/v1/works/<投稿 ID>/product  ?product_id=d_737824                        店の作品情報 (何も保存しない)
- *   POST /wp-json/doujin-profile/v1/works/<投稿 ID>/cover    { "product_id": "d_737824", "title": "…" }   書影 → メディア + アイキャッチ
- *   GET  /wp-json/doujin-profile/v1/works/<投稿 ID>/samples  ?product_id=d_737824                        サンプルの枚数と取り込み済みの添付
- *   POST /wp-json/doujin-profile/v1/works/<投稿 ID>/samples  { "product_id": "d_737824", "index": 3, "title": "…" }  サンプル 1 枚 → メディア
- *
- * サンプルは 1 回の要求で 1 枚だけ取る (1 枚 0.3〜0.9MB。10〜30 枚をまとめると、さくらの max_execution_time 60 秒に届きかねない)。
- * 画面が GET で枚数を見て POST を 1 枚ずつ呼び、進み具合を出す。
- *
- * 守り: 権限は upload_files + その投稿の edit_post、nonce は標準の REST Cookie 認証 (X-WP-Nonce)。
- * 取る元は店の決まった URL だけ (商品 ID は店の定義の形で検査し、任意の URL は受けない。lib/Import/ProductId.php)。
- *
- * 返すもの: 添付 ID と画像の URL、題・作家 (作品の候補)、店・商品 ID・その店での発売日時 (販売先 1 件の分)。どの店も同じ形で、
- * 取れない項目は空。題・作家・発売日時・サンプルの並びは画面が投稿の編集として受け取り、持ち主が「保存」で
- * 標準の REST から書く (サーバが勝手に投稿の中身まで書き換えない。アイキャッチだけはここで設定する)。
- * 作品情報の取り方は includes/import/sources.php、メディアへの保存は includes/import/media.php。
+ * どれも shop (販売サイト) と product_id (商品 ID) を受け取る。番号の形から販売サイトを推測しない。任意の URL は受けない。
+ * サンプルを 1 枚ずつ取るのは、さくらの実行時間の上限に収めるため。
+ * 題・作家・発売日時・ページの並びは画面が未保存の編集として受け取り、持ち主が「保存」で標準の REST に書く (保存口を増やさない)。
+ * 同じ画像は 2 度取らない (添付のメタに元の URL を残し、同じ作品の下で照合する。media.php)。
  */
+
+namespace DoujinProfile;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use DoujinProfile\Domain\Sample;
 use DoujinProfile\Import\ImportTitle;
-use DoujinProfile\Import\ProductId;
-use DoujinProfile\Import\SampleUrls;
+use DoujinProfile\Import\ProductInfo;
+use DoujinProfile\Parts\JapanTime;
+use DoujinProfile\Parts\ShopDefinition;
+use WP_Error;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_REST_Server;
 
-const DOUJIN_PROFILE_REST_NAMESPACE = 'doujin-profile/v1';
+const REST_NAMESPACE = 'doujin-profile/v1';
 
 /**
- * REST の経路を登録する。
+ * 経路の登録。
  */
-function doujin_profile_register_import_routes() {
-	$args = array(
-		'id'         => array(
-			'type'     => 'integer',
-			'required' => true,
-			'minimum'  => 1,
+function register_import_routes(): void {
+	$args  = array(
+		'shop'       => array(
+			'type'        => 'string',
+			'required'    => true,
+			'description' => '販売サイト',
+			'enum'        => array_keys( product_readers() ),
 		),
 		'product_id' => array(
-			'type'              => 'string',
-			'required'          => true,
-			'description'       => '商品 ID (例 d_737824、RJ01634826)',
-			'maxLength'         => 50,
-			'sanitize_callback' => 'sanitize_text_field',
-			'validate_callback' => 'doujin_profile_validate_product_id',
+			'type'        => 'string',
+			'required'    => true,
+			'description' => '商品 ID (例 d_737824、RJ01634826)',
+			'maxLength'   => 60,
 		),
 		'title'      => array(
 			'type'              => 'string',
-			'required'          => false,
 			'default'           => '',
-			'description'       => '画面で入力中の作品のタイトル (店から題を取れないときの、添付の題名に使う)',
-			'maxLength'         => 200,
+			'description'       => '画面で入力中のタイトル (販売サイトから題を取れないときの、添付の題名に使う)',
+			'maxLength'         => 300,
 			'sanitize_callback' => 'sanitize_text_field',
 		),
 	);
-
-	register_rest_route(
-		DOUJIN_PROFILE_REST_NAMESPACE,
-		'/works/(?P<id>\d+)/product',
-		array(
-			'methods'             => WP_REST_Server::READABLE,
-			'callback'            => 'doujin_profile_rest_read_product',
-			'permission_callback' => 'doujin_profile_rest_import_permission',
-			'args'                => $args,
-		)
+	$route = static fn( string $method, string $callback, array $more = array() ): array => array(
+		'methods'             => $method,
+		'callback'            => __NAMESPACE__ . '\\' . $callback,
+		'permission_callback' => __NAMESPACE__ . '\\can_import',
+		'args'                => $args + $more,
 	);
 
+	register_rest_route( REST_NAMESPACE, '/works/(?P<id>\d+)/product', $route( WP_REST_Server::READABLE, 'rest_read_product' ) );
+	register_rest_route( REST_NAMESPACE, '/works/(?P<id>\d+)/cover', $route( WP_REST_Server::CREATABLE, 'rest_import_cover' ) );
 	register_rest_route(
-		DOUJIN_PROFILE_REST_NAMESPACE,
-		'/works/(?P<id>\d+)/cover',
+		REST_NAMESPACE,
+		'/works/(?P<id>\d+)/sample-pages',
 		array(
-			'methods'             => WP_REST_Server::CREATABLE,
-			'callback'            => 'doujin_profile_rest_import_cover',
-			'permission_callback' => 'doujin_profile_rest_import_permission',
-			'args'                => $args,
-		)
-	);
-
-	register_rest_route(
-		DOUJIN_PROFILE_REST_NAMESPACE,
-		'/works/(?P<id>\d+)/samples',
-		array(
-			array(
-				'methods'             => WP_REST_Server::READABLE,
-				'callback'            => 'doujin_profile_rest_list_samples',
-				'permission_callback' => 'doujin_profile_rest_import_permission',
-				'args'                => $args,
-			),
-			array(
-				'methods'             => WP_REST_Server::CREATABLE,
-				'callback'            => 'doujin_profile_rest_import_sample',
-				'permission_callback' => 'doujin_profile_rest_import_permission',
-				'args'                => $args + array(
+			$route( WP_REST_Server::READABLE, 'rest_list_sample_pages' ),
+			$route(
+				WP_REST_Server::CREATABLE,
+				'rest_import_sample_page',
+				array(
 					'index' => array(
 						'type'        => 'integer',
 						'required'    => true,
 						'description' => '何枚目か (1 から)',
 						'minimum'     => 1,
-						'maximum'     => DOUJIN_PROFILE_MAX_SAMPLES,
+						'maximum'     => Sample::MAX_PAGES,
 					),
-				),
+				)
 			),
 		)
 	);
 }
-add_action( 'rest_api_init', 'doujin_profile_register_import_routes' );
-
-/**
- * 商品 ID の形の検査 (REST の args)。
- *
- * コアはこの WP_Error を「無効なパラメータ: product_id」(rest_invalid_param) に包み、この文は data.params.product_id に入る。
- * 画面側 (src/my-page/lib/errors.js の errorText) がそこから取り出して見せる。
- *
- * @param mixed $value 入力値。
- * @return true|WP_Error
- */
-function doujin_profile_validate_product_id( $value ) {
-	if ( is_string( $value ) && ProductId::parse( $value ) ) {
-		return true;
-	}
-
-	return new WP_Error( 'doujin_profile_bad_product_id', ProductId::badFormatMessage(), array( 'status' => 400 ) );
-}
+add_action( 'rest_api_init', __NAMESPACE__ . '\\register_import_routes' );
 
 /**
  * 権限: 画像を上げられて (upload_files)、その作品を編集できる人だけ。
- *
- * @param WP_REST_Request $request リクエスト。
- * @return true|WP_Error
  */
-function doujin_profile_rest_import_permission( $request ) {
-	$post = get_post( (int) $request['id'] );
-	if ( ! $post || 'post' !== $post->post_type ) {
+function can_import( WP_REST_Request $request ): bool|WP_Error {
+	$work = work( (int) $request['id'] );
+	if ( ! $work ) {
 		return new WP_Error( 'doujin_profile_no_work', 'その作品が見つかりません。', array( 'status' => 404 ) );
 	}
-	if ( ! current_user_can( 'upload_files' ) || ! current_user_can( 'edit_post', $post->ID ) ) {
+	if ( ! current_user_can( 'upload_files' ) || ! current_user_can( 'edit_post', $work->id ) ) {
 		return new WP_Error( 'doujin_profile_forbidden', 'この作品に画像を取り込む権限がありません。', array( 'status' => rest_authorization_required_code() ) );
 	}
 
@@ -148,162 +104,135 @@ function doujin_profile_rest_import_permission( $request ) {
 }
 
 /**
- * 店から読んだ情報のうち、画面に渡す分。どの店も同じ形。
+ * リクエストの販売サイトと商品 ID。形が違えば 400。
  *
- * @param array $product 商品 ID (service・id)。
- * @param array $source  作品情報 (includes/import/sources.php)。
- * @return array
+ * @return array{0: ShopDefinition, 1: string}|WP_Error
  */
-function doujin_profile_product_info( $product, $source ) {
+function requested_product( WP_REST_Request $request ): array|WP_Error {
+	$shop       = ShopDefinition::find( $request['shop'] );
+	$product_id = $shop?->productId?->normalize( $request['product_id'] ) ?? '';
+
+	return '' !== $product_id
+		? array( $shop, $product_id )
+		: new WP_Error( 'doujin_profile_bad_product_id', "{$shop?->name} の商品 ID の形が違います。例: {$shop?->productId?->example}", array( 'status' => 400 ) );
+}
+
+/**
+ * リクエストの商品情報。
+ *
+ * @return array{0: ShopDefinition, 1: string, 2: ProductInfo}|WP_Error
+ */
+function requested_product_info( WP_REST_Request $request ): array|WP_Error {
+	$product = requested_product( $request );
+	$info    = is_wp_error( $product ) ? $product : read_product( ...$product );
+
+	return $info instanceof ProductInfo ? array( ...$product, $info ) : $info;
+}
+
+/**
+ * 画面に渡す商品情報。どの販売サイトも同じ形。
+ */
+function product_response( ShopDefinition $shop, string $product_id, ProductInfo $info ): array {
 	return array(
-		'service'    => $product['service'],
-		'product_id' => $product['id'],
-		'release_at' => $source['release_at'],
-		'title'      => $source['title'],
-		'artists'    => $source['artists'],
+		'shop'       => $shop->key,
+		'product_id' => $product_id,
+		'release_at' => $info->releaseAt?->format( JapanTime::FORMAT ) ?? '',
+		'undecided'  => $info->undecided,
+		'title'      => $info->title,
+		'artists'    => $info->artists,
 	);
 }
 
 /**
- * 店の作品情報を読む (何も保存しない)。商品 ID を入れたときに、発売日時などの空いている欄を埋めるため。
- *
- * @param WP_REST_Request $request リクエスト。
- * @return WP_REST_Response|WP_Error
+ * 商品情報を読む (何も保存しない)。商品 ID を入れたときに、発売日時などの空いている欄を埋めるため。
  */
-function doujin_profile_rest_read_product( $request ) {
-	$product = ProductId::parse( $request['product_id'] );
-	if ( ! $product ) {
-		return doujin_profile_validate_product_id( '' );
-	}
-	$source = doujin_profile_source( $product );
+function rest_read_product( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+	$product = requested_product_info( $request );
 
-	return is_wp_error( $source ) ? $source : rest_ensure_response( doujin_profile_product_info( $product, $source ) );
+	return is_wp_error( $product ) ? $product : rest_ensure_response( product_response( ...$product ) );
 }
 
 /**
- * 書影の取り込み。
- *
- * @param WP_REST_Request $request リクエスト。
- * @return WP_REST_Response|WP_Error
+ * パッケージ画像の取り込み。
  */
-function doujin_profile_rest_import_cover( $request ) {
-	$post_id = (int) $request['id'];
-	$product = ProductId::parse( $request['product_id'] );
-	if ( ! $product ) {
-		return doujin_profile_validate_product_id( '' );
+function rest_import_cover( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+	$product = requested_product_info( $request );
+	if ( is_wp_error( $product ) ) {
+		return $product;
 	}
+	list( , $product_id, $info ) = $product;
 
-	$source = doujin_profile_source( $product );
-	if ( is_wp_error( $source ) ) {
-		return $source;
-	}
-
-	$title         = doujin_profile_import_title( $source, $request, $product );
+	$post_id       = (int) $request['id'];
 	$previous_id   = (int) get_post_thumbnail_id( $post_id );
-	$attachment_id = doujin_profile_import_image( $source['image_url'], $post_id, $title );
+	$attachment_id = import_image( $info->coverUrl, $post_id, ImportTitle::resolve( $info->title, (string) $request['title'], $product_id ) );
 	if ( is_wp_error( $attachment_id ) ) {
 		return $attachment_id;
 	}
 
 	set_post_thumbnail( $post_id, $attachment_id );
 	if ( $previous_id && $previous_id !== $attachment_id ) {
-		doujin_profile_delete_imported_cover( $previous_id, $post_id );
+		delete_imported_cover( $previous_id, $post_id );
 	}
 
 	return rest_ensure_response(
 		array(
 			'featured_media' => $attachment_id,
 			'cover_url'      => (string) wp_get_attachment_image_url( $attachment_id, 'medium' ),
-		) + doujin_profile_product_info( $product, $source )
+		) + product_response( ...$product )
 	);
 }
 
 /**
  * サンプルの枚数と、取り込み済みの添付 (画像は取らない)。
  *
- * @param WP_REST_Request $request リクエスト。
- * @return WP_REST_Response|WP_Error { title, samples: [ { index, attachment_id (未取り込みなら 0) } ] }
+ * @return WP_REST_Response|WP_Error { shop, product_id, …, pages: [ { index, attachment_id (未取り込みなら 0) } ] }
  */
-function doujin_profile_rest_list_samples( $request ) {
-	$post_id = (int) $request['id'];
-	$product = ProductId::parse( $request['product_id'] );
-	if ( ! $product ) {
-		return doujin_profile_validate_product_id( '' );
-	}
-
-	$source = doujin_profile_source( $product );
-	if ( is_wp_error( $source ) ) {
-		return $source;
-	}
-	$urls = doujin_profile_sample_urls( $product, $source );
+function rest_list_sample_pages( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+	$product = requested_product_info( $request );
+	$urls    = is_wp_error( $product ) ? $product : sample_urls( ...$product );
 	if ( is_wp_error( $urls ) ) {
 		return $urls;
 	}
-
-	$imported = doujin_profile_imported_attachments( $post_id );
-	$samples  = array();
-	foreach ( $urls as $i => $url ) {
-		$samples[] = array(
-			'index'         => $i + 1,
-			'attachment_id' => isset( $imported[ $url ] ) ? $imported[ $url ] : 0,
-		);
-	}
+	$imported = imported_attachments( (int) $request['id'] );
 
 	return rest_ensure_response(
-		array(
-			'service'    => $product['service'],
-			'product_id' => $product['id'],
-			'title'      => $source['title'],
-			'samples'    => $samples,
+		product_response( ...$product ) + array(
+			'pages' => array_map(
+				static fn( int $i, string $url ): array => array(
+					'index'         => $i + 1,
+					'attachment_id' => $imported[ $url ] ?? 0,
+				),
+				array_keys( $urls ),
+				$urls
+			),
 		)
 	);
 }
 
 /**
- * サンプル 1 枚の取り込み。
+ * サンプルのページ 1 枚の取り込み。
  *
- * @param WP_REST_Request $request リクエスト。
  * @return WP_REST_Response|WP_Error { index, attachment_id }
  */
-function doujin_profile_rest_import_sample( $request ) {
-	$post_id = (int) $request['id'];
-	$index   = (int) $request['index'];
-	$product = ProductId::parse( $request['product_id'] );
-	if ( ! $product ) {
-		return doujin_profile_validate_product_id( '' );
+function rest_import_sample_page( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+	$product = requested_product_info( $request );
+	if ( is_wp_error( $product ) ) {
+		return $product;
 	}
+	list( , $product_id, $info ) = $product;
 
-	$source = doujin_profile_source( $product );
-	if ( is_wp_error( $source ) ) {
-		return $source;
-	}
-	$url = SampleUrls::one( $source, $index );
-	if ( ! $url ) {
+	$index = (int) $request['index'];
+	$url   = $info->samples->url( $index );
+	if ( '' === $url ) {
 		return new WP_Error( 'doujin_profile_no_sample', "{$index} 枚目のサンプル画像はありません。", array( 'status' => 404 ) );
 	}
+	$title         = ImportTitle::sample( ImportTitle::resolve( $info->title, (string) $request['title'], $product_id ), $index );
+	$attachment_id = import_image( $url, (int) $request['id'], $title );
 
-	$title         = ImportTitle::sample( doujin_profile_import_title( $source, $request, $product ), $index );
-	$attachment_id = doujin_profile_import_image( $url, $post_id, $title );
-	if ( is_wp_error( $attachment_id ) ) {
-		return $attachment_id;
-	}
-
-	return rest_ensure_response(
+	return is_wp_error( $attachment_id ) ? $attachment_id : rest_ensure_response(
 		array(
 			'index'         => $index,
 			'attachment_id' => $attachment_id,
 		)
 	);
-}
-
-/**
- * 添付の題名: 店の作品情報の題名 → 画面で入力中のタイトル → 商品 ID。
- *
- * @param array           $source  作品情報。
- * @param WP_REST_Request $request リクエスト (title)。
- * @param array           $product 商品 ID (service・id)。
- * @return string
- */
-function doujin_profile_import_title( $source, $request, $product ) {
-	return ImportTitle::resolve( (string) $source['title'], (string) $request['title'], $product['id'] );
 }

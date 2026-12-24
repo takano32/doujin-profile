@@ -3,6 +3,8 @@
  * ログイン後の送り先の判定 (spec §7.3)。
  */
 
+declare( strict_types=1 );
+
 namespace DoujinProfile\Login;
 
 final class Redirect {

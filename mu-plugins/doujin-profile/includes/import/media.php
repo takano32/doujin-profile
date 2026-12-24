@@ -3,18 +3,21 @@
  * 取り込んだ画像のメディアライブラリへの保存 (spec §8.3・§6.4)。
  *
  * 取り込んだ添付には出どころの URL (WP-CLI の import では JSON に書かれた道筋) をメタ _doujin_profile_source_url に持つ。
- * 同じ番号を 2 度取り込んでも、同じ URL の添付がその作品の下にあればそれを返し、二重にはしない。書影を取り込み直したときは、
+ * 同じ番号を 2 度取り込んでも、同じ URL の添付がその作品の下にあればそれを返し、二重にはしない。パッケージ画像を取り込み直したときは、
  * 前のアイキャッチがこの作品の取り込みでできたもので、ほかで使われていなければ消す (手で上げた画像は消さない)。
  * 応答の判定 (200 + image/*) は lib/Import/ImageResponse.php。
  */
+
+namespace DoujinProfile;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
 use DoujinProfile\Import\ImageResponse;
+use WP_Error;
 
-const DOUJIN_PROFILE_SOURCE_URL_META = '_doujin_profile_source_url';
+const SOURCE_URL_META = '_doujin_profile_source_url';
 
 /**
  * この作品の下にある、取り込みでできた添付。
@@ -22,7 +25,7 @@ const DOUJIN_PROFILE_SOURCE_URL_META = '_doujin_profile_source_url';
  * @param int $post_id 作品。
  * @return array<string, int> 出どころの URL → 添付 ID。
  */
-function doujin_profile_imported_attachments( $post_id ) {
+function imported_attachments( $post_id ) {
 	$ids = get_posts(
 		array(
 			'post_type'      => 'attachment',
@@ -30,14 +33,14 @@ function doujin_profile_imported_attachments( $post_id ) {
 			'post_parent'    => $post_id,
 			'posts_per_page' => -1,
 			'fields'         => 'ids',
-			'meta_key'       => DOUJIN_PROFILE_SOURCE_URL_META, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+			'meta_key'       => SOURCE_URL_META, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
 			'no_found_rows'  => true,
 		)
 	);
 
 	$map = array();
 	foreach ( $ids as $id ) {
-		$url = (string) get_post_meta( $id, DOUJIN_PROFILE_SOURCE_URL_META, true );
+		$url = (string) get_post_meta( $id, SOURCE_URL_META, true );
 		if ( '' !== $url && ! isset( $map[ $url ] ) ) {
 			$map[ $url ] = (int) $id;
 		}
@@ -54,15 +57,15 @@ function doujin_profile_imported_attachments( $post_id ) {
  * @param string $title     添付のタイトル・代替テキスト。
  * @return int|WP_Error 添付 ID。
  */
-function doujin_profile_import_image( $image_url, $post_id, $title ) {
-	$imported = doujin_profile_imported_attachments( $post_id );
+function import_image( $image_url, $post_id, $title ) {
+	$imported = imported_attachments( $post_id );
 	if ( isset( $imported[ $image_url ] ) ) {
 		return $imported[ $image_url ];
 	}
 
-	$attachment_id = doujin_profile_sideload_image( $image_url, $post_id, $title );
+	$attachment_id = sideload_image( $image_url, $post_id, $title );
 	if ( ! is_wp_error( $attachment_id ) ) {
-		update_post_meta( $attachment_id, DOUJIN_PROFILE_SOURCE_URL_META, esc_url_raw( $image_url ) );
+		update_post_meta( $attachment_id, SOURCE_URL_META, esc_url_raw( $image_url ) );
 	}
 
 	return $attachment_id;
@@ -79,7 +82,7 @@ function doujin_profile_import_image( $image_url, $post_id, $title ) {
  * @param string $title     添付のタイトル・代替テキスト。
  * @return int|WP_Error 添付 ID。
  */
-function doujin_profile_sideload_image( $image_url, $post_id, $title ) {
+function sideload_image( $image_url, $post_id, $title ) {
 	require_once ABSPATH . 'wp-admin/includes/file.php';
 
 	$tmp = wp_tempnam( $image_url );
@@ -101,12 +104,12 @@ function doujin_profile_sideload_image( $image_url, $post_id, $title ) {
 	$failure = ImageResponse::failure( $code, $type );
 	if ( $failure ) {
 		@unlink( $tmp ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
-		return doujin_profile_wp_error( $failure );
+		return to_wp_error( $failure );
 	}
 
 	$file_name = wp_basename( (string) wp_parse_url( $image_url, PHP_URL_PATH ) );
 
-	return doujin_profile_attach_file( $tmp, $file_name, $post_id, $title );
+	return attach_file( $tmp, $file_name, $post_id, $title );
 }
 
 /**
@@ -120,8 +123,8 @@ function doujin_profile_sideload_image( $image_url, $post_id, $title ) {
  * @param string $file_name  メディアでのファイル名 (空なら元の名前)。
  * @return int|WP_Error 添付 ID。
  */
-function doujin_profile_import_file( $path, $post_id, $title, $source_key, $file_name = '' ) {
-	$imported = doujin_profile_imported_attachments( $post_id );
+function import_file( $path, $post_id, $title, $source_key, $file_name = '' ) {
+	$imported = imported_attachments( $post_id );
 	if ( isset( $imported[ $source_key ] ) ) {
 		return $imported[ $source_key ];
 	}
@@ -135,9 +138,9 @@ function doujin_profile_import_file( $path, $post_id, $title, $source_key, $file
 		return new WP_Error( 'doujin_profile_download_failed', '一時ファイルを作れませんでした。' );
 	}
 
-	$attachment_id = doujin_profile_attach_file( $tmp, '' !== $file_name ? $file_name : wp_basename( $path ), $post_id, $title );
+	$attachment_id = attach_file( $tmp, '' !== $file_name ? $file_name : wp_basename( $path ), $post_id, $title );
 	if ( ! is_wp_error( $attachment_id ) ) {
-		update_post_meta( $attachment_id, DOUJIN_PROFILE_SOURCE_URL_META, $source_key );
+		update_post_meta( $attachment_id, SOURCE_URL_META, $source_key );
 	}
 
 	return $attachment_id;
@@ -152,7 +155,7 @@ function doujin_profile_import_file( $path, $post_id, $title, $source_key, $file
  * @param string $title     添付のタイトル・代替テキスト。
  * @return int|WP_Error 添付 ID。
  */
-function doujin_profile_attach_file( $tmp, $file_name, $post_id, $title ) {
+function attach_file( $tmp, $file_name, $post_id, $title ) {
 	require_once ABSPATH . 'wp-admin/includes/file.php';
 	require_once ABSPATH . 'wp-admin/includes/media.php';
 	require_once ABSPATH . 'wp-admin/includes/image.php';
@@ -177,7 +180,7 @@ function doujin_profile_attach_file( $tmp, $file_name, $post_id, $title ) {
 }
 
 /**
- * 取り込み直して外れた前の書影を、安全なときだけメディアから消す。
+ * 取り込み直して外れた前のパッケージ画像を、安全なときだけメディアから消す。
  *
  * 消す条件: この作品の下にあり、取り込みでできたもので (手で上げた画像は消さない)、この作品のサンプルに入っておらず、
  * ほかの投稿のアイキャッチでもなく、この人が消せる。迷うものは残す (メディアから手で消せる)。
@@ -186,19 +189,18 @@ function doujin_profile_attach_file( $tmp, $file_name, $post_id, $title ) {
  * @param int $post_id       作品。
  * @return bool 消したか。
  */
-function doujin_profile_delete_imported_cover( $attachment_id, $post_id ) {
+function delete_imported_cover( $attachment_id, $post_id ) {
 	$attachment = get_post( $attachment_id );
 	if ( ! $attachment || 'attachment' !== $attachment->post_type || (int) $attachment->post_parent !== $post_id ) {
 		return false;
 	}
-	if ( '' === (string) get_post_meta( $attachment_id, DOUJIN_PROFILE_SOURCE_URL_META, true ) ) {
+	if ( '' === (string) get_post_meta( $attachment_id, SOURCE_URL_META, true ) ) {
 		return false;
 	}
 	if ( ! current_user_can( 'delete_post', $attachment_id ) ) {
 		return false;
 	}
-	$samples = get_post_meta( $post_id, 'doujin_sample_ids', true );
-	if ( is_array( $samples ) && in_array( $attachment_id, array_map( 'intval', $samples ), true ) ) {
+	if ( in_array( $attachment_id, work( $post_id )?->sample->pages ?? array(), true ) ) {
 		return false;
 	}
 	$used_elsewhere = get_posts(

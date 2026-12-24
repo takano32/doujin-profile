@@ -9,25 +9,10 @@ namespace DoujinProfile\Tests;
 final class Stubs {
 
 	/**
-	 * sanitize_url( $url, array( 'https' ) ) の代わり: https: 以外は空。
-	 *
-	 * @return callable
+	 * wp_strip_all_tags() の代わり: タグを外して前後の空白を落とす。
 	 */
-	public static function httpsOnly(): callable {
-		return static function ( $url ) {
-			return preg_match( '#^https://\S+$#', (string) $url ) ? (string) $url : '';
-		};
-	}
-
-	/**
-	 * sanitize_text_field() の代わり: タグを外して前後の空白を落とす。
-	 *
-	 * @return callable
-	 */
-	public static function text(): callable {
-		return static function ( $text ) {
-			return trim( strip_tags( (string) $text ) );
-		};
+	public static function text(): \Closure {
+		return static fn( string $text ): string => trim( strip_tags( $text ) );
 	}
 
 	/**

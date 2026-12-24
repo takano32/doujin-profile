@@ -1,5 +1,5 @@
 /**
- * 作品の一覧 (新しい順)。各行に書影・タイトル・状態 (下書き / 公開。発売前の店があれば添える)。「作品を追加」。
+ * 作品の一覧 (新しい順)。各行にパッケージ画像・タイトル・状態 (下書き / 公開。予告中の販売サイトがあれば添える)。「作品を追加」。
  *
  * 作品 = 投稿 (spec §6.0)。一覧は標準の wp/v2/posts (context=edit で下書きも)。
  * 「作品を追加」はその場で下書きの投稿を作ってから編集に入る (画像を上げるのに投稿 ID が要るため)。
@@ -15,7 +15,7 @@ import { decodeEntities } from '@wordpress/html-entities';
 
 import { StatusNotice, WORK_CARD_BLOCK, useNotice, useShopContext } from './util';
 import { errorText } from './lib/errors';
-import { upcomingShops } from './lib/shops';
+import { upcomingShopNames } from './lib/shop-list';
 import { workStatus, workTitle } from './lib/status';
 import { thumbnailUrl } from './lib/media';
 import { useAttachments } from './media';
@@ -56,19 +56,16 @@ function WorksPage( { page, onSelect } ) {
 		return <li><Spinner /></li>;
 	}
 	return works.map( ( work ) => {
-		const status = workStatus( work, upcomingShops( work.meta && work.meta.doujin_shops, ctx, Date.now() / 1000 ) );
+		const status = workStatus( work, upcomingShopNames( work.meta && work.meta.doujin_profile_shops, ctx, Date.now() / 1000 ) );
 		const cover = thumbnailUrl( covers[ work.featured_media ], 'thumbnail' );
 		return (
 			<li key={ work.id }>
 				<button type="button" className="doujin-profile-work-row" onClick={ () => onSelect( work.id ) }>
 					<span className="doujin-profile-work-cover">
-						{ cover ? <img src={ cover } alt="" loading="lazy" /> : <span className="doujin-profile-work-nocover">書影なし</span> }
+						{ cover ? <img src={ cover } alt="" loading="lazy" /> : <span className="doujin-profile-work-nocover">パッケージ画像なし</span> }
 					</span>
 					<span className="doujin-profile-work-text">
 						<span className="doujin-profile-work-title">{ workTitle( work, decodeEntities ) }</span>
-						{ work.meta && work.meta.doujin_release_label && (
-							<span className="description">{ work.meta.doujin_release_label }</span>
-						) }
 					</span>
 					<span className={ `doujin-profile-status doujin-profile-status-${ status.key }` }>{ status.label }</span>
 				</button>

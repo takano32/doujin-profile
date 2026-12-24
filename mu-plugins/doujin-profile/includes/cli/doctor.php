@@ -10,10 +10,24 @@ namespace DoujinProfile\Commands;
 
 use DoujinProfile\Cli\DoctorReport;
 use DoujinProfile\Cli\DoctorRules;
-use DoujinProfile\Shops\Release;
+use DoujinProfile\Cli\SiteJson;
+use DoujinProfile\Domain\Shop;
+use DoujinProfile\Domain\Work;
 use WP_Block_Type_Registry;
 use WP_CLI;
 use WP_Theme;
+use function DoujinProfile\is_out_of_order;
+use function DoujinProfile\product_readers;
+use function DoujinProfile\resave_work;
+use function DoujinProfile\schedule_release;
+use function DoujinProfile\work;
+use function DoujinProfile\work_posts;
+use const DoujinProfile\ARTIST_TAXONOMY;
+use const DoujinProfile\PREPARING_OPTION;
+use const DoujinProfile\RELEASE_HOOK;
+use const DoujinProfile\SAMPLE_PAGES_META;
+use const DoujinProfile\SHOPS_META;
+use const DoujinProfile\WORK_POST_TYPE;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -46,7 +60,7 @@ final class Doctor {
 	public function __invoke( $args, $assoc_args ) {
 		$this->report = new DoctorReport(
 			(bool) \WP_CLI\Utils\get_flag_value( $assoc_args, 'fix', false ),
-			static function ( $line ) {
+			static function ( string $line ): void {
 				WP_CLI::log( $line );
 			}
 		);
@@ -95,10 +109,10 @@ final class Doctor {
 				&& WP_Block_Type_Registry::get_instance()->is_registered( "doujin-profile/{$block}" );
 			$this->check( $ok, "ブロック doujin-profile/{$block} のビルドがあり、登録されている", 'npm run build → コミット → scripts/deploy.sh --go' );
 		}
-		$this->check( taxonomy_exists( 'artist' ) && registered_meta_key_exists( 'post', 'doujin_shops', 'post' ), '分類 artist と作品のメタが登録されている', '本体 (includes/data/) の読み込みを確かめる' );
-		$this->check( has_action( 'wp_footer', 'doujin_profile_age_gate_dialog' ) && has_action( 'template_redirect', 'doujin_profile_preparing_gate' ), '年齢確認と準備中の仕組みが読み込まれている', '本体の配備 (scripts/deploy.sh --go)' );
-		if ( version_compare( PHP_VERSION, '8.0', '<' ) ) {
-			$this->check( false, 'PHP 8.0 以上', 'ホストの PHP の設定を上げる' );
+		$this->check( taxonomy_exists( ARTIST_TAXONOMY ) && registered_meta_key_exists( 'post', SHOPS_META, WORK_POST_TYPE ), '作家の分類と作品のメタが登録されている', '本体 (includes/data/) の読み込みを確かめる' );
+		$this->check( has_action( 'wp_footer', 'DoujinProfile\age_gate_dialog' ) && has_action( 'template_redirect', 'DoujinProfile\preparing_gate' ), '年齢確認と準備中の仕組みが読み込まれている', '本体の配備 (scripts/deploy.sh --go)' );
+		if ( version_compare( PHP_VERSION, '8.3', '<' ) ) {
+			$this->check( false, 'PHP 8.3 以上', 'ホストの PHP の設定を上げる' );
 		}
 	}
 
@@ -150,7 +164,7 @@ final class Doctor {
 
 		// 状態。
 		if ( $site ) {
-			$preparing = (bool) get_option( DOUJIN_PROFILE_PREPARING_OPTION, false );
+			$preparing = (bool) get_option( PREPARING_OPTION, false );
 			$this->report->info( $preparing ? '準備中 (ログインしていない人には「準備中です」だけ。公開は持ち主のマイページか wp dp publish ' . strtok( $site->domain, '.' ) . ')' : '公開中' );
 			$this->report->info( '成人向けの印: ' . ( (int) $site->mature ? 'オン (年齢確認と rating=adult が出る)' : 'オフ (年齢確認は出ない。付けるなら wp site mature ' . $site->blog_id . ')' ) );
 			$this->check( ! (int) $site->archived && ! (int) $site->spam && ! (int) $site->deleted, 'アーカイブ・スパム・削除の印が無い', "wp site unarchive/unspam {$site->blog_id}" );
@@ -162,8 +176,8 @@ final class Doctor {
 		$structure = (string) get_option( 'permalink_structure' );
 		$this->check( str_contains( $structure, '%postname%' ), "パーマリンクに %postname% が入っている ({$structure})", $fix_init . " / wp rewrite structure '/%postname%/' --url={$url}" );
 		$this->check(
-			DoctorRules::hasArtistRules( get_option( 'rewrite_rules' ) ),
-			'書き換え規則に分類 artist (/artist/<slug>/) が入っている',
+			DoctorRules::hasArtistRules( get_option( 'rewrite_rules' ), ARTIST_TAXONOMY ),
+			'書き換え規則に作家のページ (/artist/<slug>/) が入っている',
 			"wp rewrite flush --url={$url}",
 			static function () {
 				$GLOBALS['wp_rewrite']->init();
@@ -221,16 +235,7 @@ final class Doctor {
 	 * @param string $url サイトの URL (直し方の表示用)。
 	 */
 	private function doctor_works( $url ) {
-		$posts = get_posts(
-			array(
-				'post_type'      => 'post',
-				'post_status'    => array( 'publish', 'future', 'draft', 'pending', 'private' ),
-				'posts_per_page' => -1,
-				'orderby'        => 'date',
-				'order'          => 'DESC',
-				'no_found_rows'  => true,
-			)
-		);
+		$posts    = work_posts();
 		$counts   = array_count_values( wp_list_pluck( $posts, 'post_status' ) );
 		$upcoming = 0;
 		$no_cover = 0;
@@ -241,14 +246,15 @@ final class Doctor {
 
 			$this->check( has_block( 'doujin-profile/work-card', $post ), "{$label} の本文に作品カードがある", 'マイページで作品を開いて保存する (本文が空なら作品カードが入る) / ブロックエディタで「作品カード」を足す' );
 
-			$ids     = doujin_profile_sanitize_sample_ids( get_post_meta( $post->ID, 'doujin_sample_ids', true ) );
-			$missing = array_values( array_filter( $ids, static fn( $id ) => ! wp_attachment_is_image( $id ) ) );
+			$work    = work( $post->ID );
+			$pages   = $work->sample->pages;
+			$missing = array_values( array_filter( $pages, static fn( $id ) => ! wp_attachment_is_image( $id ) ) );
 			$this->check(
 				! $missing,
-				"{$label} のサンプル画像 " . count( $ids ) . ' 枚' . ( $missing ? ' (消えた・画像でない添付: ' . implode( ', ', $missing ) . ')' : '' ),
+				"{$label} のサンプル " . count( $pages ) . ' ページ' . ( $missing ? ' (消えた・画像でない添付: ' . implode( ', ', $missing ) . ')' : '' ),
 				'マイページでサンプルを並べ直して保存する',
-				static function () use ( $post, $ids, $missing ) {
-					update_post_meta( $post->ID, 'doujin_sample_ids', array_values( array_diff( $ids, $missing ) ) );
+				static function () use ( $post, $pages, $missing ) {
+					update_post_meta( $post->ID, SAMPLE_PAGES_META, array_values( array_diff( $pages, $missing ) ) );
 				}
 			);
 
@@ -256,37 +262,63 @@ final class Doctor {
 				++$no_cover;
 			}
 
-			// 公開日時のルール (spec §6.0): 公開 = min(発売日時, 今)。予告は保存のたびに「今」になる (並びは最後に直した順) のは仕様。
+			$this->doctor_shops( $work, $label, $now );
+
+			// 並び (docs/domain.md §3.3)。
 			if ( ! in_array( $post->post_status, array( 'publish', 'future' ), true ) ) {
 				continue;
 			}
-			$shops   = doujin_profile_shops( $post->ID );
-			$release = Release::sortTime( $shops, wp_timezone() ); // いちばん早い発売日時 (決められなければ null)
-			$resave  = static fn() => wp_update_post( array( 'ID' => $post->ID ) ); // 保存し直すだけ。公開日時は保存時のルール (includes/data/release-date.php) が決める。
-			$this->check( 'future' !== $post->post_status, "{$label} が予約 (future) になっていない", $release ? "保存し直す (wp post update {$post->ID} --post_status=publish --url={$url})" : '発売日時を入れて保存する (発売日時が無いと公開日時はコアの既定)', $release ? $resave : null );
-			if ( ! $release ) {
-				continue;
-			}
-			if ( $release > $now ) {
-				++$upcoming;
-				$this->check(
-					wp_next_scheduled( DOUJIN_PROFILE_REORDER_HOOK, array( $post->ID ) ) === $release,
-					"{$label} を発売日時 (" . wp_date( 'Y-m-d H:i', $release ) . ') に並べ直す予定が入っている',
-					"保存し直す (wp post update {$post->ID} --post_status=publish --url={$url})",
-					$resave
-				);
-				continue;
-			}
-			$expected = doujin_profile_shops_post_date_gmt( $shops );
+			$resave = static fn() => resave_work( $post->ID ); // 保存し直すだけ。並びは保存時のルール (includes/data/sorting.php) が決める。
+			$first  = $work->shops->firstReleaseAt();
+			$this->check( 'future' !== $post->post_status, "{$label} が予約 (future) になっていない", '販売先に発売日時を入れて保存する', count( $work->shops ) ? $resave : null );
 			$this->check(
-				$expected === $post->post_date_gmt,
-				"{$label} の公開日時が発売日時 (" . wp_date( 'Y-m-d H:i', $release ) . ') と同じ' . ( $expected !== $post->post_date_gmt ? " (いまは {$post->post_date} = 発売前の最後の保存のまま)" : '' ),
-				"保存し直す (wp post update {$post->ID} --post_status=publish --url={$url})",
+				! is_out_of_order( $post, $work->shops ),
+				"{$label} の並びが販売先と合っている (最初の発売日時 " . ( $first ? $first->format( 'Y-m-d H:i' ) : 'なし' ) . "、いまの公開日時 {$post->post_date})",
+				"wp dp doctor --fix --url={$url}",
 				$resave
 			);
+			if ( $work->shops->allUpcoming( $now ) ) {
+				++$upcoming;
+			}
+			$next = $work->shops->nextReleaseTime( $now );
+			if ( null !== $next ) {
+				$this->check( wp_next_scheduled( RELEASE_HOOK, array( $post->ID ) ) === $next, "{$label} の次の発売日時に、確かめて並べ直す予定が入っている", "wp dp doctor --fix --url={$url}", static fn() => schedule_release( $post->ID ) );
+			}
 		}
 
 		$this->report->info( DoctorRules::worksSummary( $counts, count( $posts ), $upcoming, $no_cover ) );
+	}
+
+	/**
+	 * 作品の販売先の点検。
+	 *
+	 * @param Work   $work  作品。
+	 * @param string $label ログに出す作品の名前。
+	 * @param int    $now   今。
+	 */
+	private function doctor_shops( Work $work, $label, $now ) {
+		foreach ( $work->shops->problems as $problem ) {
+			$this->check( false, "{$label}: {$problem}", 'マイページで販売先を直して保存する' );
+		}
+
+		// 日時が無く、予告中のままになっているもの。販売サイトを読める所は 1 日 1 回確かめるので、待っていればよい。
+		$statuses = $work->shops->statuses( $now );
+		foreach ( $work->shops as $i => $shop ) {
+			if ( ! $shop->releaseAt && 'upcoming' === $statuses[ $i ]->value ) {
+				$reads = $shop->isCheckedAtShop( $now ) && isset( product_readers()[ $shop->definition->key ] );
+				$this->report->info( "{$label}: {$shop->definition->name} は発売日時が無く、予告中" . ( $reads ? ' (1 日 1 回、販売サイトで確かめる)' : '。発売されたら、マイページで直す' ) );
+			}
+		}
+
+		// 前の版の画面や、前の版に戻しているあいだに足された販売先が、新しい形に入っていない (includes/data/old-version.php と一緒に消す)。
+		$known = array_map( static fn( Shop $shop ): string => $shop->identity(), iterator_to_array( $work->shops ) );
+		$links = get_post_meta( $work->id, 'doujin_shop_links', true );
+		foreach ( is_array( $links ) ? $links : array() as $link ) {
+			$shop = Shop::fromArray( SiteJson::shopFromLink( $link ) );
+			if ( $shop && '' !== $shop->productId && ! in_array( $shop->identity(), $known, true ) ) {
+				$this->check( false, "{$label}: 前の版で入れた {$shop->definition->name} の {$shop->productId} が、販売先に入っている", 'マイページで販売先に足す (または移し替えをやり直す)' );
+			}
+		}
 	}
 
 	/**

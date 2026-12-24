@@ -2,10 +2,12 @@
 /**
  * サイト内検索で作家名でも当たる手当て (spec §6.0。T31.2)。
  *
- * 標準の検索はタイトル・本文・抜粋を見る。検索語に名前が部分一致する作家 (分類 artist) があれば、
+ * 標準の検索はタイトル・本文・抜粋を見る。検索語に名前が部分一致する作家 (分類 doujin_profile_artist) があれば、
  * その作家の作品も結果に含める。検索の SQL (posts_search) の前に OR で足すだけで、
  * 並び順・ページ送り・検索ブロックは標準のまま。高度な絞り込みは作らない。SQL の組み立ては lib/Search/ArtistSearch.php。
  */
+
+namespace DoujinProfile;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -20,7 +22,7 @@ use DoujinProfile\Search\ArtistSearch;
  * @param WP_Query $query  クエリー。
  * @return string
  */
-function doujin_profile_search_by_artist( $search, $query ) {
+function search_by_artist( $search, $query ) {
 	global $wpdb;
 
 	if ( '' === $search || empty( $query->query_vars['search_terms'] ) || ! is_array( $query->query_vars['search_terms'] ) ) {
@@ -31,7 +33,7 @@ function doujin_profile_search_by_artist( $search, $query ) {
 	foreach ( $query->query_vars['search_terms'] as $term ) {
 		$found = get_terms(
 			array(
-				'taxonomy'   => 'artist',
+				'taxonomy'   => ARTIST_TAXONOMY,
 				'name__like' => $term,
 				'fields'     => 'tt_ids',
 				'hide_empty' => true,
@@ -49,4 +51,4 @@ function doujin_profile_search_by_artist( $search, $query ) {
 
 	return ArtistSearch::wrap( $search, $tt_ids, $wpdb->posts, $wpdb->term_relationships, ! is_user_logged_in() );
 }
-add_filter( 'posts_search', 'doujin_profile_search_by_artist', 10, 2 );
+add_filter( 'posts_search', __NAMESPACE__ . '\\search_by_artist', 10, 2 );

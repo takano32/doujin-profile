@@ -18,13 +18,15 @@
  * メインサイトには効かせない。
  */
 
+namespace DoujinProfile;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const DOUJIN_PROFILE_PERMALINK_STRUCTURE = '/%postname%/';
-const DOUJIN_PROFILE_FRONT_PAGE_SLUG     = 'home';
-const DOUJIN_PROFILE_FRONT_PAGE_TEMPLATE = 'page-no-title'; // TT5 のカスタムテンプレート。無いテーマではコアの既定に任せる。
+const PERMALINK_STRUCTURE = '/%postname%/';
+const FRONT_PAGE_SLUG     = 'home';
+const FRONT_PAGE_TEMPLATE = 'page-no-title'; // TT5 のカスタムテンプレート。無いテーマではコアの既定に任せる。
 
 /**
  * サイト作成時 (wp_initialize_site)。コアはこの時点で新しいサイトに switch 済みだが、念のため確かめる。
@@ -32,7 +34,7 @@ const DOUJIN_PROFILE_FRONT_PAGE_TEMPLATE = 'page-no-title'; // TT5 のカスタ�
  * @param WP_Site $new_site 新しいサイト。
  * @param array   $args     wp_insert_site() に渡された引数 (user_id など)。
  */
-function doujin_profile_on_initialize_site( $new_site, $args ) {
+function on_initialize_site( $new_site, $args ) {
 	if ( is_main_site( $new_site->id ) ) {
 		return;
 	}
@@ -41,14 +43,14 @@ function doujin_profile_on_initialize_site( $new_site, $args ) {
 	if ( $switched ) {
 		switch_to_blog( $new_site->id );
 	}
-	doujin_profile_init_site( isset( $args['user_id'] ) ? (int) $args['user_id'] : 0 );
+	init_site( isset( $args['user_id'] ) ? (int) $args['user_id'] : 0 );
 	// 新しいサイトは作り方 (invite / ネットワーク管理画面) に関わらず準備中から始める (T11)。invite が入れた値は上書きしない。
-	add_option( DOUJIN_PROFILE_PREPARING_OPTION, true );
+	add_option( PREPARING_OPTION, true );
 	if ( $switched ) {
 		restore_current_blog();
 	}
 }
-add_action( 'wp_initialize_site', 'doujin_profile_on_initialize_site', 100, 2 );
+add_action( 'wp_initialize_site', __NAMESPACE__ . '\\on_initialize_site', 100, 2 );
 
 /**
  * いまのサイトを整える (上の 1〜6)。何度呼んでも壊れない。
@@ -56,7 +58,7 @@ add_action( 'wp_initialize_site', 'doujin_profile_on_initialize_site', 100, 2 );
  * @param int $author_id 「ホーム」の作者にするユーザ。0 ならサイトの管理者 (最初の 1 人)。
  * @return array{done: string[], errors: string[]} 行ったことと、できなかったこと (ログ用)。
  */
-function doujin_profile_init_site( $author_id = 0 ) {
+function init_site( $author_id = 0 ) {
 	$done   = array();
 	$errors = array();
 
@@ -97,12 +99,12 @@ function doujin_profile_init_site( $author_id = 0 ) {
 	// 4. パーマリンク (コアの既定のままのときだけ。持ち主が変えたものは触らない)。
 	$structure = (string) get_option( 'permalink_structure' );
 	if ( in_array( $structure, array( '', '/%year%/%monthnum%/%day%/%postname%/' ), true ) ) {
-		$GLOBALS['wp_rewrite']->set_permalink_structure( DOUJIN_PROFILE_PERMALINK_STRUCTURE );
-		$done[] = 'パーマリンクを ' . DOUJIN_PROFILE_PERMALINK_STRUCTURE . ' に';
+		$GLOBALS['wp_rewrite']->set_permalink_structure( PERMALINK_STRUCTURE );
+		$done[] = 'パーマリンクを ' . PERMALINK_STRUCTURE . ' に';
 	}
 
 	// 5. トップページ。
-	$front = doujin_profile_ensure_front_page( $author_id );
+	$front = ensure_front_page( $author_id );
 	if ( is_wp_error( $front ) ) {
 		$errors[] = '固定ページ「ホーム」を作れませんでした: ' . $front->get_error_message();
 	} elseif ( $front ) {
@@ -126,18 +128,18 @@ function doujin_profile_init_site( $author_id = 0 ) {
  * @param int $author_id 作者。0 ならサイトの管理者 (最初の 1 人)。
  * @return string|null|WP_Error 行ったこと。何もしなかったら null。
  */
-function doujin_profile_ensure_front_page( $author_id = 0 ) {
+function ensure_front_page( $author_id = 0 ) {
 	$front_id = 'page' === get_option( 'show_on_front' ) ? (int) get_option( 'page_on_front' ) : 0;
 	if ( $front_id && 'publish' === get_post_status( $front_id ) ) {
 		return null;
 	}
 
-	$page    = get_page_by_path( DOUJIN_PROFILE_FRONT_PAGE_SLUG, OBJECT, 'page' );
+	$page    = get_page_by_path( FRONT_PAGE_SLUG, OBJECT, 'page' );
 	$page_id = $page && 'trash' !== $page->post_status ? (int) $page->ID : 0;
 	$what    = '既にある固定ページ「ホーム」をトップに';
 	if ( ! $page_id ) {
 		if ( ! $author_id ) {
-			$author_id = doujin_profile_first_admin_id();
+			$author_id = first_admin_id();
 		}
 		$page_id = wp_insert_post(
 			wp_slash(
@@ -145,8 +147,8 @@ function doujin_profile_ensure_front_page( $author_id = 0 ) {
 					'post_type'      => 'page',
 					'post_status'    => 'publish',
 					'post_title'     => 'ホーム',
-					'post_name'      => DOUJIN_PROFILE_FRONT_PAGE_SLUG,
-					'post_content'   => doujin_profile_pattern_front_page(),
+					'post_name'      => FRONT_PAGE_SLUG,
+					'post_content'   => pattern_front_page(),
 					'post_author'    => $author_id,
 					'comment_status' => 'closed',
 					'ping_status'    => 'closed',
@@ -159,8 +161,8 @@ function doujin_profile_ensure_front_page( $author_id = 0 ) {
 		}
 		// テンプレートは、いまのテーマにあるときだけ (無いテーマでは存在しない名前を残さない)。
 		$templates = wp_get_theme()->get_page_templates( null, 'page' );
-		if ( isset( $templates[ DOUJIN_PROFILE_FRONT_PAGE_TEMPLATE ] ) ) {
-			update_post_meta( $page_id, '_wp_page_template', DOUJIN_PROFILE_FRONT_PAGE_TEMPLATE );
+		if ( isset( $templates[ FRONT_PAGE_TEMPLATE ] ) ) {
+			update_post_meta( $page_id, '_wp_page_template', FRONT_PAGE_TEMPLATE );
 		}
 		$what = '固定ページ「ホーム」を作ってトップに';
 	} elseif ( 'publish' !== $page->post_status ) {
@@ -178,7 +180,7 @@ function doujin_profile_ensure_front_page( $author_id = 0 ) {
  *
  * @return int いなければ 0。
  */
-function doujin_profile_first_admin_id() {
+function first_admin_id() {
 	$admins = get_users(
 		array(
 			'role'    => 'administrator',

@@ -1,7 +1,7 @@
 /**
- * サンプル画像 (メタ doujin_sample_ids。配列の順 = 表示の並び)。
+ * サンプルのページ (メタ doujin_profile_sample_pages。配列の順 = 読む順)。
  *
- * まとめてドロップ / ファイルを選ぶ (複数選択) / メディアから選ぶ / 販売先の店から取り込む (import.js)。初期の並びはファイル名の自然順。
+ * まとめてドロップ / ファイルを選ぶ (複数選択) / メディアから選ぶ / 販売サイトから取り込む (import.js)。初期の並びはファイル名の自然順。
  * ドラッグで並べ替え (SortableJS)、← → ボタンも。1 枚ずつ外す (画像はメディアに残る)。
  * 上げた画像の親は作品 (アップロード時に post を付ける。モーダルで上げた分はあとから付ける)。並びの操作は lib/list.js。
  */
@@ -25,7 +25,7 @@ import { useSortable } from './sortable';
  */
 export function SamplesField( { workId, ids, onChange, disabled } ) {
 	const list = Array.isArray( ids ) ? ids : [];
-	const max = data.maxSamples || 80;
+	const max = data.maxSamplePages || 80;
 	const { byId } = useAttachments( list );
 	const [ busy, setBusy ] = useState( false );
 	const [ notice, setNotice, clearNotice ] = useNotice();
@@ -37,7 +37,7 @@ export function SamplesField( { workId, ids, onChange, disabled } ) {
 	const append = ( newIds ) => {
 		const { list: next, overflow } = appendUnique( list, newIds, max );
 		if ( overflow ) {
-			setNotice( { status: 'warning', text: `サンプル画像は ${ max } 枚までです。超えた分は入れていません。` } );
+			setNotice( { status: 'warning', text: `サンプルは ${ max } ページまでです。超えた分は入れていません。` } );
 		}
 		onChange( next );
 	};
@@ -66,7 +66,7 @@ export function SamplesField( { workId, ids, onChange, disabled } ) {
 		<BaseControl
 			__nextHasNoMarginBottom
 			id="doujin-profile-samples"
-			label={ `サンプル画像 (${ list.length } / ${ max } 枚)` }
+			label={ `サンプル (${ list.length } / ${ max } ページ)` }
 			help="ファイル名の順 (01, 02, …) で足されます。並べ替えはドラッグ (スマホは長押ししてから動かす) か ← → で。外しても画像はメディアに残ります。"
 		>
 			<StatusNotice notice={ notice } onRemove={ clearNotice } />
@@ -113,7 +113,7 @@ export function SamplesField( { workId, ids, onChange, disabled } ) {
 						<Spinner /> 画像を上げています…
 					</p>
 				) }
-				{ ! list.length && ! busy && <p className="description">サンプル画像はまだありません。</p> }
+				{ ! list.length && ! busy && <p className="description">サンプルはまだありません。</p> }
 				<div className="doujin-profile-actions">
 					<Button
 						variant="secondary"

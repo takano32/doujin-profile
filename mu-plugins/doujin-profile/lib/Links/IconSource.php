@@ -2,64 +2,46 @@
 /**
  * リンクのカードに出すアイコンの出どころ (T57.1)。
  *
- * 決め打ちの画像の URL は版の印が入っていて壊れるので、サービスのトップページ (種別ごとに決めた URL。
+ * 決め打ちの画像の URL は版の印が入っていて壊れるので、販売サイトやサービスのトップページ (ShopDefinition・SocialAccount が持つ。
  * 「その他」と Misskey はリンク先のサイトのトップ) を読み、<link rel="apple-touch-icon"> / <link rel="icon"> から
  * 大きいものの順に候補を出す。最後は /favicon.ico。取って保存するのは糊 (includes/links/icons.php)。
  */
+
+declare( strict_types=1 );
 
 namespace DoujinProfile\Links;
 
 final class IconSource {
 
-	/** 種別ごとのトップページ (アイコンを探しに行く所)。ここに無い種別はリンク先のサイトのトップ。 */
-	public const HOMEPAGES = array(
-		'fanza'      => 'https://www.dmm.co.jp/dc/doujin/',
-		'dlsite'     => 'https://www.dlsite.com/maniax/',
-		'melonbooks' => 'https://www.melonbooks.co.jp/',
-		'toranoana'  => 'https://ecs.toranoana.jp/',
-		'booth'      => 'https://booth.pm/',
-		'pixiv'      => 'https://www.pixiv.net/',
-		'x'          => 'https://x.com/',
-		'note'       => 'https://note.com/',
-		'circlems'   => 'https://portal.circle.ms/',
-		'bluesky'    => 'https://bsky.app/',
-		'fantia'     => 'https://fantia.jp/',
-		'fanbox'     => 'https://www.fanbox.cc/',
-		'skeb'       => 'https://skeb.jp/',
-		'youtube'    => 'https://www.youtube.com/',
-	);
-
 	/**
-	 * アイコンを持つ単位の名前。決まったトップページのある種別は種別そのもの、ほかは「種別:ホスト名」
+	 * アイコンを持つ単位の名前。トップページの決まっている販売サイト・サービスはそのキー、ほかは「キー:ホスト名」
 	 * (「その他」や Misskey はサイトごとにアイコンが違うため)。
 	 *
-	 * @param string $service 種別。
-	 * @param string $url     リンクの URL。
+	 * @param string $key      販売サイトかサービスのキー (例 fanza・x)。
+	 * @param string $homepage アイコンを探すトップページ。決まっていなければ空。
+	 * @param string $url      リンクの URL。
 	 * @return string 空ならアイコンを持てない (URL が読めない)。
 	 */
-	public static function key( string $service, string $url ): string {
-		if ( isset( self::HOMEPAGES[ $service ] ) ) {
-			return $service;
+	public static function key( string $key, string $homepage, string $url ): string {
+		if ( '' !== $homepage ) {
+			return $key;
 		}
 		$host = self::host( $url );
 
-		return '' === $host ? '' : $service . ':' . $host;
+		return '' === $host ? '' : "{$key}:{$host}";
 	}
 
 	/**
-	 * アイコンを探しに行くページ。
+	 * アイコンを探しに行くページ: 決まったトップページか、リンク先のサイトのトップ。
 	 *
-	 * @param string $service 種別。
-	 * @param string $url     リンクの URL。
+	 * @param string $homepage 決まったトップページ。無ければ空。
+	 * @param string $url      リンクの URL。
 	 * @return string 空なら探せない。
 	 */
-	public static function homepage( string $service, string $url ): string {
-		if ( isset( self::HOMEPAGES[ $service ] ) ) {
-			return self::HOMEPAGES[ $service ];
-		}
-		$host = self::host( $url );
+	public static function page( string $homepage, string $url ): string {
+		$host = '' === $homepage ? self::host( $url ) : '';
 
-		return '' === $host ? '' : 'https://' . $host . '/';
+		return '' !== $host ? "https://{$host}/" : $homepage;
 	}
 
 	/**

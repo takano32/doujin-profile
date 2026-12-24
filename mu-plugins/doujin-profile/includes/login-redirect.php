@@ -7,6 +7,8 @@
  * 「ログインしてから、さっき開こうとした画面へ」(redirect_to が付いている) は邪魔しない。判定は lib/Login/Redirect.php。
  */
 
+namespace DoujinProfile;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -21,7 +23,7 @@ use DoujinProfile\Login\Redirect;
  * @param WP_User|WP_Error $user                  ログインしたユーザ (失敗なら WP_Error)。
  * @return string
  */
-function doujin_profile_login_redirect( $redirect_to, $requested_redirect_to, $user ) {
+function redirect_to_my_page( $redirect_to, $requested_redirect_to, $user ) {
 	if ( is_wp_error( $user ) || ! is_multisite() || is_main_site() ) {
 		return $redirect_to;
 	}
@@ -39,6 +41,6 @@ function doujin_profile_login_redirect( $redirect_to, $requested_redirect_to, $u
 		return $redirect_to; // マイページを開けない人 (購読者) はコアの既定へ。
 	}
 
-	return doujin_profile_my_page_url();
+	return my_page_url();
 }
-add_filter( 'login_redirect', 'doujin_profile_login_redirect', 10, 3 );
+add_filter( 'login_redirect', __NAMESPACE__ . '\\redirect_to_my_page', 10, 3 );

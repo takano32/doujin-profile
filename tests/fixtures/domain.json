@@ -1,0 +1,1043 @@
+{
+	"about": "ドメインの決まり (docs/domain.md §3) の試験の表。PHP (tests/php/Unit/Domain/RulesTest.php) と JS (src/my-page/lib/shop-list.test.js) が同じものを通す。shop_definitions は画面に渡すもの (includes/my-page/assets.php) と同じであることを、結合試験で確かめる",
+	"shop_definitions": {
+		"fanza": {
+			"name": "FANZA",
+			"calledInText": "FANZA",
+			"productId": {
+				"pattern": "^d_[a-z0-9_]{1,40}$",
+				"upper": false,
+				"example": "d_801879",
+				"inUrl": "/cid=(d_[a-z0-9_]{1,40})"
+			},
+			"productPage": "https://www.dmm.co.jp/dc/doujin/-/detail/=/cid={id}/",
+			"announcePage": "",
+			"affiliateLink": "https://al.fanza.co.jp/?lurl=https%3A%2F%2Fwww.dmm.co.jp%2Fdc%2Fdoujin%2F-%2Fdetail%2F%3D%2Fcid%3D{id}%2F&af_id={aid}&ch=toolbar&ch_id=link",
+			"circleId": {
+				"pattern": "^[0-9]{1,10}$",
+				"upper": false,
+				"example": "29820",
+				"inUrl": "/article=maker/id=([0-9]{1,10})"
+			},
+			"readable": true
+		},
+		"dlsite": {
+			"name": "DLsite",
+			"calledInText": "DLsite",
+			"productId": {
+				"pattern": "^[A-Z]{2}[0-9]{6,8}$",
+				"upper": true,
+				"example": "RJ01726121",
+				"inUrl": "/(?:product_id|id)/([A-Z]{2}[0-9]{6,8})[.]html"
+			},
+			"productPage": "https://www.dlsite.com/maniax/work/=/product_id/{id}.html",
+			"announcePage": "https://www.dlsite.com/maniax/announce/=/product_id/{id}.html",
+			"affiliateLink": "https://dlaf.jp/maniax/dlaf/=/t/m/link/work/aid/{aid}/id/{id}.html",
+			"circleId": {
+				"pattern": "^[A-Z]{2}[0-9]{4,8}$",
+				"upper": true,
+				"example": "RG25306",
+				"inUrl": "/maker_id/([A-Z]{2}[0-9]{4,8})[.]html"
+			},
+			"readable": true
+		},
+		"melonbooks": {
+			"name": "メロンブックス",
+			"calledInText": "メロンブックス",
+			"productId": null,
+			"productPage": "",
+			"announcePage": "",
+			"affiliateLink": "",
+			"circleId": null,
+			"readable": false
+		},
+		"toranoana": {
+			"name": "とらのあな",
+			"calledInText": "とらのあな",
+			"productId": null,
+			"productPage": "",
+			"announcePage": "",
+			"affiliateLink": "",
+			"circleId": null,
+			"readable": false
+		},
+		"booth": {
+			"name": "BOOTH",
+			"calledInText": "BOOTH",
+			"productId": null,
+			"productPage": "",
+			"announcePage": "",
+			"affiliateLink": "",
+			"circleId": null,
+			"readable": false
+		},
+		"fantia": {
+			"name": "Fantia",
+			"calledInText": "Fantia",
+			"productId": null,
+			"productPage": "",
+			"announcePage": "",
+			"affiliateLink": "",
+			"circleId": null,
+			"readable": false
+		},
+		"other": {
+			"name": "その他",
+			"calledInText": "販売サイト",
+			"productId": null,
+			"productPage": "",
+			"announcePage": "",
+			"affiliateLink": "",
+			"circleId": null,
+			"readable": false
+		}
+	},
+	"statuses": [
+		{
+			"name": "原文 §4: 発売の 1 秒前",
+			"shops": [
+				{
+					"shop": "dlsite",
+					"product_id": "RJ01726121",
+					"release_at": "2026-12-24T00:00:00+09:00",
+					"release_at_auto": false,
+					"status_without_date": "",
+					"url": "",
+					"label": "",
+					"sponsored": false
+				}
+			],
+			"now": "2026-12-23T23:59:59+09:00",
+			"upcoming": [
+				true
+			],
+			"changes": [
+				1798038000
+			]
+		},
+		{
+			"name": "原文 §4: 発売の時刻ちょうど",
+			"shops": [
+				{
+					"shop": "dlsite",
+					"product_id": "RJ01726121",
+					"release_at": "2026-12-24T00:00:00+09:00",
+					"release_at_auto": false,
+					"status_without_date": "",
+					"url": "",
+					"label": "",
+					"sponsored": false
+				}
+			],
+			"now": "2026-12-24T00:00:00+09:00",
+			"upcoming": [
+				false
+			],
+			"changes": [
+				null
+			]
+		},
+		{
+			"name": "原文 §3 の 3 項目だけ: 未入力の FANZA は DLsite に合わせる",
+			"shops": [
+				{
+					"shop": "fanza",
+					"product_id": "d_801879",
+					"release_at": "",
+					"release_at_auto": false,
+					"status_without_date": "",
+					"url": "",
+					"label": "",
+					"sponsored": false
+				},
+				{
+					"shop": "dlsite",
+					"product_id": "RJ01726121",
+					"release_at": "2026-12-24T00:00:00+09:00",
+					"release_at_auto": false,
+					"status_without_date": "",
+					"url": "",
+					"label": "",
+					"sponsored": false
+				}
+			],
+			"now": "2026-12-23T23:59:59+09:00",
+			"upcoming": [
+				true,
+				true
+			],
+			"changes": [
+				1798038000,
+				1798038000
+			]
+		},
+		{
+			"name": "原文 §3 の 3 項目だけ: 発売後",
+			"shops": [
+				{
+					"shop": "fanza",
+					"product_id": "d_801879",
+					"release_at": "",
+					"release_at_auto": false,
+					"status_without_date": "",
+					"url": "",
+					"label": "",
+					"sponsored": false
+				},
+				{
+					"shop": "dlsite",
+					"product_id": "RJ01726121",
+					"release_at": "2026-12-24T00:00:00+09:00",
+					"release_at_auto": false,
+					"status_without_date": "",
+					"url": "",
+					"label": "",
+					"sponsored": false
+				}
+			],
+			"now": "2026-12-24T00:00:00+09:00",
+			"upcoming": [
+				false,
+				false
+			],
+			"changes": [
+				null,
+				null
+			]
+		},
+		{
+			"name": "DLsite が未入力: ほかの日時に合わせず、自分の日時が分かるまで予告中",
+			"shops": [
+				{
+					"shop": "fanza",
+					"product_id": "d_801879",
+					"release_at": "2026-12-23T00:00:00+09:00",
+					"release_at_auto": false,
+					"status_without_date": "",
+					"url": "",
+					"label": "",
+					"sponsored": false
+				},
+				{
+					"shop": "dlsite",
+					"product_id": "RJ01726121",
+					"release_at": "",
+					"release_at_auto": false,
+					"status_without_date": "",
+					"url": "",
+					"label": "",
+					"sponsored": false
+				}
+			],
+			"now": "2026-12-24T00:00:00+09:00",
+			"upcoming": [
+				false,
+				true
+			],
+			"changes": [
+				null,
+				null
+			]
+		},
+		{
+			"name": "DLsite が URL だけで未入力: ほかの販売先に合わせる",
+			"shops": [
+				{
+					"shop": "fanza",
+					"product_id": "d_801879",
+					"release_at": "2026-12-23T00:00:00+09:00",
+					"release_at_auto": false,
+					"status_without_date": "",
+					"url": "",
+					"label": "",
+					"sponsored": false
+				},
+				{
+					"shop": "dlsite",
+					"product_id": "",
+					"release_at": "",
+					"release_at_auto": false,
+					"status_without_date": "",
+					"url": "https://www.dlsite.com/x",
+					"label": "",
+					"sponsored": false
+				}
+			],
+			"now": "2026-12-24T00:00:00+09:00",
+			"upcoming": [
+				false,
+				false
+			],
+			"changes": [
+				null,
+				null
+			]
+		},
+		{
+			"name": "FANZA が 1 日早い: 販売先ごとに分かれる",
+			"shops": [
+				{
+					"shop": "fanza",
+					"product_id": "d_801879",
+					"release_at": "2026-12-23T00:00:00+09:00",
+					"release_at_auto": false,
+					"status_without_date": "",
+					"url": "",
+					"label": "",
+					"sponsored": false
+				},
+				{
+					"shop": "dlsite",
+					"product_id": "RJ01726121",
+					"release_at": "2026-12-24T00:00:00+09:00",
+					"release_at_auto": false,
+					"status_without_date": "",
+					"url": "",
+					"label": "",
+					"sponsored": false
+				}
+			],
+			"now": "2026-12-23T23:59:59+09:00",
+			"upcoming": [
+				false,
+				true
+			],
+			"changes": [
+				null,
+				1798038000
+			]
+		},
+		{
+			"name": "未入力の 3 つめは、どれか 1 つが発売されたら発売済み",
+			"shops": [
+				{
+					"shop": "fanza",
+					"product_id": "d_801879",
+					"release_at": "2026-12-23T00:00:00+09:00",
+					"release_at_auto": false,
+					"status_without_date": "",
+					"url": "",
+					"label": "",
+					"sponsored": false
+				},
+				{
+					"shop": "dlsite",
+					"product_id": "RJ01726121",
+					"release_at": "2026-12-24T00:00:00+09:00",
+					"release_at_auto": false,
+					"status_without_date": "",
+					"url": "",
+					"label": "",
+					"sponsored": false
+				},
+				{
+					"shop": "melonbooks",
+					"product_id": "",
+					"release_at": "",
+					"release_at_auto": false,
+					"status_without_date": "",
+					"url": "https://www.melonbooks.co.jp/detail/1",
+					"label": "",
+					"sponsored": false
+				}
+			],
+			"now": "2026-12-22T00:00:00+09:00",
+			"upcoming": [
+				true,
+				true,
+				true
+			],
+			"changes": [
+				1797951600,
+				1798038000,
+				1797951600
+			]
+		},
+		{
+			"name": "その後",
+			"shops": [
+				{
+					"shop": "fanza",
+					"product_id": "d_801879",
+					"release_at": "2026-12-23T00:00:00+09:00",
+					"release_at_auto": false,
+					"status_without_date": "",
+					"url": "",
+					"label": "",
+					"sponsored": false
+				},
+				{
+					"shop": "dlsite",
+					"product_id": "RJ01726121",
+					"release_at": "2026-12-24T00:00:00+09:00",
+					"release_at_auto": false,
+					"status_without_date": "",
+					"url": "",
+					"label": "",
+					"sponsored": false
+				},
+				{
+					"shop": "melonbooks",
+					"product_id": "",
+					"release_at": "",
+					"release_at_auto": false,
+					"status_without_date": "",
+					"url": "https://www.melonbooks.co.jp/detail/1",
+					"label": "",
+					"sponsored": false
+				}
+			],
+			"now": "2026-12-23T12:00:00+09:00",
+			"upcoming": [
+				false,
+				true,
+				false
+			],
+			"changes": [
+				null,
+				1798038000,
+				null
+			]
+		},
+		{
+			"name": "日時なしの予告中を選んだ: 未入力の FANZA も合わせる。いつ替わるかは分からない",
+			"shops": [
+				{
+					"shop": "fanza",
+					"product_id": "d_801879",
+					"release_at": "",
+					"release_at_auto": false,
+					"status_without_date": "",
+					"url": "",
+					"label": "",
+					"sponsored": false
+				},
+				{
+					"shop": "dlsite",
+					"product_id": "RJ01726121",
+					"release_at": "",
+					"release_at_auto": false,
+					"status_without_date": "upcoming",
+					"url": "",
+					"label": "",
+					"sponsored": false
+				}
+			],
+			"now": "2026-12-24T00:00:00+09:00",
+			"upcoming": [
+				true,
+				true
+			],
+			"changes": [
+				null,
+				null
+			]
+		},
+		{
+			"name": "日時なしの発売済みを選んだ",
+			"shops": [
+				{
+					"shop": "dlsite",
+					"product_id": "RJ01726121",
+					"release_at": "",
+					"release_at_auto": false,
+					"status_without_date": "released",
+					"url": "",
+					"label": "",
+					"sponsored": false
+				}
+			],
+			"now": "2026-12-24T00:00:00+09:00",
+			"upcoming": [
+				false
+			],
+			"changes": [
+				null
+			]
+		},
+		{
+			"name": "発売済みと予告中が混ざる: 未入力の 3 つめは発売済み",
+			"shops": [
+				{
+					"shop": "fanza",
+					"product_id": "d_801879",
+					"release_at": "",
+					"release_at_auto": false,
+					"status_without_date": "released",
+					"url": "",
+					"label": "",
+					"sponsored": false
+				},
+				{
+					"shop": "dlsite",
+					"product_id": "RJ01726121",
+					"release_at": "",
+					"release_at_auto": false,
+					"status_without_date": "upcoming",
+					"url": "",
+					"label": "",
+					"sponsored": false
+				},
+				{
+					"shop": "melonbooks",
+					"product_id": "",
+					"release_at": "",
+					"release_at_auto": false,
+					"status_without_date": "",
+					"url": "https://www.melonbooks.co.jp/detail/1",
+					"label": "",
+					"sponsored": false
+				}
+			],
+			"now": "2026-12-24T00:00:00+09:00",
+			"upcoming": [
+				false,
+				true,
+				false
+			],
+			"changes": [
+				null,
+				null,
+				null
+			]
+		},
+		{
+			"name": "何も分からなければ発売済み",
+			"shops": [
+				{
+					"shop": "fanza",
+					"product_id": "d_801879",
+					"release_at": "",
+					"release_at_auto": false,
+					"status_without_date": "",
+					"url": "",
+					"label": "",
+					"sponsored": false
+				},
+				{
+					"shop": "melonbooks",
+					"product_id": "",
+					"release_at": "",
+					"release_at_auto": false,
+					"status_without_date": "",
+					"url": "https://www.melonbooks.co.jp/detail/1",
+					"label": "",
+					"sponsored": false
+				}
+			],
+			"now": "2026-12-24T00:00:00+09:00",
+			"upcoming": [
+				false,
+				false
+			],
+			"changes": [
+				null,
+				null
+			]
+		},
+		{
+			"name": "商品 ID も URL も無い予告 (日時だけ)",
+			"shops": [
+				{
+					"shop": "other",
+					"product_id": "",
+					"release_at": "2026-12-24T00:00:00+09:00",
+					"release_at_auto": false,
+					"status_without_date": "",
+					"url": "",
+					"label": "",
+					"sponsored": false
+				}
+			],
+			"now": "2026-12-23T23:59:59+09:00",
+			"upcoming": [
+				true
+			],
+			"changes": [
+				1798038000
+			]
+		},
+		{
+			"name": "販売先なし",
+			"shops": [],
+			"now": "2026-12-24T00:00:00+09:00",
+			"upcoming": [],
+			"changes": []
+		}
+	],
+	"sort_keys": [
+		{
+			"name": "予告作品: 発売が近いほど先",
+			"shops": [
+				{
+					"shop": "dlsite",
+					"product_id": "RJ01726121",
+					"release_at": "2026-12-24T00:00:00+09:00",
+					"release_at_auto": false,
+					"status_without_date": "",
+					"url": "",
+					"label": "",
+					"sponsored": false
+				}
+			],
+			"now": "2026-12-23T12:00:00+09:00",
+			"menu_order": 70032700,
+			"published_at": null,
+			"first_release_at": "2026-12-24T00:00:00+09:00",
+			"all_upcoming": true
+		},
+		{
+			"name": "予告作品: 早いほうの発売日時で",
+			"shops": [
+				{
+					"shop": "fanza",
+					"product_id": "d_801879",
+					"release_at": "2026-12-23T00:00:00+09:00",
+					"release_at_auto": false,
+					"status_without_date": "",
+					"url": "",
+					"label": "",
+					"sponsored": false
+				},
+				{
+					"shop": "dlsite",
+					"product_id": "RJ01726121",
+					"release_at": "2026-12-24T00:00:00+09:00",
+					"release_at_auto": false,
+					"status_without_date": "",
+					"url": "",
+					"label": "",
+					"sponsored": false
+				}
+			],
+			"now": "2026-12-22T00:00:00+09:00",
+			"menu_order": 70034140,
+			"published_at": null,
+			"first_release_at": "2026-12-23T00:00:00+09:00",
+			"all_upcoming": true
+		},
+		{
+			"name": "日時の無い予告作品は、日時のある予告作品のあと",
+			"shops": [
+				{
+					"shop": "dlsite",
+					"product_id": "RJ01726121",
+					"release_at": "",
+					"release_at_auto": false,
+					"status_without_date": "upcoming",
+					"url": "",
+					"label": "",
+					"sponsored": false
+				}
+			],
+			"now": "2026-12-23T12:00:00+09:00",
+			"menu_order": 1,
+			"published_at": null,
+			"first_release_at": null,
+			"all_upcoming": true
+		},
+		{
+			"name": "どこかで発売されたら、最初の発売日時で並ぶ",
+			"shops": [
+				{
+					"shop": "fanza",
+					"product_id": "d_801879",
+					"release_at": "2026-12-23T00:00:00+09:00",
+					"release_at_auto": false,
+					"status_without_date": "",
+					"url": "",
+					"label": "",
+					"sponsored": false
+				},
+				{
+					"shop": "dlsite",
+					"product_id": "RJ01726121",
+					"release_at": "2026-12-24T00:00:00+09:00",
+					"release_at_auto": false,
+					"status_without_date": "",
+					"url": "",
+					"label": "",
+					"sponsored": false
+				}
+			],
+			"now": "2026-12-23T12:00:00+09:00",
+			"menu_order": 0,
+			"published_at": 1797951600,
+			"first_release_at": "2026-12-23T00:00:00+09:00",
+			"all_upcoming": false
+		},
+		{
+			"name": "日時を入れずに発売済みを選んだ販売先があれば、最初の発売日時は分からない",
+			"shops": [
+				{
+					"shop": "fanza",
+					"product_id": "d_801879",
+					"release_at": "",
+					"release_at_auto": false,
+					"status_without_date": "released",
+					"url": "",
+					"label": "",
+					"sponsored": false
+				},
+				{
+					"shop": "dlsite",
+					"product_id": "RJ01726121",
+					"release_at": "2026-01-01T00:00:00+09:00",
+					"release_at_auto": false,
+					"status_without_date": "",
+					"url": "",
+					"label": "",
+					"sponsored": false
+				}
+			],
+			"now": "2026-12-23T12:00:00+09:00",
+			"menu_order": 0,
+			"published_at": null,
+			"first_release_at": null,
+			"all_upcoming": false
+		},
+		{
+			"name": "未入力だけなら動かさない",
+			"shops": [
+				{
+					"shop": "fanza",
+					"product_id": "d_801879",
+					"release_at": "",
+					"release_at_auto": false,
+					"status_without_date": "",
+					"url": "",
+					"label": "",
+					"sponsored": false
+				}
+			],
+			"now": "2026-12-23T12:00:00+09:00",
+			"menu_order": 0,
+			"published_at": null,
+			"first_release_at": null,
+			"all_upcoming": false
+		},
+		{
+			"name": "販売先が無ければ動かさない",
+			"shops": [],
+			"now": "2026-12-23T12:00:00+09:00",
+			"menu_order": 0,
+			"published_at": null,
+			"first_release_at": null,
+			"all_upcoming": false
+		}
+	],
+	"links": [
+		{
+			"name": "FANZA (原文 §5 の生成例)",
+			"shop": {
+				"shop": "fanza",
+				"product_id": "d_801879",
+				"release_at": "",
+				"release_at_auto": false,
+				"status_without_date": "",
+				"url": "",
+				"label": "",
+				"sponsored": false
+			},
+			"affiliate_id": "ftsf-005",
+			"upcoming": {
+				"url": "https://al.fanza.co.jp/?lurl=https%3A%2F%2Fwww.dmm.co.jp%2Fdc%2Fdoujin%2F-%2Fdetail%2F%3D%2Fcid%3Dd_801879%2F&af_id=ftsf-005&ch=toolbar&ch_id=link",
+				"text": "FANZAで見る",
+				"sponsored": true
+			},
+			"released": {
+				"url": "https://al.fanza.co.jp/?lurl=https%3A%2F%2Fwww.dmm.co.jp%2Fdc%2Fdoujin%2F-%2Fdetail%2F%3D%2Fcid%3Dd_801879%2F&af_id=ftsf-005&ch=toolbar&ch_id=link",
+				"text": "FANZAで見る",
+				"sponsored": true
+			}
+		},
+		{
+			"name": "DLsite (原文 §4 の動作例)",
+			"shop": {
+				"shop": "dlsite",
+				"product_id": "RJ01726121",
+				"release_at": "",
+				"release_at_auto": false,
+				"status_without_date": "",
+				"url": "",
+				"label": "",
+				"sponsored": false
+			},
+			"affiliate_id": "ftsf2",
+			"upcoming": {
+				"url": "https://www.dlsite.com/maniax/announce/=/product_id/RJ01726121.html",
+				"text": "DLsiteで予告を見る",
+				"sponsored": false
+			},
+			"released": {
+				"url": "https://dlaf.jp/maniax/dlaf/=/t/m/link/work/aid/ftsf2/id/RJ01726121.html",
+				"text": "DLsiteで見る",
+				"sponsored": true
+			}
+		},
+		{
+			"name": "DLsite (原文 §5 の参考例)",
+			"shop": {
+				"shop": "dlsite",
+				"product_id": "RJ01686832",
+				"release_at": "",
+				"release_at_auto": false,
+				"status_without_date": "",
+				"url": "",
+				"label": "",
+				"sponsored": false
+			},
+			"affiliate_id": "ftsf2",
+			"upcoming": {
+				"url": "https://www.dlsite.com/maniax/announce/=/product_id/RJ01686832.html",
+				"text": "DLsiteで予告を見る",
+				"sponsored": false
+			},
+			"released": {
+				"url": "https://dlaf.jp/maniax/dlaf/=/t/m/link/work/aid/ftsf2/id/RJ01686832.html",
+				"text": "DLsiteで見る",
+				"sponsored": true
+			}
+		},
+		{
+			"name": "アフィリエイト ID が未設定の FANZA",
+			"shop": {
+				"shop": "fanza",
+				"product_id": "d_801879",
+				"release_at": "",
+				"release_at_auto": false,
+				"status_without_date": "",
+				"url": "",
+				"label": "",
+				"sponsored": false
+			},
+			"affiliate_id": "",
+			"upcoming": {
+				"url": "https://www.dmm.co.jp/dc/doujin/-/detail/=/cid=d_801879/",
+				"text": "FANZAで見る",
+				"sponsored": false
+			},
+			"released": {
+				"url": "https://www.dmm.co.jp/dc/doujin/-/detail/=/cid=d_801879/",
+				"text": "FANZAで見る",
+				"sponsored": false
+			}
+		},
+		{
+			"name": "アフィリエイト ID が未設定の DLsite",
+			"shop": {
+				"shop": "dlsite",
+				"product_id": "RJ01726121",
+				"release_at": "",
+				"release_at_auto": false,
+				"status_without_date": "",
+				"url": "",
+				"label": "",
+				"sponsored": false
+			},
+			"affiliate_id": "",
+			"upcoming": {
+				"url": "https://www.dlsite.com/maniax/announce/=/product_id/RJ01726121.html",
+				"text": "DLsiteで予告を見る",
+				"sponsored": false
+			},
+			"released": {
+				"url": "https://www.dlsite.com/maniax/work/=/product_id/RJ01726121.html",
+				"text": "DLsiteで見る",
+				"sponsored": false
+			}
+		},
+		{
+			"name": "URL を入れた販売先",
+			"shop": {
+				"shop": "melonbooks",
+				"product_id": "",
+				"release_at": "",
+				"release_at_auto": false,
+				"status_without_date": "",
+				"url": "https://www.melonbooks.co.jp/detail/1",
+				"label": "",
+				"sponsored": false
+			},
+			"affiliate_id": "",
+			"upcoming": {
+				"url": "https://www.melonbooks.co.jp/detail/1",
+				"text": "メロンブックスで見る",
+				"sponsored": false
+			},
+			"released": {
+				"url": "https://www.melonbooks.co.jp/detail/1",
+				"text": "メロンブックスで見る",
+				"sponsored": false
+			}
+		},
+		{
+			"name": "文言とアフィリエイトの印を入れた",
+			"shop": {
+				"shop": "other",
+				"product_id": "",
+				"release_at": "",
+				"release_at_auto": false,
+				"status_without_date": "",
+				"url": "https://example.com/a",
+				"label": "通販",
+				"sponsored": true
+			},
+			"affiliate_id": "",
+			"upcoming": {
+				"url": "https://example.com/a",
+				"text": "通販",
+				"sponsored": true
+			},
+			"released": {
+				"url": "https://example.com/a",
+				"text": "通販",
+				"sponsored": true
+			}
+		},
+		{
+			"name": "その他",
+			"shop": {
+				"shop": "other",
+				"product_id": "",
+				"release_at": "",
+				"release_at_auto": false,
+				"status_without_date": "",
+				"url": "https://example.com/a",
+				"label": "",
+				"sponsored": false
+			},
+			"affiliate_id": "",
+			"upcoming": {
+				"url": "https://example.com/a",
+				"text": "販売サイトで見る",
+				"sponsored": false
+			},
+			"released": {
+				"url": "https://example.com/a",
+				"text": "販売サイトで見る",
+				"sponsored": false
+			}
+		},
+		{
+			"name": "商品 ID も URL も無い",
+			"shop": {
+				"shop": "other",
+				"product_id": "",
+				"release_at": "2026-12-24T00:00:00+09:00",
+				"release_at_auto": false,
+				"status_without_date": "",
+				"url": "",
+				"label": "",
+				"sponsored": false
+			},
+			"affiliate_id": "",
+			"upcoming": null,
+			"released": null
+		}
+	],
+	"circle_pages": [
+		{
+			"shop": "fanza",
+			"circle_id": "29820",
+			"affiliate_id": "ftsf-005",
+			"url": "https://al.fanza.co.jp/?lurl=https%3A%2F%2Fwww.dmm.co.jp%2Fdc%2Fdoujin%2F-%2Flist%2F%3D%2Farticle%3Dmaker%2Fid%3D29820%2F&af_id=ftsf-005&ch=toolbar&ch_id=text",
+			"sponsored": true
+		},
+		{
+			"shop": "fanza",
+			"circle_id": "29820",
+			"affiliate_id": "",
+			"url": "https://www.dmm.co.jp/dc/doujin/-/list/=/article=maker/id=29820/",
+			"sponsored": false
+		},
+		{
+			"shop": "dlsite",
+			"circle_id": "RG25306",
+			"affiliate_id": "ftsf2",
+			"url": "https://dlaf.jp/maniax/dlaf/=/aid/ftsf2/url/https%3A%2F%2Fwww.dlsite.com%2Fmaniax%2Fcircle%2Fprofile%2F%3D%2Fmaker_id%2FRG25306.html%2F%3Futm_medium%3Daffiliate%26utm_campaign%3Dbnlink%26utm_content%3Dtext",
+			"sponsored": true
+		},
+		{
+			"shop": "dlsite",
+			"circle_id": "RG25306",
+			"affiliate_id": "",
+			"url": "https://www.dlsite.com/maniax/circle/profile/=/maker_id/RG25306.html",
+			"sponsored": false
+		}
+	],
+	"product_ids": [
+		{
+			"shop": "fanza",
+			"input": " D_801879 ",
+			"product_id": "d_801879"
+		},
+		{
+			"shop": "dlsite",
+			"input": "rj01726121",
+			"product_id": "RJ01726121"
+		},
+		{
+			"shop": "fanza",
+			"input": "RJ01726121",
+			"product_id": ""
+		},
+		{
+			"shop": "dlsite",
+			"input": "d_801879",
+			"product_id": ""
+		},
+		{
+			"shop": "dlsite",
+			"input": "RJ12345",
+			"product_id": ""
+		},
+		{
+			"shop": "fanza",
+			"input": "d_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+			"product_id": ""
+		},
+		{
+			"shop": "fanza",
+			"input": "d_1\n",
+			"product_id": "d_1"
+		}
+	],
+	"product_ids_in_urls": [
+		{
+			"shop": "fanza",
+			"url": "https://al.fanza.co.jp/?lurl=https%3A%2F%2Fwww.dmm.co.jp%2Fdc%2Fdoujin%2F-%2Fdetail%2F%3D%2Fcid%3Dd_801879%2F&af_id=ftsf-005&ch=toolbar&ch_id=link",
+			"product_id": "d_801879"
+		},
+		{
+			"shop": "fanza",
+			"url": "https://www.dmm.co.jp/dc/doujin/-/detail/=/cid=d_857936/",
+			"product_id": "d_857936"
+		},
+		{
+			"shop": "dlsite",
+			"url": "https://www.dlsite.com/maniax/announce/=/product_id/RJ01777897.html",
+			"product_id": "RJ01777897"
+		},
+		{
+			"shop": "dlsite",
+			"url": "https://dlaf.jp/maniax/dlaf/=/t/m/link/work/aid/ftsf2/id/RJ01674112.html",
+			"product_id": "RJ01674112"
+		},
+		{
+			"shop": "dlsite",
+			"url": "https://www.dlsite.com/maniax/work/=/product_id/RJ01674112.html?locale=ja_JP",
+			"product_id": "RJ01674112"
+		},
+		{
+			"shop": "fanza",
+			"url": "https://al.fanza.co.jp/?lurl=https%3A%2F%2Fwww.dmm.co.jp%2Fdc%2Fdoujin%2F-%2Flist%2F%3D%2Farticle%3Dmaker%2Fid%3D29820%2F&af_id=ftsf-005&ch=toolbar&ch_id=text",
+			"product_id": ""
+		},
+		{
+			"shop": "dlsite",
+			"url": "https://dlaf.jp/maniax/dlaf/=/aid/ftsf2/url/https%3A%2F%2Fwww.dlsite.com%2Fmaniax%2Fcircle%2Fprofile%2F%3D%2Fmaker_id%2FRG25306.html%2F%3Futm_medium%3Daffiliate%26utm_campaign%3Dbnlink%26utm_content%3Dtext",
+			"product_id": ""
+		}
+	]
+}

@@ -3,6 +3,8 @@
  * 画像を取ったときの応答の判定。200 で image/* が返ったときだけ保存する (転送 302 や 404 は「番号を確かめて」)。
  */
 
+declare( strict_types=1 );
+
 namespace DoujinProfile\Import;
 
 use DoujinProfile\Failure;

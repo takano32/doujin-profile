@@ -5,14 +5,14 @@
  *     クリック (左半分 = 次、右半分 = 前)・スワイプ・← → ・つまみ (range)・全画面・Esc で閉じる。
  *     自動めくりと目次は作らない。
  *   - シェア: Web Share API。無いブラウザでは URL をコピーする。
- *   - 発売日時での切り替え: 販売先のリンク・文言・日付・「予告」の印を、現在時刻で替える (docs/shops-design.md §2.5)。
+ *   - 発売日時での切り替え: 販売先のリンク・文言・日付・「予告」の印を、現在時刻で替える (docs/domain.md §3.2)。
  *
  * イベントは document で受ける (「さらに作品を見る」で継ぎ足したカードにもそのまま効く)。
- * ページの数え方・めくる向きは logic.js、切り替えの計算は switch.js (どちらも DOM に触らない。vitest で試験)。
+ * ページの数え方・めくる向きは logic.js、切り替えの計算は release.js (どちらも DOM に触らない。vitest で試験)。
  */
 
 import { clampIndex, countText, isSpread, keyAction, pointerDirection, stepSize, visibleRange } from './logic';
-import { isDue, nextDelay, parseSwitch } from './switch';
+import { isDue, nextDelay, parseRelease } from './release';
 
 /* 見開きにするか: いまの画面で。 */
 const spreadNow = () => isSpread( window.innerWidth, window.innerHeight );
@@ -32,10 +32,10 @@ function getViewer( dialog ) {
 		pages = [];
 	}
 
-	const stage = dialog.querySelector( '[data-doujin-viewer="stage"]' );
-	const range = dialog.querySelector( '[data-doujin-viewer="range"]' );
+	const stage = dialog.querySelector( '[data-doujin-profile-viewer="stage"]' );
+	const range = dialog.querySelector( '[data-doujin-profile-viewer="range"]' );
 	const count = dialog.querySelector( '.doujin-profile-viewer__count' );
-	const fullscreenButton = dialog.querySelector( '[data-doujin-viewer="fullscreen"]' );
+	const fullscreenButton = dialog.querySelector( '[data-doujin-profile-viewer="fullscreen"]' );
 	if ( ! document.fullscreenEnabled || ! dialog.requestFullscreen ) {
 		fullscreenButton.hidden = true;
 	}
@@ -164,8 +164,8 @@ async function share( button ) {
 }
 
 /* 1 か所を発売後の形にする。発売日の表記なら文だけ、販売先ならその 1 行をまとめて。 */
-function applySwitch( element, next ) {
-	element.removeAttribute( 'data-doujin-switch' );
+function applyRelease( element, next ) {
+	element.removeAttribute( 'data-doujin-profile-release' );
 	if ( ! element.classList.contains( 'doujin-profile-shop' ) ) {
 		element.textContent = next.date;
 		return;
@@ -175,7 +175,7 @@ function applySwitch( element, next ) {
 		link.href = next.link.url;
 		link.textContent = next.link.text;
 		link.rel = next.link.rel;
-		if ( next.link.rel.includes( 'sponsored' ) ) {
+		if ( next.link.sponsored ) {
 			element.closest( '.doujin-profile-work-card' )?.querySelector( '.doujin-profile-affiliate-note' )?.removeAttribute( 'hidden' );
 		}
 	}
@@ -187,35 +187,35 @@ function applySwitch( element, next ) {
 }
 
 /* 発売日時を過ぎた所を替え、次の時刻に見直す。古い HTML がキャッシュから出ても、発売前から開いたままでも、古いリンクを残さない。 */
-let switchTimer = null;
-function refreshSwitches() {
+let releaseTimer = null;
+function refreshReleases() {
 	const now = Date.now();
 	const waiting = [];
-	document.querySelectorAll( '[data-doujin-switch]' ).forEach( ( element ) => {
-		const next = parseSwitch( element.dataset.doujinSwitch );
+	document.querySelectorAll( '[data-doujin-profile-release]' ).forEach( ( element ) => {
+		const next = parseRelease( element.dataset.doujinProfileRelease );
 		if ( isDue( next, now ) ) {
-			applySwitch( element, next );
+			applyRelease( element, next );
 		} else {
 			waiting.push( next );
 		}
 	} );
-	clearTimeout( switchTimer );
+	clearTimeout( releaseTimer );
 	const delay = nextDelay( waiting, now );
 	if ( delay !== null ) {
-		switchTimer = setTimeout( refreshSwitches, delay );
+		releaseTimer = setTimeout( refreshReleases, delay );
 	}
 }
 
 document.addEventListener( 'click', ( event ) => {
-	const control = event.target.closest( '[data-doujin-viewer], [data-doujin-share]' );
+	const control = event.target.closest( '[data-doujin-profile-viewer], [data-doujin-profile-share]' );
 	if ( ! control ) {
 		return;
 	}
-	if ( control.hasAttribute( 'data-doujin-share' ) ) {
+	if ( control.hasAttribute( 'data-doujin-profile-share' ) ) {
 		share( control );
 		return;
 	}
-	const action = control.dataset.doujinViewer;
+	const action = control.dataset.doujinProfileViewer;
 	if ( action === 'open' ) {
 		const dialog = control.closest( '.doujin-profile-work-card' )?.querySelector( '.doujin-profile-viewer' );
 		if ( dialog ) {
@@ -231,9 +231,9 @@ document.addEventListener( 'click', ( event ) => {
 	( { close: () => viewer.close(), fullscreen: () => viewer.toggleFullscreen(), next: () => viewer.step( 1 ), prev: () => viewer.step( -1 ) } )[ action ]?.();
 } );
 
-refreshSwitches();
-document.addEventListener( 'doujin-profile:appended', refreshSwitches );
+refreshReleases();
+document.addEventListener( 'doujin-profile:appended', refreshReleases );
 /* タイマーは、眠っていた PC や止められていたタブでは遅れる。戻ったときと、押そうとしたとき (中クリック・長押し・キー操作も) に見直す。 */
-document.addEventListener( 'visibilitychange', refreshSwitches );
-window.addEventListener( 'pageshow', refreshSwitches );
-[ 'pointerdown', 'click', 'auxclick', 'contextmenu', 'focusin' ].forEach( ( type ) => document.addEventListener( type, refreshSwitches, true ) );
+document.addEventListener( 'visibilitychange', refreshReleases );
+window.addEventListener( 'pageshow', refreshReleases );
+[ 'pointerdown', 'click', 'auxclick', 'contextmenu', 'focusin' ].forEach( ( type ) => document.addEventListener( type, refreshReleases, true ) );

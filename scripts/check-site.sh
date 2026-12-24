@@ -36,16 +36,16 @@ echo "== $URL (名前 $NAME)"
 scripts_wp="$(dirname "$0")/wp.sh"
 "$scripts_wp" eval '
 $s = get_site();
-$l = doujin_profile_sanitize_profile_links( get_option( "doujin_profile_links", array() ) );
+$c = DoujinProfile\circle();
 $p = get_posts( array( "post_type" => "post", "post_status" => "publish", "posts_per_page" => 1, "fields" => "ids", "no_found_rows" => true ) );
-printf( "mature=%d\npreparing=%d\npublic=%d\nworks=%d\nshops=%d\naccounts=%d\nfirst=%s\n",
+printf( "mature=%d\npreparing=%d\npublic=%d\nworks=%d\ncircle_pages=%d\naccounts=%d\nfirst=%s\n",
 	(int) $s->mature, (int) get_option( "doujin_profile_preparing" ), (int) get_option( "blog_public" ),
-	(int) wp_count_posts( "post" )->publish, count( $l["shops"] ), count( $l["accounts"] ), $p ? get_permalink( $p[0] ) : "" );
+	(int) wp_count_posts( "post" )->publish, count( $c->circlePages ), count( $c->socialAccounts ), $p ? get_permalink( $p[0] ) : "" );
 ' --url="$URL" > "$TMP/wp.txt" 2>"$TMP/wp.err" || { echo "WP-CLI が失敗: $(cat "$TMP/wp.err")" >&2; exit 2; }
 val() { sed -n "s/^$1=//p" "$TMP/wp.txt"; }
 MATURE=$(val mature); PREPARING=$(val preparing); PUBLIC=$(val public); WORKS=$(val works)
-SHOPS=$(val shops); ACCOUNTS=$(val accounts); FIRST=$(val first)
-info "成人向け $MATURE / 準備中 $PREPARING / 検索エンジン blog_public=$PUBLIC / 公開の作品 $WORKS 件 / リンク集 販売 $SHOPS・お知らせ $ACCOUNTS"
+CIRCLE_PAGES=$(val circle_pages); ACCOUNTS=$(val accounts); FIRST=$(val first)
+info "成人向け $MATURE / 準備中 $PREPARING / 検索エンジン blog_public=$PUBLIC / 公開の作品 $WORKS 件 / リンク集 販売ページ $CIRCLE_PAGES・お知らせ $ACCOUNTS"
 
 # トップページ
 code=$(fetch top "$URL/")
@@ -63,8 +63,8 @@ else
 	cards=$(grep -o '<article[^>]*doujin-profile-work-card' "$TMP/top.html" | wc -l | tr -d ' ')
 	expect=$WORKS; [ "$expect" -gt 6 ] && expect=6
 	check "$([ "$cards" -eq "$expect" ]; echo $?)" "トップの作品カード $cards 枚 (期待 $expect = min(公開 $WORKS, 6)。ひな形を変えていれば数が違ってよい)"
-	if [ "$WORKS" -gt 6 ]; then check "$(has top 'doujin-profile-more-works'; echo $?)" "「さらに作品を見る」がある (作品 $WORKS 件 > 6)"; else check "$(! has top 'data-doujin-more-works'; echo $?)" "「さらに作品を見る」のボタンが無い (作品 $WORKS 件 ≤ 6)"; fi
-	for list in shops:販売ページ:$SHOPS accounts:お知らせ:$ACCOUNTS; do
+	if [ "$WORKS" -gt 6 ]; then check "$(has top 'doujin-profile-more-works'; echo $?)" "「さらに作品を見る」がある (作品 $WORKS 件 > 6)"; else check "$(! has top 'data-doujin-profile-more-works'; echo $?)" "「さらに作品を見る」のボタンが無い (作品 $WORKS 件 ≤ 6)"; fi
+	for list in shops:販売ページ:$CIRCLE_PAGES accounts:お知らせ:$ACCOUNTS; do
 		key=${list%%:*}; rest=${list#*:}; label=${rest%%:*}; n=${rest#*:}
 		if [ "$n" -gt 0 ]; then check "$(has top "doujin-profile-links--$key"; echo $?)" "リンクボタン ($label $n 件) がある"; else info "リンク集の $label は空 (ボタンは出ない)"; fi
 	done

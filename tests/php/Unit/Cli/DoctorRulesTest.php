@@ -28,10 +28,10 @@ final class DoctorRulesTest extends TestCase {
 	}
 
 	public function test_artist_rules(): void {
-		$this->assertTrue( DoctorRules::hasArtistRules( array( 'artist/([^/]+)/?$' => 'index.php?artist=$matches[1]' ) ) );
-		$this->assertFalse( DoctorRules::hasArtistRules( array( 'category/(.+?)/?$' => 'x' ) ) );
-		$this->assertFalse( DoctorRules::hasArtistRules( '' ) );
-		$this->assertFalse( DoctorRules::hasArtistRules( false ) );
+		$rules = array( 'x/?$' => 'index.php', 'artist/([^/]+)/?$' => 'index.php?doujin_profile_artist=$matches[1]' );
+		$this->assertTrue( DoctorRules::hasArtistRules( $rules, 'doujin_profile_artist' ) );
+		$this->assertFalse( DoctorRules::hasArtistRules( array( 'artist/([^/]+)/?$' => 'index.php?artist=$matches[1]' ), 'doujin_profile_artist' ), '前の版の分類の名前のまま' );
+		$this->assertFalse( DoctorRules::hasArtistRules( '', 'doujin_profile_artist' ) );
 	}
 
 	public function test_timezone(): void {
@@ -50,11 +50,11 @@ final class DoctorRulesTest extends TestCase {
 
 	public function test_works_summary(): void {
 		$this->assertSame(
-			'作品 5 件 (公開 2・予約 1・下書き 2・予告 0・書影なし 1)',
+			'作品 5 件 (公開 2・予約 1・下書き 2・予告 0・パッケージ画像なし 1)',
 			DoctorRules::worksSummary( array( 'publish' => 2, 'future' => 1, 'draft' => 1, 'private' => 1 ), 5, 0, 1 )
 		);
 		$this->assertSame(
-			'作品 1 件 (公開 1・予約 0・下書き 0・予告 1・書影なし 0)。予告の公開日時は最後に保存した時刻 (予告どうしの並びは保存順。spec §6.0)',
+			'作品 1 件 (公開 1・予約 0・下書き 0・予告 1・パッケージ画像なし 0)。予告は、発売が近い順に先頭へ並ぶ',
 			DoctorRules::worksSummary( array( 'publish' => 1 ), 1, 1, 0 )
 		);
 	}

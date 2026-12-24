@@ -3,7 +3,7 @@
  * WP-CLI (spec §8.5。T32.9)。運営者の道具。コア標準のコマンドで足りるものは作らない。
  *
  *   wp dp init-site --url=<サイト>                                        新しいサイトの初期設定を、作成済みのサイトに施す (includes/cli/init-site.php)
- *   wp dp import <file.json> --url=<サイト> [--images=<dir>] [--dry-run]  交換形式 (spec §6.4) から入れる (includes/cli/import.php)
+ *   wp dp import <file.json> --url=<サイト> [--images=<dir>] [--dry-run]  サイトの JSON (spec §6.4) から入れる (includes/cli/import.php)
  *   wp dp export --url=<サイト> [--out=<file>]                            同じ形で書き出す (画像は URL) (includes/cli/export.php)
  *   wp dp invite <名前> <メール> [--title=] [--mature] [--user=] [--dry-run] 招待: サイトと持ち主を作り、準備中で始める (spec §7.4) (includes/cli/invite.php)
  *   wp dp publish <名前> [--unpublish]                                    準備中を解く / 戻す (spec §7.6。持ち主はマイページでも公開できる) (includes/cli/publish.php)
@@ -11,14 +11,18 @@
  *   wp dp icons --url=<サイト> [--refresh]                                リンクのカードのアイコンを取る・取り直す (includes/cli/icons.php)
  *
  * 親の「doujin」は説明だけの入れ物 (includes/cli/command.php) で、子は 1 つずつ別のクラス (__invoke) として登録する。
- * 交換形式の決まり (lib/Cli/Exchange.php)・点検の記録と判定 (lib/Cli/DoctorReport.php・DoctorRules.php) は WordPress を読まない純粋なロジック。
+ * サイトの JSONの決まり (lib/Cli/SiteJson.php)・点検の記録と判定 (lib/Cli/DoctorReport.php・DoctorRules.php) は WordPress を読まない純粋なロジック。
  * 書き込みはすべて標準の経路 (wp_insert_post の meta_input、wp_set_object_terms、update_option) で、
  * 検査は register_post_meta() / register_setting() のサニタイズに任せる。
  */
 
+namespace DoujinProfile;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+use WP_CLI;
 
 if ( ! ( defined( 'WP_CLI' ) && WP_CLI ) ) {
 	return;

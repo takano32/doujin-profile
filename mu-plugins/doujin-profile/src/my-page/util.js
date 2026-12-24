@@ -42,7 +42,7 @@ export function StatusNotice( { notice, onRemove } ) {
 }
 
 /**
- * 販売先の決まり (lib/shops.js) に渡す、店の定義・表示名・サイトのアフィリエイト ID・時差。
+ * 販売先の決まり (lib/shop-list.js) に渡す、販売サイトの定義とサークルのアフィリエイト ID。
  *
  * @return {Object}
  */
@@ -51,5 +51,5 @@ export function useShopContext() {
 		const site = select( coreStore ).getEditedEntityRecord( 'root', 'site' );
 		return site && site.doujin_profile_affiliate_ids;
 	}, [] );
-	return { shops: data.shops || {}, services: data.services || { other: 'その他' }, affiliateIds: affiliateIds || {}, utcOffset: data.utcOffset || '+09:00' };
+	return { definitions: data.shopDefinitions || {}, affiliateIds: affiliateIds || {} };
 }

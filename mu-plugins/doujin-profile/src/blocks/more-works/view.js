@@ -6,7 +6,7 @@
  * さらに次のページに差し替え、無ければボタンを消す。失敗したときは普通のリンクとして移動する。
  */
 
-const SELECTOR = 'a[data-doujin-more-works]';
+const SELECTOR = 'a[data-doujin-profile-more-works]';
 
 function listOf( wrapper ) {
 	return wrapper?.closest( '.wp-block-query' )?.querySelector( '.wp-block-post-template' ) || null;

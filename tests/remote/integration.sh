@@ -86,7 +86,7 @@ if ! wp theme is-installed twentytwentyfive --path="$WP"; then
 	wp theme install twentytwentyfive --path="$WP" --quiet
 fi
 wp theme enable doujin-profile-tt5 --network --path="$WP" --quiet
-check "$(wp eval 'exit( defined( "DOUJIN_PROFILE_VERSION" ) && function_exists( "doujin_profile_sanitize_links" ) ? 0 : 1 );' --path="$WP"; echo $?)" "本体が読み込まれる (mu-plugins)"
+check "$(wp eval 'exit( defined( "DOUJIN_PROFILE_VERSION" ) && function_exists( "DoujinProfile\\work" ) ? 0 : 1 );' --path="$WP"; echo $?)" "本体が読み込まれる (mu-plugins)"
 
 # 6. プロフィールのサイト ftsf.dp.test (wp dp invite。新しいユーザ ftsf を作り、init-site と「準備中」が走る。メールは pre_wp_mail で止まる) と、
 #    ユーザ owner (ftsf の administrator。特権管理者ではない) と reader (購読者)。

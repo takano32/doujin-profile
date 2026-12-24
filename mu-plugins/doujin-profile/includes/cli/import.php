@@ -1,21 +1,42 @@
 <?php
 /**
- * wp dp import: 交換形式の JSON (spec §6.4) から、サークル名・リード文・リンク集・作品を入れる。
+ * wp dp import: サイトの JSON (spec §6.4) から、サークル名・リード文・リンク・作品を入れる。
  *
- * 照合: 作品は slug (JSON の key。無ければ書影の作品番号、それも無ければタイトル) で探し、あれば更新・無ければ作る。
- * 画像は出どころ (作品番号の URL、https の URL、JSON に書かれた道筋) を添付のメタ _doujin_profile_source_url に持つので、
+ * 照合: 作品は slug (JSON の key。無ければパッケージ画像の商品 ID、それも無ければタイトル) で探し、あれば更新・無ければ作る。
+ * 画像は出どころ (商品 ID の URL、https の URL、JSON に書かれた道筋) を添付のメタ _doujin_profile_source_url に持つので、
  * 同じ JSON を 2 回入れても二重にならない (includes/import/media.php)。英語 (en) は読み飛ばす (spec §6.0)。
- * 形の決まり (ja・key・リンク・画像の指定) は lib/Cli/Exchange.php。
+ * 形の決まり (ja・key・リンク・画像の指定) は lib/Cli/SiteJson.php。
  */
 
 namespace DoujinProfile\Commands;
 
-use DoujinProfile\Cli\Exchange;
-use DoujinProfile\Data\ReleaseDate;
+use DoujinProfile\Cli\SiteJson;
 use DoujinProfile\Head\GoogleAnalytics;
-use DoujinProfile\Import\ProductId;
+use DoujinProfile\Domain\Circle;
+use DoujinProfile\Domain\CirclePage;
+use DoujinProfile\Domain\ShopList;
+use DoujinProfile\Domain\SocialAccount;
+use DoujinProfile\Import\ProductInfo;
+use DoujinProfile\Parts\ShopDefinition;
 use WP_CLI;
 use WP_Error;
+use function DoujinProfile\circle;
+use function DoujinProfile\cli_author_id;
+use function DoujinProfile\cli_require_profile_site;
+use function DoujinProfile\cli_site_name;
+use function DoujinProfile\import_file;
+use function DoujinProfile\import_image;
+use function DoujinProfile\read_product;
+use function DoujinProfile\sample_urls;
+use function DoujinProfile\work;
+use const DoujinProfile\AFFILIATE_IDS_OPTION;
+use const DoujinProfile\ARTIST_TAXONOMY;
+use const DoujinProfile\CIRCLE_PAGES_OPTION;
+use const DoujinProfile\GA4_OPTION;
+use const DoujinProfile\SAMPLE_PAGES_META;
+use const DoujinProfile\SHOPS_META;
+use const DoujinProfile\SOCIAL_ACCOUNTS_OPTION;
+use const DoujinProfile\WORK_POST_TYPE;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -29,18 +50,21 @@ final class Import {
 	/** @var string 画像の相対の道筋の起点。 */
 	private $images = '';
 
+	/** @var array<string, string>|null この JSON に書かれたアフィリエイト ID (無ければサイトの設定を使う)。 */
+	private ?array $affiliate_ids = null;
+
 	/**
-	 * 交換形式の JSON (spec §6.4) から、サークル名・リード文・リンク集・作品を入れる。
+	 * サイトの JSON (spec §6.4) から、サークル名・リード文・リンク・作品を入れる。
 	 *
-	 * 作品は key (無ければ書影の作品番号、それも無ければタイトル) を slug として照合し、あれば更新・無ければ作る。
-	 * 同じ JSON を 2 回入れても二重にならない。書影・サンプルは 3 つの書き方を受ける:
-	 * 作品番号 {"service":"fanza","id":"d_737824"} (サンプルはその作品の全部)、https の URL、JSON からの相対の道筋。
+	 * 作品は key (無ければパッケージ画像の商品 ID、それも無ければタイトル) を slug として照合し、あれば更新・無ければ作る。
+	 * 同じ JSON を 2 回入れても二重にならない。パッケージ画像・サンプルは 3 つの書き方を受ける:
+	 * 商品 ID {"shop":"fanza","product_id":"d_737824"} (サンプルはその作品の全部)、https の URL、JSON からの相対の道筋。
 	 * 英語 (en) は読み飛ばす。
 	 *
 	 * ## OPTIONS
 	 *
 	 * <file>
-	 * : 交換形式の JSON ファイル。
+	 * : サイトの JSON ファイル。
 	 *
 	 * [--images=<dir>]
 	 * : 画像の相対の道筋の起点。既定は JSON のあるディレクトリ。
@@ -57,7 +81,7 @@ final class Import {
 	 *     wp dp import ~/dumps/doujin-profile-import-f_tsf/f_tsf.json --url=https://ftsf.dp.no32.tk
 	 */
 	public function __invoke( $args, $assoc_args ) {
-		doujin_profile_cli_require_profile_site();
+		cli_require_profile_site();
 
 		$file = $args[0];
 		if ( ! is_file( $file ) || ! is_readable( $file ) ) {
@@ -71,7 +95,7 @@ final class Import {
 		$this->dry    = (bool) \WP_CLI\Utils\get_flag_value( $assoc_args, 'dry-run', false );
 		$this->images = isset( $assoc_args['images'] ) ? rtrim( (string) $assoc_args['images'], '/' ) : dirname( (string) realpath( $file ) );
 
-		$site_name = doujin_profile_cli_site_name();
+		$site_name = cli_site_name();
 		if ( isset( $data['name'] ) && $data['name'] !== $site_name && ! \WP_CLI\Utils\get_flag_value( $assoc_args, 'force', false ) ) {
 			WP_CLI::error( sprintf( 'JSON の name「%s」とこのサイト「%s」(%s) が違います。このサイトで合っているなら --force を付けてください。', $data['name'], $site_name, home_url( '/' ) ) );
 		}
@@ -111,13 +135,15 @@ final class Import {
 	}
 
 	/**
-	 * リンクの一覧を JSON の形から正規化する (label の {ja,en} を文字列に。検査はデータ層のサニタイズ)。
+	 * 落としたり直したりしたものを知らせる (間違った入力を黙って捨てない。docs/domain.md §3.5)。
 	 *
-	 * @param mixed $list JSON の値。
-	 * @return array
+	 * @param string   $label    何の (作品名など)。
+	 * @param string[] $problems 理由。
 	 */
-	private static function links( $list ) {
-		return doujin_profile_sanitize_links( Exchange::linksFromJson( $list ) );
+	private static function warn( $label, $problems ) {
+		foreach ( $problems as $problem ) {
+			WP_CLI::warning( "{$label}: {$problem}" );
+		}
 	}
 
 	/**
@@ -138,36 +164,41 @@ final class Import {
 	}
 
 	/**
-	 * サイトの項目: サークル名・リード文・アイコン・リンク集・成人向けの印・テーマ。
+	 * サイトの項目: サークル名・リード文・アイコン・アフィリエイト ID・販売ページ・ソーシャルアカウント・成人向けの印・テーマ。
 	 *
 	 * @param array $data JSON 全体。
 	 */
 	private function import_site( $data ) {
-		$title = Exchange::ja( isset( $data['title'] ) ? $data['title'] : null );
+		$title = SiteJson::ja( isset( $data['title'] ) ? $data['title'] : null );
 		if ( '' !== $title ) {
 			$this->set_option( 'blogname', $title, "サークル名「{$title}」" );
 		}
 		if ( array_key_exists( 'lead', $data ) ) {
-			$this->set_option( 'blogdescription', Exchange::ja( $data['lead'] ), 'リード文' );
+			$this->set_option( 'blogdescription', SiteJson::ja( $data['lead'] ), 'リード文' );
 		}
 
 		if ( ! empty( $data['icon'] ) ) {
-			$this->import_icon( $data['icon'], '' !== $title ? $title : doujin_profile_cli_site_name() );
-		}
-
-		if ( array_key_exists( 'shops', $data ) || array_key_exists( 'accounts', $data ) ) {
-			$current = doujin_profile_sanitize_profile_links( get_option( 'doujin_profile_links', array() ) );
-			$links   = doujin_profile_sanitize_profile_links(
-				array(
-					'shops'    => array_key_exists( 'shops', $data ) ? self::links( $data['shops'] ) : $current['shops'],
-					'accounts' => array_key_exists( 'accounts', $data ) ? self::links( $data['accounts'] ) : $current['accounts'],
-				)
-			);
-			$this->set_option( 'doujin_profile_links', $links, sprintf( 'リンク集 (販売ページ %d 件・お知らせ %d 件)', count( $links['shops'] ), count( $links['accounts'] ) ) );
+			$this->import_icon( $data['icon'], '' !== $title ? $title : cli_site_name() );
 		}
 
 		if ( array_key_exists( 'affiliate_ids', $data ) ) {
-			$this->set_option( 'doujin_profile_affiliate_ids', doujin_profile_sanitize_affiliate_ids( $data['affiliate_ids'] ), 'アフィリエイト ID' );
+			$this->affiliate_ids = Circle::affiliateIds( $data['affiliate_ids'] );
+			$this->set_option( AFFILIATE_IDS_OPTION, $this->affiliate_ids, 'アフィリエイト ID' );
+		}
+
+		$rows = SiteJson::circlePages( $data );
+		if ( null !== $rows ) {
+			$problems = array();
+			$pages    = Circle::circlePages( $rows, $problems );
+			self::warn( '販売ページ', $problems );
+			$this->set_option( CIRCLE_PAGES_OPTION, array_map( static fn( CirclePage $page ): array => $page->toArray(), $pages ), sprintf( '販売ページ (%d 件)', count( $pages ) ) );
+		}
+		$rows = SiteJson::socialAccounts( $data );
+		if ( null !== $rows ) {
+			$problems = array();
+			$accounts = Circle::socialAccounts( $rows, $problems );
+			self::warn( 'ソーシャルアカウント', $problems );
+			$this->set_option( SOCIAL_ACCOUNTS_OPTION, array_map( static fn( SocialAccount $account ): array => $account->toArray(), $accounts ), sprintf( 'ソーシャルアカウント (%d 件)', count( $accounts ) ) );
 		}
 
 		if ( array_key_exists( 'ga4_id', $data ) ) {
@@ -175,7 +206,7 @@ final class Import {
 			if ( '' === $ga4_id && ! empty( $data['ga4_id'] ) ) {
 				WP_CLI::warning( 'ga4_id が GA4 の測定 ID (G- で始まる番号) の形ではないので、空にします。' );
 			}
-			$this->set_option( DOUJIN_PROFILE_GA4_OPTION, $ga4_id, 'Google アナリティクスの測定 ID' );
+			$this->set_option( GA4_OPTION, $ga4_id, 'Google アナリティクスの測定 ID' );
 		}
 
 		if ( array_key_exists( 'mature', $data ) && is_multisite() ) {
@@ -203,7 +234,7 @@ final class Import {
 
 	/**
 	 * サイトのアイコン (site_icon。公開側のサイトロゴのブロックが読む site_logo も同じ画像に。マイページと同じ。T57.5)。
-	 * 画像の書き方は書影と同じ (https の URL・JSON からの道筋)。同じものを 2 回入れても二重にならない。
+	 * 画像の書き方はパッケージ画像と同じ (https の URL・JSON からの道筋)。同じものを 2 回入れても二重にならない。
 	 *
 	 * @param mixed  $spec  JSON の値。
 	 * @param string $title サークル名 (添付の題名に使う)。
@@ -232,8 +263,8 @@ final class Import {
 	 * @return string|WP_Error 'created' | 'updated'。
 	 */
 	private function import_work( $work, $index ) {
-		$title = Exchange::ja( isset( $work['title'] ) ? $work['title'] : null );
-		$key   = Exchange::workKey( $work, $title, 'sanitize_title' );
+		$title = SiteJson::ja( isset( $work['title'] ) ? $work['title'] : null );
+		$key   = SiteJson::workKey( $work, $title, 'sanitize_title' );
 		if ( '' === $key ) {
 			return new WP_Error( 'doujin_profile_no_key', sprintf( '%d 番目の作品: key もタイトルも無いので入れられません。', $index + 1 ) );
 		}
@@ -241,7 +272,7 @@ final class Import {
 
 		$existing = get_posts(
 			array(
-				'post_type'      => 'post',
+				'post_type'      => WORK_POST_TYPE,
 				'post_status'    => 'any',
 				'name'           => $key,
 				'posts_per_page' => 1,
@@ -251,9 +282,9 @@ final class Import {
 		);
 		$post_id  = $existing ? (int) $existing[0] : 0;
 
-		$status  = Exchange::importStatus( $work );
+		$status  = SiteJson::importStatus( $work );
 		$postarr = array(
-			'post_type'   => 'post',
+			'post_type'   => WORK_POST_TYPE,
 			'post_name'   => $key,
 			'post_status' => $status,
 			'meta_input'  => array(),
@@ -262,23 +293,27 @@ final class Import {
 			$postarr['post_title'] = $title;
 		}
 		if ( array_key_exists( 'summary', $work ) ) {
-			$postarr['post_excerpt'] = Exchange::ja( $work['summary'] );
+			$postarr['post_excerpt'] = SiteJson::ja( $work['summary'] );
 		}
-		$raw_shops = Exchange::shopsFromJson( $work );
-		if ( null !== $raw_shops ) {
-			foreach ( $raw_shops as $raw ) {
-				if ( ! empty( $raw['release_at'] ) && '' === ReleaseDate::normalize( $raw['release_at'], wp_timezone() ) ) {
-					WP_CLI::warning( sprintf( '%s: 発売日時「%s」が読めないので空にします。', $label, is_string( $raw['release_at'] ) ? $raw['release_at'] : '(形が違う)' ) );
+		$rows = SiteJson::shops( $work, $post_id ? work( $post_id )->shops : new ShopList() );
+		if ( null !== $rows ) {
+			$shops = ShopList::fromArray( $rows );
+			self::warn( $label, $shops->problems );
+			foreach ( $shops as $shop ) {
+				if ( $shop->isDateUnset() && $shop->definition->hasAnnouncePage() && '' !== $shop->productId ) {
+					WP_CLI::warning( "{$label}: {$shop->definition->name} の発売日時が無いので、販売サイトで分かるまで予告中とみなします。" );
+				}
+				if ( '' !== $shop->productId && '' === ( ( $this->affiliate_ids ?? circle()->affiliateIds )[ $shop->definition->key ] ?? '' ) ) {
+					WP_CLI::warning( "{$label}: {$shop->definition->name} のアフィリエイト ID が未設定なので、アフィリエイトなしのリンクになります。" );
 				}
 			}
-			$postarr['meta_input']['doujin_shops'] = Exchange::keepDates( doujin_profile_sanitize_shops( $raw_shops ), $post_id ? doujin_profile_shops( $post_id ) : array() );
-		}
-		if ( array_key_exists( 'release_label', $work ) ) {
-			$postarr['meta_input']['doujin_release_label'] = Exchange::ja( $work['release_label'] );
+			$postarr['meta_input'][ SHOPS_META ] = $shops->toArray();
+		} elseif ( ! empty( $work['release_at'] ) ) {
+			WP_CLI::warning( "{$label}: 発売日時だけの古い書き方なので、すでにある販売先はそのままにします (shops に販売先ごとに書いてください)。" );
 		}
 		if ( ! $post_id ) {
 			$postarr['post_content'] = '<!-- wp:doujin-profile/work-card /-->'; // 本文に作品カードを 1 つ (spec §6.0。マイページと同じ)。
-			$postarr['post_author']  = doujin_profile_cli_author_id();
+			$postarr['post_author']  = cli_author_id();
 		}
 
 		$verb = $post_id ? '更新' : '作成';
@@ -296,24 +331,25 @@ final class Import {
 			$artists = array_values( array_filter( array_map( 'strval', (array) $work['artists'] ), 'strlen' ) );
 			$this->log( '  作家: ' . ( $artists ? implode( '、', $artists ) : '(なし)' ) );
 			if ( ! $this->dry ) {
-				wp_set_object_terms( $post_id, $artists, 'artist' );
+				wp_set_object_terms( $post_id, $artists, ARTIST_TAXONOMY );
 			}
 		}
 
 		$image_title = '' !== $title ? $title : $key;
 		if ( ! empty( $work['cover'] ) ) {
-			$cover_id = $this->image( $work['cover'], $post_id, $image_title, $key, '書影' );
+			$cover_id = $this->image( $work['cover'], $post_id, $image_title, $key, 'パッケージ画像' );
 			if ( is_wp_error( $cover_id ) ) {
-				WP_CLI::warning( "{$label}: 書影: " . $cover_id->get_error_message() );
+				WP_CLI::warning( "{$label}: パッケージ画像: " . $cover_id->get_error_message() );
 			} elseif ( $cover_id && (int) get_post_thumbnail_id( $post_id ) !== $cover_id ) {
 				set_post_thumbnail( $post_id, $cover_id );
 			}
 		}
 
-		if ( array_key_exists( 'samples', $work ) ) {
-			$ids = $this->samples( $work['samples'], $post_id, $image_title, $key, $label );
+		$pages = $work['sample_pages'] ?? $work['samples'] ?? null; // samples は古い名前。
+		if ( null !== $pages ) {
+			$ids = $this->sample_pages( $pages, $post_id, $image_title, $key, $label );
 			if ( ! $this->dry ) {
-				update_post_meta( $post_id, 'doujin_sample_ids', $ids );
+				update_post_meta( $post_id, SAMPLE_PAGES_META, $ids );
 			}
 		}
 
@@ -321,7 +357,20 @@ final class Import {
 	}
 
 	/**
-	 * 画像 1 枚を添付にする。作品番号 ({service,id}) / https の URL / JSON からの相対の道筋。
+	 * JSON の {shop, product_id} の販売サイトと商品 ID (service は古い名前)。形が違えば null。
+	 *
+	 * @param array $spec JSON の値。
+	 * @return array{0: ShopDefinition, 1: string}|null
+	 */
+	private static function product( array $spec ): ?array {
+		$shop       = ShopDefinition::find( $spec['shop'] ?? $spec['service'] ?? null );
+		$product_id = $shop?->productId?->normalize( SiteJson::productId( $spec ) ) ?? '';
+
+		return '' !== $product_id ? array( $shop, $product_id ) : null;
+	}
+
+	/**
+	 * 画像 1 枚を添付にする。商品 ID ({shop,product_id}) / https の URL / JSON からの相対の道筋。
 	 *
 	 * @param mixed  $spec    JSON の値。
 	 * @param int    $post_id 作品 (dry-run で新規なら 0)。
@@ -331,30 +380,30 @@ final class Import {
 	 * @return int|WP_Error 添付 ID (dry-run では 0)。
 	 */
 	private function image( $spec, $post_id, $title, $key, $what ) {
-		$kind = Exchange::imageKind( $spec );
+		$kind = SiteJson::imageKind( $spec );
 
-		if ( Exchange::IMAGE_PRODUCT === $kind ) {
-			$product = ProductId::parse( (string) $spec['id'] );
+		if ( SiteJson::IMAGE_PRODUCT === $kind ) {
+			$product = self::product( $spec );
 			if ( ! $product ) {
-				return new WP_Error( 'doujin_profile_bad_product_id', sprintf( '作品番号「%s」の形が違います。', (string) $spec['id'] ) );
+				return new WP_Error( 'doujin_profile_bad_product_id', sprintf( '商品 ID「%s」の形が違うか、販売サイトが書かれていません。', (string) SiteJson::productId( $spec ) ) );
 			}
 			if ( '' !== $what ) {
-				$this->log( "  {$what}: 作品番号 {$product['id']} ({$product['service']}) から取り込む" );
+				$this->log( "  {$what}: {$product[0]->name} の {$product[1]} から取り込む" );
 			}
 			if ( $this->dry ) {
 				return 0;
 			}
-			$source = doujin_profile_source( $product );
+			$info = read_product( ...$product );
 
-			return is_wp_error( $source ) ? $source : doujin_profile_import_image( $source['image_url'], $post_id, $title );
+			return $info instanceof ProductInfo ? import_image( $info->coverUrl, $post_id, $title ) : $info;
 		}
 
-		if ( Exchange::IMAGE_BAD === $kind ) {
-			return new WP_Error( 'doujin_profile_bad_image', '画像の書き方が違います (作品番号 {"service","id"}・https の URL・道筋 のどれか)。' );
+		if ( SiteJson::IMAGE_BAD === $kind ) {
+			return new WP_Error( 'doujin_profile_bad_image', '画像の書き方が違います (商品 ID {"shop","product_id"}・https の URL・道筋 のどれか)。' );
 		}
 		$spec = trim( $spec );
 
-		if ( Exchange::IMAGE_URL === $kind ) {
+		if ( SiteJson::IMAGE_URL === $kind ) {
 			$own = (int) attachment_url_to_postid( $spec ); // export したものを同じサイトに戻すときは、取り直さずその添付を使う。
 			if ( '' !== $what ) {
 				$this->log( "  {$what}: " . ( $own ? "このサイトの添付 {$own}" : "URL {$spec} から取り込む" ) );
@@ -363,10 +412,10 @@ final class Import {
 				return 0;
 			}
 
-			return $own ? $own : doujin_profile_import_image( $spec, $post_id, $title );
+			return $own ? $own : import_image( $spec, $post_id, $title );
 		}
 
-		$path = Exchange::resolvePath( $spec, $this->images );
+		$path = SiteJson::resolvePath( $spec, $this->images );
 		if ( ! is_file( $path ) || ! is_readable( $path ) ) {
 			return new WP_Error( 'doujin_profile_file_missing', "ファイルが読めません: {$path}" );
 		}
@@ -377,11 +426,11 @@ final class Import {
 			return 0;
 		}
 
-		return doujin_profile_import_file( $path, $post_id, $title, $spec, $key . '-' . wp_basename( $spec ) );
+		return import_file( $path, $post_id, $title, $spec, $key . '-' . wp_basename( $spec ) );
 	}
 
 	/**
-	 * サンプル画像。作品番号なら全部、配列なら 1 枚ずつ。
+	 * サンプル画像。商品 ID なら全部、配列なら 1 枚ずつ。
 	 *
 	 * @param mixed  $spec    JSON の値。
 	 * @param int    $post_id 作品。
@@ -390,31 +439,31 @@ final class Import {
 	 * @param string $label   ログに出す作品の名前。
 	 * @return int[] 添付 ID の並び (dry-run では空)。
 	 */
-	private function samples( $spec, $post_id, $title, $key, $label ) {
+	private function sample_pages( $spec, $post_id, $title, $key, $label ) {
 		$ids = array();
 
-		if ( Exchange::IMAGE_PRODUCT === Exchange::imageKind( $spec ) ) {
-			$product = ProductId::parse( (string) $spec['id'] );
+		if ( SiteJson::IMAGE_PRODUCT === SiteJson::imageKind( $spec ) ) {
+			$product = self::product( $spec );
 			if ( ! $product ) {
-				WP_CLI::warning( sprintf( '%s: サンプル: 作品番号「%s」の形が違います。', $label, (string) $spec['id'] ) );
+				WP_CLI::warning( sprintf( '%s: サンプル: 商品 ID「%s」の形が違うか、販売サイトが書かれていません。', $label, (string) SiteJson::productId( $spec ) ) );
 				return $ids;
 			}
-			$this->log( "  サンプル: 作品番号 {$product['id']} ({$product['service']}) から全部取り込む" );
+			$this->log( "  サンプル: {$product[0]->name} の {$product[1]} から全部取り込む" );
 			if ( $this->dry ) {
 				return $ids;
 			}
-			$source = doujin_profile_source( $product );
-			$urls   = is_wp_error( $source ) ? $source : doujin_profile_sample_urls( $product, $source );
+			$info = read_product( ...$product );
+			$urls = $info instanceof ProductInfo ? sample_urls( ...$product, info: $info ) : $info;
 			if ( is_wp_error( $urls ) ) {
 				WP_CLI::warning( "{$label}: サンプル: " . $urls->get_error_message() );
 				return $ids;
 			}
 			foreach ( $urls as $i => $url ) {
-				$id = doujin_profile_import_image( $url, $post_id, sprintf( '%s サンプル %02d', $title, $i + 1 ) );
-				if ( is_wp_error( $id ) ) {
-					WP_CLI::warning( sprintf( '%s: サンプル %d 枚目: %s', $label, $i + 1, $id->get_error_message() ) );
+				$image = import_image( $url, $post_id, sprintf( '%s サンプル %02d', $title, $i + 1 ) );
+				if ( is_wp_error( $image ) ) {
+					WP_CLI::warning( sprintf( '%s: サンプル %d 枚目: %s', $label, $i + 1, $image->get_error_message() ) );
 				} else {
-					$ids[] = $id;
+					$ids[] = $image;
 				}
 			}
 			$this->log( sprintf( '  サンプル: %d 枚', count( $ids ) ) );
@@ -431,7 +480,7 @@ final class Import {
 				$ids[] = $id;
 			}
 		}
-		$this->log( Exchange::describeSamples( $items ) );
+		$this->log( SiteJson::describeSamples( $items ) );
 
 		return $ids;
 	}

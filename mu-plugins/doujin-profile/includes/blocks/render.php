@@ -4,15 +4,18 @@
  *
  * 見た目はテーマに任せる: ボタンはコアのボタンブロックのクラス (wp-block-button__link wp-element-button) を
  * 借りて、テーマの theme.json のボタンの装いを継ぐ。色・大きさ・余白の独自の指定はしない (T32.3.3.2)。
- * 表示名と rel の決まりは lib/Blocks/LinkLabel.php。作品の販売先の描き方は includes/shops/render.php。
+ * 作品の販売先の描き方は includes/blocks/shops.php。
  */
+
+namespace DoujinProfile;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-use DoujinProfile\Blocks\LinkLabel;
+use DoujinProfile\Domain\Sample;
 use DoujinProfile\Links\IconSource;
+use DoujinProfile\Parts\Link;
 
 /**
  * ブロックエディタからのプレビュー描画 (REST の block-renderer) かどうか。
@@ -20,7 +23,7 @@ use DoujinProfile\Links\IconSource;
  *
  * @return bool
  */
-function doujin_profile_is_editor_preview() {
+function is_editor_preview() {
 	return defined( 'REST_REQUEST' ) && REST_REQUEST && isset( $_GET['context'] ) && 'edit' === $_GET['context']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 }
 
@@ -30,8 +33,8 @@ function doujin_profile_is_editor_preview() {
  * @param string $message 文。
  * @return string
  */
-function doujin_profile_editor_notice( $message ) {
-	if ( ! doujin_profile_is_editor_preview() ) {
+function editor_notice( $message ) {
+	if ( ! is_editor_preview() ) {
 		return '';
 	}
 
@@ -39,103 +42,89 @@ function doujin_profile_editor_notice( $message ) {
 }
 
 /**
- * リンク 1 件の表示名。表示名が無ければサービス名。
+ * コアのボタンブロックの形のリンク (テーマのボタンの装いを継ぐ)。外部のページなので新しいタブで開く。
  *
- * @param array $link 正規化済みのリンク。
- * @return string
+ * @param string $key  販売サイトかサービスのキー (クラスに使う)。
+ * @param Link   $link リンク。
  */
-function doujin_profile_link_label( $link ) {
-	return LinkLabel::of( $link );
+function render_button( string $key, Link $link ): string {
+	return sprintf(
+		'<div class="wp-block-button doujin-profile-link doujin-profile-link--%1$s"><a class="wp-block-button__link wp-element-button" href="%2$s" target="_blank" rel="%3$s">%4$s</a></div>',
+		esc_attr( $key ),
+		esc_url( $link->url ),
+		esc_attr( $link->rel() ),
+		esc_html( $link->text )
+	);
 }
 
 /**
- * リンクの一覧をコアのボタンブロックの形で描く (テーマのボタンの装いを継ぐ)。
+ * アフィリエイトの注記。
  *
- * rel は noopener を常に、アフィリエイトなら sponsored を足す (spec §6.2)。外部の販売ページなので新しいタブで開く。
- * アフィリエイトのリンクが 1 つでもあれば注記を添える。
+ * @param bool $now   いま、アフィリエイトのリンクがあるか。
+ * @param bool $later 発売日時が来たら、アフィリエイトになるリンクがあるか (隠して入れておき、表示側の JS が出す)。
+ */
+function render_affiliate_note( bool $now, bool $later = false ): string {
+	return $now || $later ? '<p class="doujin-profile-affiliate-note"' . ( $now ? '' : ' hidden' ) . '><small>※ アフィリエイトリンクを含みます</small></p>' : '';
+}
+
+/**
+ * リンクの一覧をボタンで描く。
  *
- * @param array  $links     正規化済みのリンク (doujin_profile_sanitize_links() を通したもの)。
- * @param string $classes   wp-block-buttons に足すクラス (例 is-vertical)。
+ * @param array  $items   circle_links() の結果。
+ * @param string $classes wp-block-buttons に足すクラス。
  * @return string 空の一覧なら空文字。
  */
-function doujin_profile_render_link_buttons( $links, $classes = '' ) {
-	if ( empty( $links ) ) {
+function render_link_buttons( array $items, string $classes = '' ): string {
+	if ( ! $items ) {
 		return '';
 	}
 
-	$buttons   = '';
-	$sponsored = false;
-	foreach ( $links as $link ) {
-		if ( $link['sponsored'] ) {
-			$sponsored = true;
-		}
-		$buttons .= sprintf(
-			'<div class="wp-block-button doujin-profile-link doujin-profile-link--%1$s"><a class="wp-block-button__link wp-element-button" href="%2$s" target="_blank" rel="%3$s">%4$s</a></div>',
-			esc_attr( $link['service'] ),
-			esc_url( $link['url'] ),
-			esc_attr( LinkLabel::rel( (bool) $link['sponsored'] ) ),
-			esc_html( doujin_profile_link_label( $link ) )
-		);
-	}
-
-	$html = '<div class="wp-block-buttons is-layout-flex ' . esc_attr( trim( $classes ) ) . '">' . $buttons . '</div>';
-	if ( $sponsored ) {
-		$html .= '<p class="doujin-profile-affiliate-note"><small>※ アフィリエイトリンクを含みます</small></p>';
-	}
-
-	return $html;
+	return '<div class="wp-block-buttons is-layout-flex ' . esc_attr( trim( $classes ) ) . '">'
+		. implode( '', array_map( static fn( array $item ): string => render_button( $item['key'], $item['link'] ), $items ) ) . '</div>'
+		. render_affiliate_note( in_array( true, array_column( array_column( $items, 'link' ), 'sponsored' ), true ) );
 }
 
 /**
  * リンクの一覧をアイコン付きのカードで描く (リンクのブロックの表示の種類「カード」。T57.1)。
  *
- * アイコンはサイトのメディアに置いたもの (includes/links/icons.php)。無ければ頭文字の丸。rel と注記はボタンと同じ。
+ * アイコンはサイトのメディアに置いたもの (includes/links/icons.php)。無ければ頭文字の丸。
  *
- * @param array $links 正規化済みのリンク。
+ * @param array $items circle_links() の結果。
  * @return string 空の一覧なら空文字。
  */
-function doujin_profile_render_link_cards( $links ) {
-	if ( empty( $links ) ) {
+function render_link_cards( array $items ): string {
+	if ( ! $items ) {
 		return '';
 	}
 
-	$cards     = '';
-	$sponsored = false;
-	foreach ( $links as $link ) {
-		if ( $link['sponsored'] ) {
-			$sponsored = true;
-		}
-		$label = doujin_profile_link_label( $link );
-		$icon  = doujin_profile_link_icon_url( $link );
+	$cards = '';
+	foreach ( $items as $item ) {
+		$link   = $item['link'];
+		$icon   = link_icon_url( IconSource::key( $item['key'], $item['homepage'], $link->url ) );
 		$cards .= sprintf(
 			'<li><a class="doujin-profile-link-card doujin-profile-link--%1$s" href="%2$s" target="_blank" rel="%3$s">%4$s<span class="doujin-profile-link-card__label">%5$s</span></a></li>',
-			esc_attr( $link['service'] ),
-			esc_url( $link['url'] ),
-			esc_attr( LinkLabel::rel( (bool) $link['sponsored'] ) ),
+			esc_attr( $item['key'] ),
+			esc_url( $link->url ),
+			esc_attr( $link->rel() ),
 			'' !== $icon
 				? '<img class="doujin-profile-link-card__icon" src="' . esc_url( $icon ) . '" alt="" width="32" height="32" loading="lazy" decoding="async">'
-				: '<span class="doujin-profile-link-card__icon is-initial" aria-hidden="true">' . esc_html( IconSource::initial( $label ) ) . '</span>',
-			esc_html( $label )
+				: '<span class="doujin-profile-link-card__icon is-initial" aria-hidden="true">' . esc_html( IconSource::initial( $link->text ) ) . '</span>',
+			esc_html( $link->text )
 		);
 	}
 
-	$html = '<ul class="doujin-profile-link-cards">' . $cards . '</ul>';
-	if ( $sponsored ) {
-		$html .= '<p class="doujin-profile-affiliate-note"><small>※ アフィリエイトリンクを含みます</small></p>';
-	}
-
-	return $html;
+	return '<ul class="doujin-profile-link-cards">' . $cards . '</ul>'
+		. render_affiliate_note( in_array( true, array_column( array_column( $items, 'link' ), 'sponsored' ), true ) );
 }
 
 /**
- * サンプル画像 (doujin_sample_ids) を、ビューアが読む形にする。画像でない・消された添付は飛ばす。
+ * サンプルのページを、ビューアが読む形にする。画像でない・消された添付は飛ばす。
  *
- * @param int $post_id 作品の投稿 ID。
  * @return array<int, array{src: string, srcset: string, alt: string}>
  */
-function doujin_profile_sample_pages( $post_id ) {
+function viewer_pages( Sample $sample ): array {
 	$pages = array();
-	foreach ( doujin_profile_sanitize_sample_ids( get_post_meta( $post_id, 'doujin_sample_ids', true ) ) as $attachment_id ) {
+	foreach ( $sample->pages as $attachment_id ) {
 		if ( ! wp_attachment_is_image( $attachment_id ) ) {
 			continue;
 		}

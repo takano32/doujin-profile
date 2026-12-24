@@ -6,6 +6,7 @@
 namespace DoujinProfile\Commands;
 
 use WP_CLI;
+use const DoujinProfile\PREPARING_OPTION;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -52,11 +53,11 @@ final class Publish {
 		$preparing = (bool) \WP_CLI\Utils\get_flag_value( $assoc_args, 'unpublish', false );
 
 		switch_to_blog( $site->blog_id );
-		$current = (bool) get_option( DOUJIN_PROFILE_PREPARING_OPTION, false );
+		$current = (bool) get_option( PREPARING_OPTION, false );
 		if ( $current === $preparing ) {
 			WP_CLI::log( "https://{$site->domain}/ はすでに" . ( $preparing ? '準備中' : '公開中' ) . 'です。' );
 		} else {
-			update_option( DOUJIN_PROFILE_PREPARING_OPTION, $preparing );
+			update_option( PREPARING_OPTION, $preparing );
 		}
 		restore_current_blog();
 		WP_CLI::success( "https://{$site->domain}/ を" . ( $preparing ? '準備中に戻しました' : '公開しました' ) . '。' );

@@ -8,21 +8,23 @@
  * タグの形は lib/Head/GoogleAnalytics.php。
  */
 
+namespace DoujinProfile;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
 use DoujinProfile\Head\GoogleAnalytics;
 
-const DOUJIN_PROFILE_GA4_OPTION = 'doujin_profile_ga4_id';
+const GA4_OPTION = 'doujin_profile_ga4_id';
 
 /**
  * 設定の登録 (サイト単位。init で毎回)。
  */
-function doujin_profile_register_analytics() {
+function register_analytics() {
 	register_setting(
 		'doujin_profile',
-		DOUJIN_PROFILE_GA4_OPTION,
+		GA4_OPTION,
 		array(
 			'type'              => 'string',
 			'label'             => 'Google アナリティクスの測定 ID',
@@ -38,16 +40,16 @@ function doujin_profile_register_analytics() {
 		)
 	);
 }
-add_action( 'init', 'doujin_profile_register_analytics' );
+add_action( 'init', __NAMESPACE__ . '\\register_analytics' );
 
 /**
  * head に Google タグを出す。
  */
-function doujin_profile_analytics_head() {
+function analytics_head() {
 	if ( is_preview() || is_customize_preview() ) {
 		return;
 	}
 
-	echo GoogleAnalytics::tag( (string) get_option( DOUJIN_PROFILE_GA4_OPTION, '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- 測定 ID は形を検査済み
+	echo GoogleAnalytics::tag( (string) get_option( GA4_OPTION, '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- 測定 ID は形を検査済み
 }
-add_action( 'wp_head', 'doujin_profile_analytics_head', 1 );
+add_action( 'wp_head', __NAMESPACE__ . '\\analytics_head', 1 );

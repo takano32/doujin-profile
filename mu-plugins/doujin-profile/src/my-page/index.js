@@ -3,21 +3,21 @@
  *
  * WordPress 同梱の部品 (wp.components・wp.coreData・wp.data・wp.apiFetch・wp.mediaUtils) で描き、
  * 保存はすべて標準の REST (wp/v2/settings・wp/v2/posts・wp/v2/media・wp/v2/artist)。
- * 例外は書影・サンプルの取り込み (import.js → includes/import/rest.php) だけ。
+ * 例外はパッケージ画像・サンプルの取り込み (import.js → includes/import/rest.php) だけ。
  * 外部の JS は、ドラッグで並べ替える SortableJS だけを npm で同梱する (sortable.js)。
  *
  * WordPress 同梱の部品は externals (wp.*) なので、ビルド物には含まれない。
  *
  *   profile.js      プロフィール (サークル名・リード文・アイコン・Google アナリティクスの測定 ID)
- *   links.js        リンク集 (販売ページ・お知らせ)      link-list.js  リンク一覧の編集 (共用)
+ *   links.js        リンク集 (販売ページ・お知らせ・活動情報・アフィリエイト ID)   circle-links.js  その一覧の編集
  *   works.js        作品の一覧・追加                       work-editor.js 作品の編集
- *   shops.js        作品の販売先 (店ごとに同じ形の欄)      import.js     店からの取り込み (発売日時・書影・サンプル)
- *   cover.js        書影 (ドロップ・選ぶ)                  artist-terms.js 作家の名前 → 用語の ID
+ *   shops.js        作品の販売先 (どの販売サイトも同じ形の欄)   import.js  販売サイトからの取り込み
+ *   cover.js        パッケージ画像 (ドロップ・選ぶ)                  artist-terms.js 作家の名前 → 用語の ID
  *   samples.js      サンプル画像 (まとめて上げる・並べ替え)  artists.js    作家 (候補つき・新規)
  *   media.js        アップロードと添付の読み出し           sortable.js   SortableJS の React 用の薄い包み
  *   site.js         サイト設定の保存 (共用)                 util.js       React の小物と PHP 側から渡される情報
  *   lib/            WordPress を読まない純粋なロジック (vitest で試験。npm test):
- *                   list.js (並び)・links.js (リンク集の決まり)・shops.js (販売先の決まり)・status.js (状態の印とタイトル)・release.js (発売日時の入力)・
+ *                   list.js (並び)・shop-list.js (販売先の決まり)・links.js (サークルのリンクの決まり)・id-format.js (番号の形)・status.js (状態の印とタイトル)・date-input.js (発売日時の入力)・
  *                   analytics.js (測定 ID)・errors.js (REST のエラーの文)・media.js (添付の読み方)・upload.js (まとめて上げる流れ)・import.js (取り込みの受け方)
  */
 

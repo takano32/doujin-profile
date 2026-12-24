@@ -1,12 +1,14 @@
 <?php
 /**
- * リンクのカードのアイコン (T57.1)。サーバがサービスのトップページからアイコンを探して取り、サイトのメディアに置く
+ * リンクのカードのアイコン (T57.1)。サーバが販売サイトやサービスのトップページからアイコンを探して取り、サイトのメディアに置く
  * (ユーザ裁定 2026-11-27「サーバが取ってメディアに保存」。訪問者のブラウザは相手のサーバにつながない)。
  *
  * 対応は設定 doujin_profile_link_icons (アイコンを持つ単位 → 添付 ID。単位は lib/Links/IconSource.php の key())。
- * リンク集 (doujin_profile_links) が保存されたら、アイコンがまだ無い単位だけ取りに行く (マイページの保存と wp dp import)。
+ * 販売サイトのサークルページかソーシャルアカウントが保存されたら、アイコンがまだ無い単位だけ取りに行く (マイページの保存と wp dp import)。
  * 取り直しは wp dp icons --refresh。候補の選び方は lib/Links/IconSource.php。
  */
+
+namespace DoujinProfile;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -14,22 +16,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use DoujinProfile\Import\ImageResponse;
 use DoujinProfile\Links\IconSource;
+use WP_Error;
 
-const DOUJIN_PROFILE_LINK_ICONS_OPTION = 'doujin_profile_link_icons';
+const LINK_ICONS_OPTION = 'doujin_profile_link_icons';
 
 /** トップページは先頭のこれだけを読む (<head> の中にアイコンの指定がある)。 */
-const DOUJIN_PROFILE_ICON_PAGE_BYTES = 512 * 1024;
+const ICON_PAGE_BYTES = 512 * 1024;
 
 /** アイコンの画像の上限。 */
-const DOUJIN_PROFILE_ICON_BYTES = 1024 * 1024;
+const ICON_BYTES = 1024 * 1024;
 
 /**
  * アイコンを持つ単位 → 添付 ID の対応 (消えた添付は除く)。
  *
  * @return array<string, int>
  */
-function doujin_profile_link_icons() {
-	$map = get_option( DOUJIN_PROFILE_LINK_ICONS_OPTION, array() );
+function link_icons() {
+	$map = get_option( LINK_ICONS_OPTION, array() );
 	$out = array();
 	foreach ( is_array( $map ) ? $map : array() as $key => $id ) {
 		$id = (int) $id;
@@ -42,51 +45,44 @@ function doujin_profile_link_icons() {
 }
 
 /**
- * リンク 1 件のアイコンの URL (無ければ空)。
+ * アイコンの URL (無ければ空)。
  *
- * @param array $link 正規化済みのリンク。
- * @return string
+ * @param string $unit アイコンを持つ単位 (IconSource::key())。
  */
-function doujin_profile_link_icon_url( $link ) {
-	$key = IconSource::key( (string) $link['service'], (string) $link['url'] );
-	$map = doujin_profile_link_icons();
-	if ( '' === $key || ! isset( $map[ $key ] ) ) {
-		return '';
-	}
+function link_icon_url( string $unit ): string {
+	$map = link_icons();
 
-	return (string) wp_get_attachment_url( $map[ $key ] );
+	return isset( $map[ $unit ] ) ? (string) wp_get_attachment_url( $map[ $unit ] ) : '';
 }
 
 /**
- * リンク集にあって、アイコンがまだ無い (refresh なら全部の) 単位のアイコンを取る。
+ * 公開側に並べるリンクのうち、アイコンがまだ無い (refresh なら全部の) 単位のアイコンを取る。
  *
- * @param array $links   設定 doujin_profile_links の値 (shops・accounts)。
- * @param bool  $refresh すでにあるものも取り直すか。
+ * @param bool $refresh すでにあるものも取り直すか。
  * @return array<string, int|WP_Error> 単位 → 添付 ID か失敗 (取りに行ったものだけ)。
  */
-function doujin_profile_fetch_link_icons( $links, $refresh = false ) {
-	$links = doujin_profile_sanitize_profile_links( $links );
-	$map   = doujin_profile_link_icons();
-	$done  = array();
+function fetch_link_icons( bool $refresh = false ): array {
+	$map  = link_icons();
+	$done = array();
 
-	foreach ( array_merge( $links['shops'], $links['accounts'] ) as $link ) {
-		$key = IconSource::key( $link['service'], $link['url'] );
-		if ( '' === $key || isset( $done[ $key ] ) || ( ! $refresh && isset( $map[ $key ] ) ) ) {
+	foreach ( array( ...circle_links( 'shops' ), ...circle_links( 'accounts' ) ) as $item ) {
+		$link = $item['link'];
+		$unit = IconSource::key( $item['key'], $item['homepage'], $link->url );
+		if ( '' === $unit || isset( $done[ $unit ] ) || ( ! $refresh && isset( $map[ $unit ] ) ) ) {
 			continue;
 		}
-		$label        = doujin_profile_link_label( $link );
-		$done[ $key ] = doujin_profile_fetch_link_icon( $key, IconSource::homepage( $link['service'], $link['url'] ), $label );
-		if ( ! is_wp_error( $done[ $key ] ) ) {
-			$old = $map[ $key ] ?? 0;
-			if ( $old && $old !== $done[ $key ] && get_post_meta( $old, DOUJIN_PROFILE_SOURCE_URL_META, true ) ) {
+		$done[ $unit ] = fetch_link_icon( $unit, IconSource::page( $item['homepage'], $link->url ), $link->text );
+		if ( ! is_wp_error( $done[ $unit ] ) ) {
+			$old = $map[ $unit ] ?? 0;
+			if ( $old && $old !== $done[ $unit ] && get_post_meta( $old, SOURCE_URL_META, true ) ) {
 				wp_delete_attachment( $old, true ); // 前にここで取ったアイコン (手で上げた画像ではない)。
 			}
-			$map[ $key ] = $done[ $key ];
+			$map[ $unit ] = $done[ $unit ];
 		}
 	}
 
 	if ( $done ) {
-		update_option( DOUJIN_PROFILE_LINK_ICONS_OPTION, $map, false );
+		update_option( LINK_ICONS_OPTION, $map, false );
 	}
 
 	return $done;
@@ -100,7 +96,7 @@ function doujin_profile_fetch_link_icons( $links, $refresh = false ) {
  * @param string $label    添付のタイトル。
  * @return int|WP_Error 添付 ID。
  */
-function doujin_profile_fetch_link_icon( $key, $homepage, $label ) {
+function fetch_link_icon( $key, $homepage, $label ) {
 	if ( '' === $homepage ) {
 		return new WP_Error( 'doujin_profile_icon_no_page', 'アイコンを探す所がありません (URL が https ではない)。' );
 	}
@@ -110,8 +106,8 @@ function doujin_profile_fetch_link_icon( $key, $homepage, $label ) {
 		array(
 			'timeout'             => 10,
 			'redirection'         => 3,
-			'limit_response_size' => DOUJIN_PROFILE_ICON_PAGE_BYTES,
-			'user-agent'          => doujin_profile_icon_user_agent(),
+			'limit_response_size' => ICON_PAGE_BYTES,
+			'user-agent'          => icon_user_agent(),
 		)
 	);
 	$html = is_wp_error( $response ) ? '' : (string) wp_remote_retrieve_body( $response );
@@ -123,7 +119,7 @@ function doujin_profile_fetch_link_icon( $key, $homepage, $label ) {
 
 	$error = new WP_Error( 'doujin_profile_icon_not_found', "アイコンが見つかりませんでした ({$homepage})。" );
 	foreach ( IconSource::candidates( $html, $base ) as $candidate ) {
-		$id = doujin_profile_download_link_icon( $candidate, $key, $label );
+		$id = download_link_icon( $candidate, $key, $label );
 		if ( ! is_wp_error( $id ) ) {
 			return $id;
 		}
@@ -141,7 +137,7 @@ function doujin_profile_fetch_link_icon( $key, $homepage, $label ) {
  * @param string $label 添付のタイトル。
  * @return int|WP_Error 添付 ID。
  */
-function doujin_profile_download_link_icon( $url, $key, $label ) {
+function download_link_icon( $url, $key, $label ) {
 	require_once ABSPATH . 'wp-admin/includes/file.php';
 
 	$tmp = wp_tempnam( 'doujin-profile-icon' );
@@ -155,14 +151,14 @@ function doujin_profile_download_link_icon( $url, $key, $label ) {
 			'redirection'         => 3,
 			'stream'              => true,
 			'filename'            => $tmp,
-			'limit_response_size' => DOUJIN_PROFILE_ICON_BYTES,
-			'user-agent'          => doujin_profile_icon_user_agent(),
+			'limit_response_size' => ICON_BYTES,
+			'user-agent'          => icon_user_agent(),
 		)
 	);
 	$code    = is_wp_error( $response ) ? 0 : (int) wp_remote_retrieve_response_code( $response );
 	$type    = is_wp_error( $response ) ? '' : strtolower( (string) wp_remote_retrieve_header( $response, 'content-type' ) );
 	$failure = ImageResponse::failure( $code, $type );
-	$ext     = doujin_profile_icon_extension( $type );
+	$ext     = icon_extension( $type );
 	if ( $failure || '' === $ext || ! filesize( $tmp ) ) {
 		@unlink( $tmp ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 		return $failure
@@ -171,11 +167,11 @@ function doujin_profile_download_link_icon( $url, $key, $label ) {
 	}
 
 	$name = 'doujin-profile-icon-' . sanitize_title( str_replace( ':', '-', $key ) ) . '.' . $ext;
-	add_filter( 'wp_check_filetype_and_ext', 'doujin_profile_allow_ico', 10, 3 );
-	$id = doujin_profile_attach_file( $tmp, $name, 0, $label );
-	remove_filter( 'wp_check_filetype_and_ext', 'doujin_profile_allow_ico', 10 );
+	add_filter( 'wp_check_filetype_and_ext', __NAMESPACE__ . '\\allow_ico', 10, 3 );
+	$id = attach_file( $tmp, $name, 0, $label );
+	remove_filter( 'wp_check_filetype_and_ext', __NAMESPACE__ . '\\allow_ico', 10 );
 	if ( ! is_wp_error( $id ) ) {
-		update_post_meta( $id, DOUJIN_PROFILE_SOURCE_URL_META, esc_url_raw( $url ) );
+		update_post_meta( $id, SOURCE_URL_META, esc_url_raw( $url ) );
 	}
 
 	return $id;
@@ -190,7 +186,7 @@ function doujin_profile_download_link_icon( $url, $key, $label ) {
  * @param string $filename ファイル名。
  * @return array
  */
-function doujin_profile_allow_ico( $data, $file, $filename ) {
+function allow_ico( $data, $file, $filename ) {
 	if ( empty( $data['ext'] ) && preg_match( '/\.ico$/i', (string) $filename ) && in_array( wp_get_image_mime( $file ), array( 'image/vnd.microsoft.icon', 'image/x-icon' ), true ) ) {
 		return array(
 			'ext'             => 'ico',
@@ -208,7 +204,7 @@ function doujin_profile_allow_ico( $data, $file, $filename ) {
  * @param string $type Content-Type (小文字)。
  * @return string 置けなければ空。
  */
-function doujin_profile_icon_extension( $type ) {
+function icon_extension( $type ) {
 	$type = trim( explode( ';', $type )[0] );
 	$map  = array(
 		'image/png'                => 'png',
@@ -227,28 +223,18 @@ function doujin_profile_icon_extension( $type ) {
  *
  * @return string
  */
-function doujin_profile_icon_user_agent() {
+function icon_user_agent() {
 	return 'Mozilla/5.0 (compatible; doujin-profile; +' . network_home_url( '/' ) . ')';
 }
 
 /**
- * リンク集が保存されたら、アイコンがまだ無いものを取る (マイページの保存・wp dp import)。失敗しても保存は止めない。
- *
- * @param mixed $old_value 前の値 (使わない)。
- * @param mixed $value     新しい値。
+ * 販売サイトのサークルページかソーシャルアカウントが保存されたら、アイコンがまだ無いものを取る (マイページの保存・wp dp import)。
+ * 失敗しても保存は止めない。
  */
-function doujin_profile_link_icons_on_update( $old_value, $value ) {
-	doujin_profile_fetch_link_icons( $value );
+function fetch_link_icons_on_save(): void {
+	fetch_link_icons();
 }
-add_action( 'update_option_doujin_profile_links', 'doujin_profile_link_icons_on_update', 10, 2 );
-
-/**
- * 初めてリンク集が保存されたとき (add_option)。
- *
- * @param string $option 設定名 (使わない)。
- * @param mixed  $value  値。
- */
-function doujin_profile_link_icons_on_add( $option, $value ) {
-	doujin_profile_fetch_link_icons( $value );
+foreach ( array( CIRCLE_PAGES_OPTION, SOCIAL_ACCOUNTS_OPTION ) as $links_option ) {
+	add_action( "add_option_{$links_option}", __NAMESPACE__ . '\\fetch_link_icons_on_save', 10, 0 );
+	add_action( "update_option_{$links_option}", __NAMESPACE__ . '\\fetch_link_icons_on_save', 10, 0 );
 }
-add_action( 'add_option_doujin_profile_links', 'doujin_profile_link_icons_on_add', 10, 2 );

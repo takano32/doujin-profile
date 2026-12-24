@@ -10,7 +10,7 @@ use WP_Error;
  */
 final class LinkIconsTest extends IntegrationTestCase {
 
-	/** @var mixed 試験の前のリンク集。 */
+	/** @var array 試験の前のリンク (設定名 → 値)。 */
 	private $links;
 
 	/** @var string[] 取りに行った URL。 */
@@ -25,7 +25,7 @@ final class LinkIconsTest extends IntegrationTestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		$this->useSite();
-		$this->links = get_option( 'doujin_profile_links' );
+		$this->links = array( 'doujin_profile_circle_pages' => get_option( 'doujin_profile_circle_pages' ), 'doujin_profile_social_accounts' => get_option( 'doujin_profile_social_accounts' ) );
 		$this->png   = self::makePng();
 		$this->http  = array();
 		$this->stub  = function ( $pre, $args, $url ) {
@@ -38,14 +38,16 @@ final class LinkIconsTest extends IntegrationTestCase {
 	protected function tearDown(): void {
 		remove_filter( 'pre_http_request', $this->stub, 10 );
 		$this->forgetIcons();
-		update_option( 'doujin_profile_links', $this->links );
+		foreach ( $this->links as $name => $value ) {
+			update_option( $name, $value );
+		}
 		$this->forgetIcons(); // 戻した保存でまた取りに行った分 (外には出ないので失敗だけ) も消す
 		@unlink( $this->png ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 		parent::tearDown();
 	}
 
 	private function forgetIcons(): void {
-		foreach ( doujin_profile_link_icons() as $id ) {
+		foreach ( \DoujinProfile\link_icons() as $id ) {
 			wp_delete_attachment( $id, true );
 		}
 		delete_option( 'doujin_profile_link_icons' );
@@ -116,20 +118,10 @@ final class LinkIconsTest extends IntegrationTestCase {
 	}
 
 	public function test_saving_links_fetches_icons_and_cards_show_them(): void {
-		update_option(
-			'doujin_profile_links',
-			array(
-				'shops'    => array(
-					array( 'service' => 'fanza', 'url' => 'https://al.fanza.co.jp/?lurl=x', 'label' => '', 'sponsored' => true ),
-					array( 'service' => 'booth', 'url' => 'https://example.booth.pm/', 'label' => '', 'sponsored' => false ),
-				),
-				'accounts' => array(
-					array( 'service' => 'x', 'url' => 'https://x.com/example', 'label' => '', 'sponsored' => false ),
-				),
-			)
-		);
+		update_option( 'doujin_profile_circle_pages', array( array( 'shop' => 'fanza', 'url' => 'https://al.fanza.co.jp/?lurl=x', 'sponsored' => true ), array( 'shop' => 'booth', 'url' => 'https://example.booth.pm/' ) ) );
+		update_option( 'doujin_profile_social_accounts', array( array( 'service' => 'x', 'url' => 'https://x.com/example' ) ) );
 
-		$icons = doujin_profile_link_icons();
+		$icons = \DoujinProfile\link_icons();
 		$this->assertSame( array( 'fanza', 'x' ), array_keys( $icons ) );
 		$this->assertContains( 'https://abs.example/x-192.png', $this->http );
 		$this->assertNotContains( 'https://x.com/favicon.ico', $this->http, 'よい候補が取れたら先は試さない' );
@@ -151,14 +143,14 @@ final class LinkIconsTest extends IntegrationTestCase {
 
 		// 同じリンク集をもう一度保存しても、取り直さない。
 		$this->http = array();
-		doujin_profile_fetch_link_icons( get_option( 'doujin_profile_links' ) );
+		\DoujinProfile\fetch_link_icons();
 		$this->assertSame( array( 'https://booth.pm/', 'https://booth.pm/favicon.ico' ), $this->http, '取れていない BOOTH だけをもう一度試す' );
 
 		// 取り直すと、前のアイコンは消して入れ替える。
 		$old     = $icons['x'];
-		$results = doujin_profile_fetch_link_icons( get_option( 'doujin_profile_links' ), true );
+		$results = \DoujinProfile\fetch_link_icons( true );
 		$this->assertInstanceOf( WP_Error::class, $results['booth'] );
-		$this->assertNotSame( $old, doujin_profile_link_icons()['x'] );
+		$this->assertNotSame( $old, \DoujinProfile\link_icons()['x'] );
 		$this->assertNull( get_post( $old ) );
 	}
 }

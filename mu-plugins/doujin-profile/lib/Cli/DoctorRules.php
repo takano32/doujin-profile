@@ -3,12 +3,14 @@
  * 点検 (wp dp doctor) の判定のうち、WordPress を読まなくても決まるもの。読むのは糊 (includes/cli/doctor.php)。
  */
 
+declare( strict_types=1 );
+
 namespace DoujinProfile\Cli;
 
 final class DoctorRules {
 
 	/** アップロードを許してよい形式 (画像だけ)。 */
-	public const IMAGE_TYPES = array( 'jpg', 'jpeg', 'jpe', 'png', 'gif', 'webp', 'avif', 'heic', 'heif', 'svg', 'bmp', 'tif', 'tiff', 'ico' );
+	public const array IMAGE_TYPES = array( 'jpg', 'jpeg', 'jpe', 'png', 'gif', 'webp', 'avif', 'heic', 'heif', 'svg', 'bmp', 'tif', 'tiff', 'ico' );
 
 	/**
 	 * ネットワーク設定 upload_filetypes のうち、画像でない形式。
@@ -51,17 +53,14 @@ final class DoctorRules {
 	}
 
 	/**
-	 * 書き換え規則に分類 artist (/artist/<slug>/) が入っているか。
+	 * 書き換え規則に、作家のページ (/artist/<slug>/ → いまの分類の名前) が入っているか。
 	 *
-	 * @param mixed $rules rewrite_rules の値。
-	 * @return bool
+	 * @param mixed  $rules    rewrite_rules の値。
+	 * @param string $taxonomy 作家の分類の名前。
 	 */
-	public static function hasArtistRules( $rules ): bool {
-		if ( ! is_array( $rules ) ) {
-			return false;
-		}
-		foreach ( array_keys( $rules ) as $key ) {
-			if ( str_starts_with( (string) $key, 'artist/' ) ) {
+	public static function hasArtistRules( mixed $rules, string $taxonomy ): bool {
+		foreach ( is_array( $rules ) ? $rules : array() as $pattern => $query ) {
+			if ( str_starts_with( (string) $pattern, 'artist/' ) && str_contains( (string) $query, "{$taxonomy}=" ) ) {
 				return true;
 			}
 		}
@@ -87,7 +86,7 @@ final class DoctorRules {
 	 * @param mixed  $gmt_offset      設定 gmt_offset (そのまま)。
 	 * @return string
 	 */
-	public static function timezoneLabel( string $timezone_string, $gmt_offset ): string {
+	public static function timezoneLabel( string $timezone_string, mixed $gmt_offset ): string {
 		return '' !== $timezone_string ? $timezone_string : 'UTC' . $gmt_offset;
 	}
 
@@ -107,20 +106,20 @@ final class DoctorRules {
 	 *
 	 * @param array $counts   状態ごとの数 (array_count_values の結果)。
 	 * @param int   $total    作品の数。
-	 * @param int   $upcoming 予告の数。
-	 * @param int   $no_cover 書影なしの数。
+	 * @param int   $upcoming すべての販売サイトで発売前の作品の数。
+	 * @param int   $no_cover パッケージ画像なしの数。
 	 * @return string
 	 */
 	public static function worksSummary( array $counts, int $total, int $upcoming, int $no_cover ): string {
 		return sprintf(
-			'作品 %d 件 (公開 %d・予約 %d・下書き %d・予告 %d・書影なし %d)%s',
+			'作品 %d 件 (公開 %d・予約 %d・下書き %d・予告 %d・パッケージ画像なし %d)%s',
 			$total,
 			$counts['publish'] ?? 0,
 			$counts['future'] ?? 0,
 			( $counts['draft'] ?? 0 ) + ( $counts['pending'] ?? 0 ) + ( $counts['private'] ?? 0 ),
 			$upcoming,
 			$no_cover,
-			$upcoming ? '。予告の公開日時は最後に保存した時刻 (予告どうしの並びは保存順。spec §6.0)' : ''
+			$upcoming ? '。予告は、発売が近い順に先頭へ並ぶ' : ''
 		);
 	}
 }

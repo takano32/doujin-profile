@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { importPath, importedIds, samplesNotice } from './import';
+import { importPath, importedIds, readNotice, samplesNotice } from './import';
 
 describe( 'importPath', () => {
 	it( '%d に作品の ID を入れる', () => {
@@ -33,5 +33,14 @@ describe( 'samplesNotice', () => {
 
 	it( '枚数が 0 なら null', () => {
 		expect( samplesNotice( { done: 0, total: 0, full: false, max: 80 } ) ).toBeNull();
+	} );
+} );
+
+describe( 'readNotice', () => {
+	it( '読めた・残した・決まっていない・読めなかった', () => {
+		expect( readNotice( { release_at: 'x' }, true, 'DLsite' ) ).toContain( '読みました' );
+		expect( readNotice( { release_at: 'x' }, false, 'DLsite' ) ).toContain( '残しています' );
+		expect( readNotice( { release_at: '', undecided: true }, false, 'FANZA' ) ).toContain( 'まだ決まっていません' );
+		expect( readNotice( { release_at: '' }, false, 'FANZA' ) ).toContain( '手で入れてください' );
 	} );
 } );

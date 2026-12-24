@@ -1,5 +1,5 @@
 /**
- * 書影 (アイキャッチ画像)。ドロップ / メディアから選ぶ (spec §8.3)。店からの取り込みは import.js。
+ * パッケージ画像 (アイキャッチ画像)。ドロップ / メディアから選ぶ (spec §8.3)。販売サイトからの取り込みは import.js。
  */
 
 import { useState } from '@wordpress/element';
@@ -42,8 +42,8 @@ export function CoverField( { workId, value, onChange, disabled } ) {
 		<BaseControl
 			__nextHasNoMarginBottom
 			id="doujin-profile-cover"
-			label="書影"
-			help="表紙の画像。ここにドロップするか、メディアから選びます。販売先に商品 ID を入れると、その店から取り込めます。"
+			label="パッケージ画像"
+			help="作品を代表する画像。ここにドロップするか、メディアから選びます。販売先に商品 ID を入れると、その販売サイトから取り込めます。"
 		>
 			<StatusNotice notice={ notice } onRemove={ clearNotice } />
 			<div className="doujin-profile-cover-field">
@@ -51,13 +51,13 @@ export function CoverField( { workId, value, onChange, disabled } ) {
 				<div className="doujin-profile-cover-preview">
 					{ busy && <Spinner /> }
 					{ ! busy && value > 0 && ( thumbnailUrl( media, 'medium' ) ? <img src={ thumbnailUrl( media, 'medium' ) } alt="" /> : <Spinner /> ) }
-					{ ! busy && ! value && <span className="description">書影はまだありません</span> }
+					{ ! busy && ! value && <span className="description">パッケージ画像はまだありません</span> }
 				</div>
 				<div className="doujin-profile-actions">
 					<MediaUpload
 						allowedTypes={ [ 'image' ] }
 						value={ value || undefined }
-						title="書影の画像"
+						title="パッケージ画像"
 						onSelect={ ( attachment ) => {
 							adoptAttachment( attachment, workId );
 							onChange( attachment.id );

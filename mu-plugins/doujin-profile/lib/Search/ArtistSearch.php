@@ -3,6 +3,8 @@
  * サイト内検索で作家名でも当たる手当て (spec §6.0。T31.2) の SQL の組み立て。用語の検索は糊。
  */
 
+declare( strict_types=1 );
+
 namespace DoujinProfile\Search;
 
 final class ArtistSearch {

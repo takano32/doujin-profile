@@ -11,6 +11,8 @@
  * 見出しの id (works・shops・accounts) は、子テーマのヘッダのメニューの飛び先。固定ページに入れて「ホームページの表示」に設定する (§6.1)。
  */
 
+namespace DoujinProfile;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -20,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @return string
  */
-function doujin_profile_pattern_profile_header() {
+function pattern_profile_header() {
 	return <<<'HTML'
 <!-- wp:group {"layout":{"type":"constrained"}} -->
 <div class="wp-block-group"><!-- wp:site-logo {"width":120,"shouldSyncIcon":true,"align":"center"} /-->
@@ -37,8 +39,8 @@ HTML;
  *
  * @return string
  */
-function doujin_profile_pattern_front_page() {
-	return doujin_profile_pattern_profile_header() . "\n\n" . <<<'HTML'
+function pattern_front_page() {
+	return pattern_profile_header() . "\n\n" . <<<'HTML'
 <!-- wp:heading {"textAlign":"center","anchor":"works"} -->
 <h2 class="wp-block-heading has-text-align-center" id="works">作品</h2>
 <!-- /wp:heading -->
@@ -82,7 +84,7 @@ HTML;
 /**
  * パターンのカテゴリ「サークル紹介」と 2 つのパターンを登録する。
  */
-function doujin_profile_register_patterns() {
+function register_patterns() {
 	register_block_pattern_category( 'doujin-profile', array( 'label' => 'サークル紹介' ) );
 
 	register_block_pattern(
@@ -91,7 +93,7 @@ function doujin_profile_register_patterns() {
 			'title'       => 'プロフィールの見出し',
 			'description' => 'アイコン・サークル名・リード文 (サイトのアイコン・タイトル・キャッチフレーズ)。',
 			'categories'  => array( 'doujin-profile' ),
-			'content'     => doujin_profile_pattern_profile_header(),
+			'content'     => pattern_profile_header(),
 		)
 	);
 
@@ -103,8 +105,8 @@ function doujin_profile_register_patterns() {
 			'categories'  => array( 'doujin-profile' ),
 			'blockTypes'  => array( 'core/post-content' ),
 			'postTypes'   => array( 'page' ),
-			'content'     => doujin_profile_pattern_front_page(),
+			'content'     => pattern_front_page(),
 		)
 	);
 }
-add_action( 'init', 'doujin_profile_register_patterns' );
+add_action( 'init', __NAMESPACE__ . '\\register_patterns' );

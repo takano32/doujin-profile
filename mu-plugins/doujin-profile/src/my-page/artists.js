@@ -1,7 +1,7 @@
 /**
- * 作家 (分類 artist) の欄。候補つき・複数・その場で新規 (ブロックエディタのタグ欄と同じ流儀)。
+ * 作家 (分類 doujin_profile_artist) の欄。候補つき・複数・その場で新規 (ブロックエディタのタグ欄と同じ流儀)。
  *
- * 投稿には用語の ID の配列 (artist) で付く。無い名前は標準の REST (wp/v2/artist) で用語を作ってから付ける。
+ * 投稿には用語の ID の配列 (doujin_profile_artist) で付く。無い名前は標準の REST (wp/v2/doujin_profile_artist) で用語を作ってから付ける。
  */
 
 import { useState } from '@wordpress/element';
@@ -10,7 +10,7 @@ import { store as coreStore } from '@wordpress/core-data';
 import { FormTokenField } from '@wordpress/components';
 import { decodeEntities } from '@wordpress/html-entities';
 
-import { ensureArtist } from './artist-terms';
+import { ARTIST_TAXONOMY, ensureArtist } from './artist-terms';
 import { StatusNotice, useNotice } from './util';
 import { errorText } from './lib/errors';
 
@@ -33,7 +33,7 @@ const MESSAGES = {
  */
 export function ArtistField( { value, onChange, disabled } ) {
 	const ids = Array.isArray( value ) ? value : [];
-	const terms = useSelect( ( select ) => select( coreStore ).getEntityRecords( 'taxonomy', 'artist', TERMS_QUERY ) || EMPTY, [] );
+	const terms = useSelect( ( select ) => select( coreStore ).getEntityRecords( 'taxonomy', ARTIST_TAXONOMY, TERMS_QUERY ) || EMPTY, [] );
 	const [ pending, setPending ] = useState( [] ); // 作成中の名前 (作り終わるまで欄に出しておく)
 	const [ notice, setNotice, clearNotice ] = useNotice();
 
