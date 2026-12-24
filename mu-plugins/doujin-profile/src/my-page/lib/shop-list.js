@@ -8,6 +8,7 @@
  */
 
 import { normalizeId, readId } from './id-format';
+import { isHttpsUrl, urlProblem } from './url';
 
 const OTHER = 'other';
 
@@ -199,8 +200,8 @@ export function shopListProblem( entries, ctx ) {
 		if ( definition.productId && typed && ! id ) {
 			return `${ name } の商品 ID の形が違います (${ typed })。例: ${ definition.productId.example }`;
 		}
-		if ( ! id && url && ! /^https:\/\/\S+$/.test( url ) ) {
-			return `${ name } の URL は https:// から始まるように入れてください (${ url })。`;
+		if ( ! id && url && ! isHttpsUrl( url ) ) {
+			return urlProblem( `${ name } `, url );
 		}
 		if ( entry.release_at && ! /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test( entry.release_at ) ) {
 			return `${ name } の発売日時を確かめてください (年は 4 けた)。`;
@@ -234,7 +235,7 @@ export function productIdPatch( entry, text, ctx ) {
  * 持ち主が入れたものは変えない。待つあいだに番号が変わっていたら、販売先と題には触らない。
  *
  * @param {Object} work     いまの作品 (題・meta)。通信のあとに読み直したもの。
- * @param {Object} info     読んだ情報 (shop・product_id・release_at・title・featured_media)。
+ * @param {Object} info     読んだ情報 (shop・product_id・release_at・undecided・title・featured_media)。
  * @param {Object} ctx      このファイルの先頭。
  * @param {string} oldTitle 前に同じ販売サイトから読んで入れた題 (無ければ空)。
  * @return {{ edits: Object, matched: boolean }} editEntityRecord に渡す差分と、その番号の販売先がまだあるか。
@@ -249,8 +250,9 @@ export function productEdits( work, info, ctx, oldTitle = '' ) {
 
 	const entry = entries[ index ];
 	const isFree = entry.release_at ? entry.release_at_auto : entry.status_without_date !== 'released';
-	if ( info.release_at && isFree ) {
-		const filled = { ...entry, product_id: info.product_id, release_at: info.release_at, release_at_auto: true, status_without_date: '' };
+	if ( isFree && ( info.release_at || info.undecided ) ) {
+		// 日付がまだ決まっていない (「下旬」「未定」) なら、日時なしの予告中。
+		const filled = { ...entry, product_id: info.product_id, release_at: info.release_at || '', release_at_auto: !! info.release_at, status_without_date: info.release_at ? '' : 'upcoming' };
 		edits.meta = { doujin_profile_shops: entries.map( ( old, i ) => ( i === index ? filled : old ) ) };
 	}
 	const title = String( ( work && work.title ) || '' ).trim();

@@ -24,6 +24,7 @@ const RELEASE_HOOK = 'doujin_profile_release';
 const WORKS_ORDERBY = array(
 	'menu_order' => 'DESC',
 	'date'       => 'DESC',
+	'ID'         => 'DESC', // 同じ日の作品が、「さらに作品を見る」の前後で重なったり抜けたりしないように。
 );
 
 /**
@@ -88,6 +89,9 @@ function is_out_of_order( WP_Post $post, ShopList $shops ): bool {
  * 中身は変えないので、保存のあいだだけコアの kses を外す: WP-Cron にはログイン中のユーザがいないため、そのままだと本文が書き換わりうる。
  */
 function resave_work( int $post_id ): void {
+	// wp_update_post() は、キャッシュの投稿に重ねて全部の列を書く。古いキャッシュ (販売サイトを読んでいるあいだに、
+	// 持ち主が題や状態を保存した) で書くと元に戻してしまうので、読み直してから。
+	clean_post_cache( $post_id );
 	kses_remove_filters();
 	wp_update_post( array( 'ID' => $post_id ) );
 	kses_init(); // いまのユーザに合わせて掛け直す。

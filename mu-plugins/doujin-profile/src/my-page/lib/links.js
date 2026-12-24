@@ -6,6 +6,7 @@
  */
 
 import { normalizeId } from './id-format';
+import { isHttpsUrl, urlProblem } from './url';
 
 export const EMPTY_CIRCLE_PAGE = { shop: 'other', circle_id: '', url: '', label: '', sponsored: false };
 export const EMPTY_SOCIAL_ACCOUNT = { service: 'other', url: '', label: '' };
@@ -58,8 +59,8 @@ export function linksProblem( rows, where, definitions = {} ) {
 		if ( format && row.circle_id && ! normalizeId( format, row.circle_id ) ) {
 			return `${ where }の ${ definitions[ row.shop ].name } のサークル ID の形が違います (${ row.circle_id })。例: ${ format.example }`;
 		}
-		if ( ! row.circle_id && url && ! /^https:\/\/\S+$/.test( url ) ) {
-			return `${ where }の URL は https:// から始まるように入れてください (${ url })。`;
+		if ( ! row.circle_id && url && ! isHttpsUrl( url ) ) {
+			return urlProblem( where, url );
 		}
 	}
 	return null;

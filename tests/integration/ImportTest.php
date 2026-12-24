@@ -211,6 +211,46 @@ final class ImportTest extends IntegrationTestCase {
 		$this->assertSame( 1, get_post( $this->work )->menu_order );
 	}
 
+	/** 販売サイトを読んでいるあいだに、持ち主がマイページで保存しても、それを元に戻さない。 */
+	public function test_owner_edits_during_the_check_are_kept(): void {
+		wp_update_post( array( 'ID' => $this->work, 'post_status' => 'publish', 'post_title' => '前の題', 'meta_input' => array( 'doujin_profile_shops' => array( array( 'shop' => 'dlsite', 'product_id' => 'RJ00000004' ), array( 'shop' => 'dlsite', 'product_id' => 'RJ01634826' ) ) ) ) );
+		$edited = false;
+		$owner  = function ( $pre ) use ( &$edited ) {
+			if ( ! $edited ) {
+				$edited = true;
+				// 別のプロセスの保存: DB だけが変わり、こちらのキャッシュは古いまま。
+				global $wpdb;
+				$mine = \DoujinProfile\sanitize_shops( array( array( 'shop' => 'dlsite', 'product_id' => 'RJ00000004' ), array( 'shop' => 'dlsite', 'product_id' => 'RJ01634826', 'release_at' => '2099-01-01' ), array( 'shop' => 'booth', 'url' => 'https://b/' ) ) );
+				$wpdb->update( $wpdb->posts, array( 'post_title' => '持ち主の題', 'post_status' => 'draft' ), array( 'ID' => $this->work ) );
+				$wpdb->update( $wpdb->postmeta, array( 'meta_value' => serialize( $mine ) ), array( 'post_id' => $this->work, 'meta_key' => 'doujin_profile_shops' ) ); // phpcs:ignore
+			}
+			return $pre;
+		};
+		add_filter( 'pre_http_request', $owner, 5 );
+		\DoujinProfile\on_release( $this->work );
+		remove_filter( 'pre_http_request', $owner, 5 );
+
+		clean_post_cache( $this->work );
+		$shops = get_post_meta( $this->work, 'doujin_profile_shops', true );
+		$this->assertTrue( $edited );
+		$this->assertSame( array( '持ち主の題', 'draft' ), array( get_the_title( $this->work ), get_post_status( $this->work ) ) );
+		$this->assertSame( array( '2026-12-26T00:00:00+09:00', '2099-01-01T00:00:00+09:00', '' ), array_column( $shops, 'release_at' ), '読んだ日時は、まだ未入力の販売先にだけ入る' );
+		$this->assertSame( 'https://b/', $shops[2]['url'] );
+	}
+
+	/** 販売サイトで日付が決まっていない商品を、日時を入れずに保存していたら、日時なしの予告中にする。 */
+	public function test_undecided_products_become_upcoming(): void {
+		$this->announce = str_replace( array( '発売予定日', '2026年12月26日' ), array( '発売予定時期', '2099年5月下旬' ), $this->announce );
+		$ids            = array( array( 'shop' => 'dlsite', 'product_id' => 'RJ00000004' ) );
+		wp_update_post( array( 'ID' => $this->work, 'post_status' => 'publish', 'meta_input' => array( 'doujin_profile_shops' => $ids ) ) );
+		\DoujinProfile\check_all_releases();
+		$this->assertSame( 'upcoming', get_post_meta( $this->work, 'doujin_profile_shops', true )[0]['status_without_date'] );
+
+		update_post_meta( $this->work, 'doujin_profile_shops', array( $ids[0] + array( 'status_without_date' => 'released' ) ) );
+		\DoujinProfile\check_all_releases();
+		$this->assertSame( 'released', get_post_meta( $this->work, 'doujin_profile_shops', true )[0]['status_without_date'], '持ち主が選んだ「発売済み」は変えない' );
+	}
+
 	public function test_replacing_the_cover_deletes_the_previous_imported_one(): void {
 		$first = $this->rest( 'POST', "/doujin-profile/v1/works/{$this->work}/cover", array( 'shop' => 'dlsite', 'product_id' => 'RJ01634826' ) )->get_data()['featured_media'];
 		$this->assertGreaterThan( 0, $first );

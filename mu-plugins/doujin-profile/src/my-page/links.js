@@ -8,7 +8,6 @@ import { Button, Card, CardBody, CardHeader, Spinner, TextControl } from '@wordp
 
 import { data, StatusNotice } from './util';
 import { CirclePagesField, SocialAccountsField } from './circle-links';
-import { cleanCirclePages, cleanSocialAccounts, linksProblem } from './lib/links';
 import { useSiteSave } from './site';
 
 export function LinksCard() {
@@ -18,19 +17,7 @@ export function LinksCard() {
 	const [ affiliateIds, setAffiliateIds ] = useEntityProp( 'root', 'site', 'doujin_profile_affiliate_ids' );
 	const ids = affiliateIds && typeof affiliateIds === 'object' ? affiliateIds : {};
 
-	const beforeSave = () => {
-		const badId = Object.values( ids ).find( ( id ) => ! /^[A-Za-z0-9_-]{0,60}$/.test( id ) );
-		const problem =
-			( badId !== undefined && `アフィリエイト ID に使えない文字があります (${ badId })。` ) ||
-			linksProblem( circlePages, '「販売ページ」', definitions ) ||
-			linksProblem( socialAccounts, '「お知らせ・活動情報」' );
-		if ( ! problem ) {
-			setCirclePages( cleanCirclePages( circlePages ) ); // 足しただけの行は落として保存する。
-			setSocialAccounts( cleanSocialAccounts( socialAccounts ) );
-		}
-		return problem || null;
-	};
-	const { isLoaded, hasEdits, isSaving, save, notice, clearNotice } = useSiteSave( beforeSave );
+	const { isLoaded, hasEdits, isSaving, save, notice, clearNotice } = useSiteSave();
 
 	return (
 		<Card>

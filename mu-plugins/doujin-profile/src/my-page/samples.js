@@ -11,7 +11,7 @@ import { MediaUpload } from '@wordpress/media-utils';
 import { BaseControl, Button, DropZone, Spinner } from '@wordpress/components';
 
 import { data, StatusNotice, useNotice } from './util';
-import { appendUnique, move } from './lib/list';
+import { move } from './lib/list';
 import { sortByFileName, thumbnailUrl } from './lib/media';
 import { adoptAttachment, uploadImages, useAttachments } from './media';
 import { useSortable } from './sortable';
@@ -21,9 +21,10 @@ import { useSortable } from './sortable';
  * @param {number}   props.workId   作品の投稿 ID。
  * @param {number[]} props.ids      添付 ID の並び。
  * @param {Function} props.onChange 新しい並びを受け取る。
+ * @param {Function} props.onAppend 足す添付 ID を受け取り、足したあとの並びを返す。
  * @param {boolean}  props.disabled 保存中など。
  */
-export function SamplesField( { workId, ids, onChange, disabled } ) {
+export function SamplesField( { workId, ids, onChange, onAppend, disabled } ) {
 	const list = Array.isArray( ids ) ? ids : [];
 	const max = data.maxSamplePages || 80;
 	const { byId } = useAttachments( list );
@@ -33,13 +34,12 @@ export function SamplesField( { workId, ids, onChange, disabled } ) {
 	const fileInput = useRef( null ); // 「ファイルを選んで追加」。複数選択を確かに付けるため、自前の <input type="file" multiple>。
 	const locked = disabled || busy;
 
-	// 重複を除いて末尾に足す。上限を超える分は捨てて知らせる。
+	// 上げているあいだに並べ替えや取り込みがあっても消さないよう、いまの並びに足すのは親がする。上限を超えた分は知らせる。
 	const append = ( newIds ) => {
-		const { list: next, overflow } = appendUnique( list, newIds, max );
-		if ( overflow ) {
+		const next = onAppend( newIds );
+		if ( newIds.some( ( id ) => ! next.includes( id ) ) ) {
 			setNotice( { status: 'warning', text: `サンプルは ${ max } ページまでです。超えた分は入れていません。` } );
 		}
-		onChange( next );
 	};
 
 	const upload = async ( files ) => {

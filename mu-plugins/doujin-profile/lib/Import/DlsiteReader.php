@@ -46,12 +46,7 @@ final readonly class DlsiteReader implements ProductReader {
 			return ProductFailure::http( 'DLsite', $response->status );
 		}
 		$json = json_decode( $response->body, true );
-		$info = is_array( $json ) && is_array( $json[0] ?? null ) ? $this->released( $json[0] ) : $this->announced( $productId );
-		if ( $info instanceof ProductInfo && '' === $info->coverUrl ) {
-			return new Failure( 'doujin_profile_bad_image_url', 'DLsite の画像の置き場所が想定と違うため、取り込みを中止しました。画像を手でドロップしてください。', 502 );
-		}
-
-		return $info;
+		return is_array( $json ) && is_array( $json[0] ?? null ) ? $this->released( $json[0] ) : $this->announced( $productId );
 	}
 
 	/**

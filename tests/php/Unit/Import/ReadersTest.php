@@ -104,7 +104,9 @@ final class ReadersTest extends TestCase {
 
 	public function test_dlsite_failures(): void {
 		$this->assertSame( 'doujin_profile_not_found', $this->dlsite( array(), 200, new HttpResponse( 404 ) )->code );
-		$this->assertSame( 'doujin_profile_bad_image_url', $this->dlsite( $this->work( array( 'image_main' => array( 'url' => '//img.dlsite.jp.evil.example/a.jpg' ) ) ) )->code );
+		$foreign = $this->dlsite( $this->work( array( 'image_main' => array( 'url' => '//img.dlsite.jp.evil.example/a.jpg' ) ) ) );
+		$this->assertSame( '', $foreign->coverUrl, '決まったホストの画像だけ' );
+		$this->assertNotNull( $foreign->releaseAt, '画像が読めなくても、発売日時は読める' );
 		$this->assertStringContainsString( 'DLsite から商品情報を取れませんでした (HTTP 503)', $this->dlsite( array(), 503 )->message );
 		$this->assertStringContainsString( 'DLsite に接続できませんでした', $this->dlsite( array() )->message, '予告ページにつながらない' );
 		$sparse = $this->dlsite( $this->work( array( 'work_name' => null, 'regist_date' => 'bad', 'image_samples' => 'nope', 'creaters' => array() ) ) );

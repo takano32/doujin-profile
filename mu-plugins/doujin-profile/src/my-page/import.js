@@ -38,7 +38,7 @@ export function readProduct( workId, shop, productId ) {
  * @param {string}   props.productId     商品 ID (形は検査済み)。
  * @param {string}   props.name          販売サイトの名前。
  * @param {Function} props.onProduct     読んだ情報 (パッケージ画像の取り込みの応答) を受け取る。
- * @param {Function} props.onSamplePages 取り込んだサンプルのページの添付 ID を受け取り、足したあとの枚数を返す。
+ * @param {Function} props.onSamplePages 取り込んだサンプルのページの添付 ID を受け取り、足したあとの並びを返す。
  * @param {boolean}  props.disabled      保存中など。
  */
 export function ImportButtons( { workId, title, shop, productId, name, onProduct, onSamplePages, disabled } ) {
@@ -50,8 +50,9 @@ export function ImportButtons( { workId, title, shop, productId, name, onProduct
 	const locked = disabled || !! busy;
 	const common = { shop, product_id: productId, title: String( title || '' ).trim() };
 
-	// 欄が消えたら (作品を閉じた・番号を消した)、サンプルの続きを取らない。
-	useEffect( () => () => ( cancelled.current = true ), [] );
+	// 欄が消えたら (作品を閉じた・番号を変えた)、サンプルの続きを取らず、取っている途中の 1 枚も足さない。
+	const gone = useRef( false );
+	useEffect( () => () => ( gone.current = true ), [] );
 
 	const importCover = async () => {
 		setBusy( 'cover' );
@@ -63,7 +64,7 @@ export function ImportButtons( { workId, title, shop, productId, name, onProduct
 				data: common,
 			} );
 			onProduct( result );
-			setNotice( { status: 'success', text: 'パッケージ画像を取り込みました。内容を確かめて「保存」を押してください。' } );
+			setNotice( { status: 'success', text: 'パッケージ画像を取り込んで、この作品に付けました。ほかの欄も変わっていたら「保存」を押してください。' } );
 		} catch ( error ) {
 			setNotice( { status: 'error', text: errorText( error, '取り込めませんでした。しばらくしてからもう一度お試しください。' ) } );
 		}
@@ -85,17 +86,18 @@ export function ImportButtons( { workId, title, shop, productId, name, onProduct
 				setNotice( { status: 'warning', text: 'この作品のサンプル画像は見つかりませんでした。' } );
 			}
 			// 別の販売サイトから取り込んだページなどがあると、同じページが重なる。
-			const others = onSamplePages( [] ) - importedIds( pages ).length;
+			const imported = importedIds( pages );
+			const others = onSamplePages( [] ).filter( ( id ) => ! imported.includes( id ) ).length;
 			// eslint-disable-next-line no-alert
 			if ( total && others > 0 && ! window.confirm( `サンプルには、もう ${ others } ページ入っています。続けて ${ total } ページを足しますか？\n(同じページが重なるときは、あとで外してください)` ) ) {
 				total = 0;
 				pages.length = 0;
 			}
 			// 取り込み済みの分はそのまま並びに足し、残りを 1 枚ずつ取る。
-			let count = onSamplePages( importedIds( pages ) );
+			let count = onSamplePages( importedIds( pages ) ).length;
 			let full = false;
 			for ( const page of pages ) {
-				if ( cancelled.current ) {
+				if ( cancelled.current || gone.current ) {
 					break;
 				}
 				if ( ! page.attachment_id ) {
@@ -104,7 +106,10 @@ export function ImportButtons( { workId, title, shop, productId, name, onProduct
 						break;
 					}
 					const result = await apiFetch( { path, method: 'POST', data: { ...common, index: page.index } } );
-					count = onSamplePages( [ result.attachment_id ] );
+					if ( gone.current ) {
+						break;
+					}
+					count = onSamplePages( [ result.attachment_id ] ).length;
 				}
 				done += 1;
 				setProgress( { done, total } );

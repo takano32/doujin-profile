@@ -55,7 +55,7 @@ export function WorkEditor( { id, onBack } ) {
 		},
 		[ id ]
 	);
-	const { editEntityRecord, saveEditedEntityRecord, deleteEntityRecord } = useDispatch( coreStore );
+	const { editEntityRecord, receiveEntityRecords, saveEditedEntityRecord, deleteEntityRecord } = useDispatch( coreStore );
 	const [ notice, setNotice, clearNotice ] = useNotice();
 	const ctx = useShopContext();
 	const fromShop = useRef( {} ); // 販売サイト → そこから読んで入れた題と作家 (その販売サイトの番号を直して読み直したら、これだけを替える)。
@@ -130,8 +130,12 @@ export function WorkEditor( { id, onBack } ) {
 	const current = () => registry.select( coreStore ).getEditedEntityRecord( 'postType', 'post', id );
 
 	// 販売サイトから読んだ情報 (shops.js・import.js)。待つあいだに入れた内容を消さないよう、閉じ込めた work ではなくストアの今の値に足す。
-	// アイキャッチはサーバが設定済み。販売先・題・作家は、空いている欄と、前に読んで入れたものだけを編集として受け、「保存」で書く。
+	// パッケージ画像はサーバがもう作品に付けたので、保存済みの値として受ける (そうしないと、元の画像に戻す編集が「変更なし」になる)。
+	// 販売先・題・作家は、空いている欄と、前に読んで入れたものだけを編集として受け、「保存」で書く。
 	const onProduct = ( info ) => {
+		if ( info.featured_media ) {
+			receiveEntityRecords( 'postType', 'post', { ...registry.select( coreStore ).getEntityRecord( 'postType', 'post', id ), featured_media: info.featured_media } );
+		}
 		const filled = ( fromShop.current[ info.shop ] = fromShop.current[ info.shop ] || {} );
 		const { edits, matched } = productEdits( current(), info, ctx, filled.title );
 		if ( Object.keys( edits ).length ) {
@@ -166,7 +170,7 @@ export function WorkEditor( { id, onBack } ) {
 	};
 
 	// サンプルの取り込み (import.js)。1 枚ずつ続けて届くので、閉じ込めた meta ではなくストアの今の並びに足す。
-	// まだ入っていない ID だけを末尾に足し、足したあとの枚数を返す (上限の判定は呼ぶ側)。
+	// まだ入っていない ID だけを末尾に足し、足したあとの並びを返す (上限の判定は呼ぶ側)。
 	const appendSamplePages = ( newIds ) => {
 		const now = current();
 		const list = ( now && now.meta && now.meta.doujin_profile_sample_pages ) || [];
@@ -174,7 +178,7 @@ export function WorkEditor( { id, onBack } ) {
 		if ( next.length !== list.length ) {
 			setMeta( 'doujin_profile_sample_pages', next );
 		}
-		return next.length;
+		return next;
 	};
 
 	const viewUrl = saved && saved.link ? ( isPublic ? saved.link : addQueryArgs( saved.link, { preview: true } ) ) : '';
@@ -227,6 +231,7 @@ export function WorkEditor( { id, onBack } ) {
 					workId={ id }
 					ids={ meta.doujin_profile_sample_pages || [] }
 					onChange={ ( ids ) => setMeta( 'doujin_profile_sample_pages', ids ) }
+					onAppend={ appendSamplePages }
 					disabled={ locked }
 				/>
 				<ToggleControl

@@ -354,3 +354,8 @@
 		grid-template-columns: repeat( 3, 1fr );
 	}
 }
+
+/* 欄の名前を大文字にしない (DLsite が DLSITE になる)。 */
+#doujin-profile-my-page .components-base-control__label {
+	text-transform: none;
+}

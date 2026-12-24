@@ -227,12 +227,26 @@ final class DataLayerTest extends IntegrationTestCase {
 		$this->assertSame( array( array( 'service' => 'x', 'url' => 'https://x.com/a', 'label' => '', 'sponsored' => false ) ), $links['accounts'] );
 	}
 
+	/** 移し替えていない作品は、古いキーがただ 1 つの中身。ほかの保存のついでに空で上書きしない。 */
+	public function test_works_that_were_not_migrated_keep_their_old_data(): void {
+		$id   = $this->insert( array( 'post_status' => 'publish' ) );
+		$link = array( array( 'service' => 'booth', 'url' => 'https://b/', 'label' => '', 'sponsored' => false ) );
+		update_post_meta( $id, 'doujin_shop_links', $link );
+		update_post_meta( $id, 'doujin_sample_ids', array( 7, 8 ) );
+		update_option( 'doujin_profile_affiliate_ids', array( 'fanza' => 'other-2', 'dlsite' => '' ) );
+		$this->assertSame( array( $link, array( 7, 8 ) ), array( get_post_meta( $id, 'doujin_shop_links', true ), get_post_meta( $id, 'doujin_sample_ids', true ) ) );
+
+		update_post_meta( $id, 'doujin_profile_shops', array( self::dlsite( '2026-01-10' ) ) );
+		$this->assertSame( array( 7, 8 ), get_post_meta( $id, 'doujin_sample_ids', true ), '販売先だけの保存で、サンプルを消さない' );
+	}
+
 	/** 入れ替える前から開いていたマイページの保存を、黙って捨てずに断る。 */
 	public function test_saves_from_an_old_screen_are_refused(): void {
 		$id    = $this->insert( array( 'post_status' => 'draft', 'post_title' => '前の題' ) );
 		$posts = $this->rest( 'POST', "/wp/v2/posts/{$id}", array( 'title' => '古い画面', 'meta' => array( 'doujin_shop_links' => array(), 'doujin_release_at' => '' ) ) );
 		$this->assertSame( array( 409, 'doujin_profile_old_screen' ), array( $posts->get_status(), $posts->get_data()['code'] ) );
 		$this->assertSame( '前の題', get_post( $id )->post_title, '題だけが変わったりしない' );
+		$this->assertSame( 409, $this->rest( 'POST', "/wp/v2/posts/{$id}", array( 'artist' => array( 5 ) ) )->get_status(), '作家だけの保存も' );
 		$this->assertSame( 409, $this->rest( 'POST', '/wp/v2/settings', array( 'doujin_profile_links' => array( 'shops' => array(), 'accounts' => array() ) ) )->get_status() );
 		$this->assertSame( 200, $this->rest( 'POST', "/wp/v2/posts/{$id}", array( 'title' => '新しい画面' ) )->get_status() );
 		$this->assertSame( 200, $this->rest( 'GET', "/wp/v2/posts/{$id}" )->get_status() );

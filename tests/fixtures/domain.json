@@ -1039,5 +1039,20 @@
 			"url": "https://dlaf.jp/maniax/dlaf/=/aid/ftsf2/url/https%3A%2F%2Fwww.dlsite.com%2Fmaniax%2Fcircle%2Fprofile%2F%3D%2Fmaker_id%2FRG25306.html%2F%3Futm_medium%3Daffiliate%26utm_campaign%3Dbnlink%26utm_content%3Dtext",
 			"product_id": ""
 		}
+	],
+	"https_urls": [
+		{ "url": "https://example.com/a?b=1&c=%20#d", "ok": true },
+		{ "url": " https://example.com/ ", "ok": true },
+		{ "url": "https://example.com", "ok": true },
+		{ "url": "https://example.com/日本語", "ok": true },
+		{ "url": "http://example.com/", "ok": false },
+		{ "url": "https://", "ok": false },
+		{ "url": "https:///www.example.com/", "ok": false },
+		{ "url": "https://example.com/L'amour", "ok": false },
+		{ "url": "https://example.com/\"><script>", "ok": false },
+		{ "url": "https://example.com/a b", "ok": false },
+		{ "url": "https://example.com/a\\b", "ok": false },
+		{ "url": "javascript:alert(1)", "ok": false },
+		{ "url": "", "ok": false }
 	]
 }

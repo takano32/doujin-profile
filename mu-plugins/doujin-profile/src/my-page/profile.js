@@ -23,7 +23,6 @@ import {
 } from '@wordpress/components';
 
 import { data, StatusNotice } from './util';
-import { cleanGa4Id, ga4Problem } from './lib/analytics';
 import { thumbnailUrl } from './lib/media';
 import { useSiteSave } from './site';
 
@@ -39,14 +38,7 @@ export function ProfileCard() {
 	};
 	const icon = useSelect( ( select ) => ( iconId ? select( coreStore ).getEntityRecord( 'postType', 'attachment', iconId ) : null ), [ iconId ] );
 	const [ ga4Id, setGa4Id ] = useEntityProp( 'root', 'site', 'doujin_profile_ga4_id' );
-	const beforeSave = () => {
-		const problem = ga4Problem( ga4Id );
-		if ( ! problem && ga4Id !== undefined && cleanGa4Id( ga4Id ) !== ga4Id ) {
-			setGa4Id( cleanGa4Id( ga4Id ) );
-		}
-		return problem;
-	};
-	const { isLoaded, hasEdits, isSaving, save, notice, clearNotice } = useSiteSave( beforeSave );
+	const { isLoaded, hasEdits, isSaving, save, notice, clearNotice } = useSiteSave();
 
 	// 準備中 → 公開 (T11)。true / false 以外 (古い本体で設定が無い) なら何も出さない。
 	const [ preparing, setPreparing ] = useEntityProp( 'root', 'site', 'doujin_profile_preparing' );

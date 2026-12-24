@@ -11,6 +11,7 @@ namespace DoujinProfile\Commands;
 use DoujinProfile\Cli\DoctorReport;
 use DoujinProfile\Cli\DoctorRules;
 use DoujinProfile\Cli\SiteJson;
+use DoujinProfile\Domain\Sample;
 use DoujinProfile\Domain\Shop;
 use DoujinProfile\Domain\Work;
 use WP_Block_Type_Registry;
@@ -270,7 +271,7 @@ final class Doctor {
 			}
 			$resave = static fn() => resave_work( $post->ID ); // 保存し直すだけ。並びは保存時のルール (includes/data/sorting.php) が決める。
 			$first  = $work->shops->firstReleaseAt();
-			$this->check( 'future' !== $post->post_status, "{$label} が予約 (future) になっていない", '販売先に発売日時を入れて保存する', count( $work->shops ) ? $resave : null );
+			$this->check( 'future' !== $post->post_status, "{$label} が予約 (future) になっていない", '販売先に発売日時を入れて保存する', is_out_of_order( $post, $work->shops ) ? $resave : null );
 			$this->check(
 				! is_out_of_order( $post, $work->shops ),
 				"{$label} の並びが販売先と合っている (最初の発売日時 " . ( $first ? $first->format( 'Y-m-d H:i' ) : 'なし' ) . "、いまの公開日時 {$post->post_date})",
@@ -315,9 +316,13 @@ final class Doctor {
 		$links = get_post_meta( $work->id, 'doujin_shop_links', true );
 		foreach ( is_array( $links ) ? $links : array() as $link ) {
 			$shop = Shop::fromArray( SiteJson::shopFromLink( $link ) );
-			if ( $shop && '' !== $shop->productId && ! in_array( $shop->identity(), $known, true ) ) {
-				$this->check( false, "{$label}: 前の版で入れた {$shop->definition->name} の {$shop->productId} が、販売先に入っている", 'マイページで販売先に足す (または移し替えをやり直す)' );
+			if ( $shop && ! in_array( $shop->identity(), $known, true ) ) {
+				$this->check( false, "{$label}: 前の版で入れた " . $shop->definition->name . ' の ' . ( '' !== $shop->productId ? $shop->productId : $shop->url ) . ' が、販売先に入っている', 'マイページで販売先に足して保存する' );
 			}
+		}
+		$pages = Sample::fromArray( get_post_meta( $work->id, 'doujin_sample_ids', true ) )->pages;
+		if ( $pages && $pages !== $work->sample->pages ) {
+			$this->check( false, "{$label}: 前の版で直したサンプルの並びが、いまの並びと同じ", 'マイページでサンプルを直して保存する' );
 		}
 	}
 

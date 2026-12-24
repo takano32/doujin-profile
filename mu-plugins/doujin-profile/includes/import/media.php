@@ -58,6 +58,9 @@ function imported_attachments( $post_id ) {
  * @return int|WP_Error 添付 ID。
  */
 function import_image( $image_url, $post_id, $title ) {
+	if ( '' === $image_url ) {
+		return new WP_Error( 'doujin_profile_bad_image_url', '画像の置き場所を読めませんでした。画像を手でドロップしてください。', array( 'status' => 502 ) );
+	}
 	$imported = imported_attachments( $post_id );
 	if ( isset( $imported[ $image_url ] ) ) {
 		return $imported[ $image_url ];

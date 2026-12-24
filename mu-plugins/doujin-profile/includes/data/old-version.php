@@ -15,6 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use DoujinProfile\Domain\CirclePage;
 use DoujinProfile\Domain\SocialAccount;
+use DoujinProfile\Parts\JapanTime;
 use DoujinProfile\Parts\Link;
 use WP_Error;
 use WP_REST_Request;
@@ -41,23 +42,25 @@ function write_old_work( int $post_id ): void {
 		return;
 	}
 
+	// 新しいキーがまだ無いもの (移し替えていない作品) は、古いキーがただ 1 つの中身なので、空で上書きしない。
+	if ( metadata_exists( 'post', $post_id, SAMPLE_PAGES_META ) ) {
+		update_post_meta( $post_id, 'doujin_sample_ids', $work->sample->pages );
+	}
+	if ( ! metadata_exists( 'post', $post_id, SHOPS_META ) ) {
+		return;
+	}
+
 	$affiliate_ids = circle()->affiliateIds;
 	$statuses      = $work->shops->statuses( time() );
 	$links         = array();
-	$first         = null;
 	foreach ( $work->shops as $i => $shop ) {
 		$link = $shop->link( $affiliate_ids, $statuses[ $i ] );
 		if ( $link ) {
 			$links[] = old_link( $shop->definition->key, $link, $shop->label );
 		}
-		if ( $shop->releaseAt && ( ! $first || $shop->releaseAt < $first ) ) {
-			$first = $shop->releaseAt;
-		}
 	}
-
 	update_post_meta( $post_id, 'doujin_shop_links', wp_slash( $links ) );
-	update_post_meta( $post_id, 'doujin_release_at', $first ? $first->format( 'Y-m-d\TH:i:sP' ) : '' );
-	update_post_meta( $post_id, 'doujin_sample_ids', $work->sample->pages );
+	update_post_meta( $post_id, 'doujin_release_at', $work->shops->firstReleaseAt()?->format( JapanTime::FORMAT ) ?? '' );
 }
 
 /**
@@ -120,7 +123,7 @@ function reject_old_screen( $response, $handler, $request ) {
 	}
 	$meta     = is_array( $request['meta'] ) ? $request['meta'] : array();
 	$is_old   = array_intersect_key( $meta, array_flip( array( 'doujin_shop_links', 'doujin_release_at', 'doujin_sample_ids', 'doujin_release_label' ) ) );
-	$old_post = $is_old && str_starts_with( $request->get_route(), '/wp/v2/posts' );
+	$old_post = ( $is_old || null !== $request['artist'] ) && str_starts_with( $request->get_route(), '/wp/v2/posts' );
 	$old_site = '/wp/v2/settings' === $request->get_route() && null !== $request['doujin_profile_links'];
 
 	return $old_post || $old_site

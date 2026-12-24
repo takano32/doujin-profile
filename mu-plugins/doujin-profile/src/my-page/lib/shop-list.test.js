@@ -92,7 +92,7 @@ describe( 'shopListProblem', () => {
 
 	it.each( [
 		[ '形の違う番号', [ shop( 'fanza', { product_id: 'RJ01726121' } ) ], 'FANZA の商品 ID の形が違います (RJ01726121)。例: d_801879' ],
-		[ 'https でない URL', [ shop( 'booth', { url: 'http://b/' } ) ], 'BOOTH の URL は https:// から始まるように入れてください (http://b/)。' ],
+		[ 'https でない URL', [ shop( 'booth', { url: 'http://b/' } ) ], 'BOOTH の URL を確かめてください (http://b/)。https:// から始まり、空白や引用符などの入らないものを入れます。' ],
 		[ '桁の多い年', [ shop( 'fanza', { product_id: 'd_1', release_at: '20261-12-24T00:00' } ) ], 'FANZA の発売日時を確かめてください (年は 4 けた)。' ],
 		[ '同じ販売先が 2 件', [ shop( 'dlsite', { product_id: 'RJ01726121' } ), shop( 'dlsite', { product_id: 'rj01726121' } ) ], 'DLsite の同じ販売先が 2 件あります (RJ01726121)。' ],
 	] )( '%s', ( _, entries, text ) => {
@@ -129,6 +129,16 @@ describe( 'productEdits (販売サイトから読んだ情報の受け方)', () 
 		expect( old.meta.doujin_profile_shops[ 0 ].release_at ).toBe( READ.release_at );
 		const soon = productEdits( work( [ shop( 'dlsite', { product_id: 'RJ01634826', status_without_date: 'upcoming' } ) ] ), info, ctx ).edits;
 		expect( soon.meta.doujin_profile_shops[ 0 ] ).toEqual( shop( 'dlsite', { product_id: 'RJ01634826', ...READ } ) );
+	} );
+
+	it( '販売サイトで日付が決まっていなければ、日時なしの予告中にする (持ち主が選んだ「発売済み」は変えない)', () => {
+		const undecided = { ...info, shop: 'fanza', product_id: 'd_1', release_at: '', undecided: true };
+		const read = ( set ) => productEdits( work( [ shop( 'fanza', { product_id: 'd_1', ...set } ) ], '題' ), undecided, ctx ).edits;
+		for ( const set of [ {}, READ ] ) {
+			expect( read( set ).meta.doujin_profile_shops[ 0 ] ).toEqual( shop( 'fanza', { product_id: 'd_1', status_without_date: 'upcoming' } ) );
+		}
+		expect( read( { status_without_date: 'released' } ) ).toEqual( {} );
+		expect( read( { release_at: '2099-01-01T00:00' } ) ).toEqual( {} );
 	} );
 
 	it( '待つあいだに番号が変わっていたら、パッケージ画像だけを受ける', () => {

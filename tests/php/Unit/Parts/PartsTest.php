@@ -59,7 +59,11 @@ final class PartsTest extends TestCase {
 
 	public function test_https_url(): void {
 		$this->assertSame( 'https://example.com/a?b=1&c=%20#d', Text::httpsUrl( ' https://example.com/a?b=1&c=%20#d ' ) );
-		foreach ( array( 'http://example.com/', 'https://', 'https:///x', 'javascript:alert(1)', 'https://a/"><script>', "https://a/b c", null, 'https://a/' . str_repeat( 'a', 2000 ) ) as $bad ) {
+		$table = json_decode( (string) file_get_contents( dirname( __DIR__, 3 ) . '/fixtures/domain.json' ), true );
+		foreach ( $table['https_urls'] as $row ) {
+			$this->assertSame( $row['ok'] ? trim( $row['url'] ) : '', Text::httpsUrl( $row['url'] ), $row['url'] );
+		}
+		foreach ( array( null, 'https://a/' . str_repeat( 'a', 2000 ), 'https://a/' . str_repeat( 'あ', 700 ) ) as $bad ) {
 			$this->assertSame( '', Text::httpsUrl( $bad ) );
 		}
 	}

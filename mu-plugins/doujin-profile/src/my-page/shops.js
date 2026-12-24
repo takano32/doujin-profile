@@ -65,15 +65,15 @@ function useProductReader( shop, productId, name, workId, onProduct ) {
 	receive.current = onProduct;
 
 	useEffect( () => {
-		if ( ! productId || productId === read.current ) {
-			if ( ! productId ) {
-				read.current = '';
-				setText( '' );
-			}
+		if ( productId === read.current ) {
 			return undefined;
 		}
-		let cancelled = false; // 番号が変わったら、前の番号の応答は捨てる。戻したときは、もう一度読む。
+		read.current = ''; // 番号が変わった時点で、前の番号で読んだ日時は消えている (productIdPatch)。元の番号に戻しても、もう一度読む。
 		setText( '' );
+		if ( ! productId ) {
+			return undefined;
+		}
+		let cancelled = false; // また番号が変わったら、この番号の応答は捨てる。
 		const timer = setTimeout( async () => {
 			setText( `${ name } から発売日時を読んでいます…` );
 			let result;
@@ -111,13 +111,14 @@ function useProductReader( shop, productId, name, workId, onProduct ) {
  * @param {string}        props.title         入力中の題。
  * @param {Function}      props.onChange      項目の変更を受け取る。
  * @param {Function}      props.onProduct     販売サイトから読んだ情報を受け取る。
- * @param {Function}      props.onSamplePages 取り込んだサンプルのページの添付 ID を受け取り、足したあとの枚数を返す。
+ * @param {Function}      props.onSamplePages 取り込んだサンプルのページの添付 ID を受け取り、足したあとの並びを返す。
  * @param {Function|null} props.onUp          上へ動かす。動かせなければ null。
  * @param {Function|null} props.onDown        下へ動かす。動かせなければ null。
- * @param {Function}      props.onRemove      欄を消す (最初から並ぶ販売サイトでは、中身を空にする)。
+ * @param {Function}      props.onRemove      欄を消す (最初から並ぶ欄では、中身を空にする)。
+ * @param {boolean}       props.isFixed       最初から並ぶ欄か (消さずに空にする)。
  * @param {boolean}       props.disabled      保存中など。
  */
-function ShopRow( { entry, status, ctx, workId, title, onChange, onProduct, onSamplePages, onUp, onDown, onRemove, disabled } ) {
+function ShopRow( { entry, status, ctx, workId, title, onChange, onProduct, onSamplePages, onUp, onDown, onRemove, isFixed, disabled } ) {
 	const definition = ctx.definitions[ entry.shop ] || { name: entry.shop };
 	const { name } = definition;
 	const [ byUrl, setByUrl ] = useState( ! definition.productId || ( ! entry.product_id && !! entry.url ) );
@@ -127,7 +128,6 @@ function ShopRow( { entry, status, ctx, workId, title, onChange, onProduct, onSa
 	const filled = !! ( entry.product_id || entry.url || entry.release_at || entry.status_without_date );
 	const changes = hasAnnouncePage( entry, ctx );
 	const text = useProductReader( entry.shop, definition.readable ? id : '', name, workId, onProduct );
-	const urlOnly = Object.keys( ctx.definitions ).filter( ( shop ) => ! ctx.definitions[ shop ].productId );
 	const label = definition.productId ? name : '販売先';
 
 	return (
@@ -142,10 +142,10 @@ function ShopRow( { entry, status, ctx, workId, title, onChange, onProduct, onSa
 					<Button icon="arrow-down-alt2" label={ `${ label }を下へ` } onClick={ onDown } disabled={ disabled || ! onDown } />
 					<Button
 						icon="no-alt"
-						label={ definition.productId ? `${ name }の欄を空にする` : 'この販売先を消す' }
+						label={ isFixed ? `${ name }の欄を空にする` : 'この販売先を消す' }
 						isDestructive
 						onClick={ onRemove }
-						disabled={ disabled || ( !! definition.productId && ! filled ) }
+						disabled={ disabled || ( isFixed && ! filled ) }
 					/>
 				</span>
 			</div>
@@ -169,7 +169,7 @@ function ShopRow( { entry, status, ctx, workId, title, onChange, onProduct, onSa
 								__next40pxDefaultSize
 								label="販売サイト"
 								value={ entry.shop }
-								options={ urlOnly.map( ( value ) => ( { value, label: ctx.definitions[ value ].name } ) ) }
+								options={ Object.keys( ctx.definitions ).map( ( value ) => ( { value, label: ctx.definitions[ value ].name } ) ) }
 								onChange={ ( shop ) => onChange( { shop } ) }
 								disabled={ disabled }
 							/>
@@ -243,7 +243,7 @@ function ShopRow( { entry, status, ctx, workId, title, onChange, onProduct, onSa
 			) }
 			{ links && <LinkPreview links={ links } status={ status } changes={ changes } /> }
 			{ id && definition.readable && (
-				<ImportButtons workId={ workId } title={ title } shop={ entry.shop } productId={ id } name={ name } onProduct={ onProduct } onSamplePages={ onSamplePages } disabled={ disabled } />
+				<ImportButtons key={ id } workId={ workId } title={ title } shop={ entry.shop } productId={ id } name={ name } onProduct={ onProduct } onSamplePages={ onSamplePages } disabled={ disabled } />
 			) }
 		</li>
 	);
@@ -259,7 +259,7 @@ function ShopRow( { entry, status, ctx, workId, title, onChange, onProduct, onSa
  * @param {string}   props.title         入力中の題。
  * @param {Function} props.onChange      新しい一覧を受け取る。
  * @param {Function} props.onProduct     販売サイトから読んだ情報を受け取り、発売日時を欄に入れたかを返す。
- * @param {Function} props.onSamplePages 取り込んだサンプルのページの添付 ID を受け取り、足したあとの枚数を返す。
+ * @param {Function} props.onSamplePages 取り込んだサンプルのページの添付 ID を受け取り、足したあとの並びを返す。
  * @param {boolean}  props.disabled      保存中など。
  */
 export function ShopsField( { entries, ctx, workId, title, onChange, onProduct, onSamplePages, disabled } ) {
@@ -267,10 +267,11 @@ export function ShopsField( { entries, ctx, workId, title, onChange, onProduct, 
 	const keys = shopKeys( list );
 	const statuses = shopStatuses( list, Date.now() / 1000, ctx );
 	const update = ( index, patch ) => onChange( list.map( ( entry, i ) => ( i === index ? { ...entry, ...patch } : entry ) ) );
+	// 商品 ID からリンクを作れる販売サイトの欄は、いつも 1 つは並べておく。
+	const isFixed = ( { shop } ) => !! ctx.definitions[ shop ]?.productId && list.filter( ( entry ) => entry.shop === shop ).length === 1;
 	const remove = ( index ) => {
 		const { shop } = list[ index ];
-		const isPadded = !! ctx.definitions[ shop ]?.productId && list.filter( ( entry ) => entry.shop === shop ).length === 1;
-		onChange( isPadded ? list.map( ( entry, i ) => ( i === index ? emptyShop( shop ) : entry ) ) : list.filter( ( _, i ) => i !== index ) );
+		onChange( isFixed( list[ index ] ) ? list.map( ( entry, i ) => ( i === index ? emptyShop( shop ) : entry ) ) : list.filter( ( _, i ) => i !== index ) );
 	};
 	const mover = ( index, to ) => ( to >= 0 && to < list.length ? () => onChange( move( list, index, to ) ) : null );
 
@@ -295,6 +296,7 @@ export function ShopsField( { entries, ctx, workId, title, onChange, onProduct, 
 						onUp={ mover( index, index - 1 ) }
 						onDown={ mover( index, index + 1 ) }
 						onRemove={ () => remove( index ) }
+						isFixed={ isFixed( entry ) }
 						disabled={ disabled }
 					/>
 				) ) }

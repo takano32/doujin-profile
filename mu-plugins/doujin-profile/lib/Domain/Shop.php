@@ -108,7 +108,7 @@ final readonly class Shop {
 	/**
 	 * 発売日時を販売サイトで確かめるか (docs/domain.md §3.4)。
 	 *
-	 * 持ち主が入れた日時・持ち主が選んだ「発売済み」は変えない。発売日時から 3 日を過ぎたら、もう確かめない。
+	 * 未入力のものも読む (空いている欄を埋める)。持ち主が入れた日時・持ち主が選んだ「発売済み」は変えない。発売日時から 3 日を過ぎたら、もう確かめない。
 	 */
 	public function isCheckedAtShop( int $now ): bool {
 		if ( '' === $this->productId ) {

@@ -42,23 +42,32 @@ add_action( CHECK_HOOK, __NAMESPACE__ . '\\check_all_releases' );
  * 作品 1 件の販売先を確かめ、変わっていれば直して保存する。
  */
 function check_releases( int $post_id ): void {
+	$found = array();
+	foreach ( work( $post_id )?->shops ?? array() as $shop ) {
+		$info = $shop->isCheckedAtShop( time() ) ? read_product( $shop->definition, $shop->productId, true ) : null;
+		if ( $info instanceof ProductInfo ) {
+			$found[ $shop->identity() ] = $info;
+		}
+	}
+	if ( ! $found ) {
+		return;
+	}
+
+	// 読んでいるあいだに、持ち主が販売先を直しているかもしれない。いまの販売先を読み直して、まだ確かめる対象のものだけを直す。
+	clean_post_cache( $post_id );
 	$shops = work( $post_id )?->shops;
 	if ( ! $shops ) {
 		return;
 	}
-
 	$checked = $shops->map(
-		static function ( Shop $shop ): Shop {
-			$info = $shop->isCheckedAtShop( time() ) ? read_product( $shop->definition, $shop->productId, true ) : null;
-			if ( ! $info instanceof ProductInfo ) {
-				return $shop;
-			}
-			if ( $info->releaseAt && $info->releaseAt->getTimestamp() !== $shop->releaseAt?->getTimestamp() ) {
-				return $shop->withReleaseAtShop( $info->releaseAt );
-			}
+		static function ( Shop $shop ) use ( $found ): Shop {
+			$info = $shop->isCheckedAtShop( time() ) ? $found[ $shop->identity() ] ?? null : null;
 
-			// 日付が決まっていたのに、「下旬」「未定」に変わった。
-			return $info->undecided && $shop->releaseAt ? $shop->withReleaseAtShop( null ) : $shop;
+			return match ( true ) {
+				null !== $info?->releaseAt => $shop->withReleaseAtShop( $info->releaseAt ),
+				true === $info?->undecided => $shop->withReleaseAtShop( null ), // 「下旬」「未定」。日時なしの予告中。
+				default => $shop,
+			};
 		}
 	);
 	if ( $checked->toArray() !== $shops->toArray() ) {
