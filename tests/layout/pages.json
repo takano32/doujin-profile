@@ -1,0 +1,10 @@
+{
+	"top": "/",
+	"top-next": "/?query-1-page=2",
+	"work-upcoming": "/layout-1/",
+	"work-released": "/layout-2/",
+	"work-one-page": "/layout-3/",
+	"artist": "/artist/layout-artist/",
+	"search": "/?s=見本",
+	"search-none": "/?s=zzz"
+}

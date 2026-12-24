@@ -3,10 +3,13 @@
  * 作品カードの描画 (spec §6.2、並びは T32.3.3.2)。
  *
  * パッケージ画像 → タイトル・作家 → 発売日の表記 (すべての販売先が同じ日のとき) → あらすじ (抜粋) →
- * 「サンプルを見る」「シェア」→ 販売先を縦に (「予告」の印は販売先ごと)。データはすべて投稿から読む (属性は無い)。
+ * 「シェア」→ 販売先を縦に (「予告」の印は販売先ごと)。データはすべて投稿から読む (属性は無い)。
+ *
+ * サンプルの入口は、一覧ではパッケージ画像の全体 (案内「サンプルを見る」を重ねる。仕様 v0.2.0 の 1)。
+ * パッケージ画像をカードが出さないとき (作品のページ・画像が無い作品) は、ボタン「サンプルを見る」。
  *
  * 単体ページ (作品のページ) では、テーマのテンプレートがタイトルとパッケージ画像を出すので、カードはそれを重ねない。
- * サンプルビューアは <dialog> で、画像の一覧は JSON で持ち、view.js が開いたときに描く。
+ * サンプルビューアは <dialog> で、画像の一覧は JSON で持ち、view.js が開いたときに描く。最後のページでは、画像の下に販売先のボタンを出す (同 2)。
  *
  * @var array    $attributes ブロックの属性 (表示の指定だけ。いまは無い)。
  * @var string   $content    内側の内容 (無い)。
@@ -33,14 +36,20 @@ $view      = ShopListView::of( $work->shops, circle()->affiliateIds, time() );
 $pages     = viewer_pages( $work->sample );
 $artists   = get_the_term_list( $post_id, ARTIST_TAXONOMY, '', '、' );
 $excerpt   = has_excerpt( $work_post ) ? get_the_excerpt( $work_post ) : '';
+$cover     = $in_single ? '' : get_the_post_thumbnail( $work_post, 'large' );
+$linked    = $view->linked();
 
 $wrapper = get_block_wrapper_attributes( array( 'class' => 'doujin-profile-work-card' ) );
 ?>
 <article <?php echo $wrapper; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
 	<?php if ( ! $in_single ) : ?>
-		<?php if ( has_post_thumbnail( $work_post ) ) : ?>
+		<?php if ( '' !== $cover ) : ?>
 			<figure class="doujin-profile-work-card__cover">
-				<a href="<?php echo esc_url( $permalink ); ?>"><?php echo get_the_post_thumbnail( $work_post, 'large' ); ?></a>
+				<?php if ( $pages ) : ?>
+					<button type="button" class="doujin-profile-work-card__sample" data-doujin-profile-viewer="open" aria-haspopup="dialog" aria-label="<?php echo esc_attr( $title ); ?> のサンプルを見る"><?php echo $cover; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- コアが作る img ?><span class="doujin-profile-work-card__sample-label">サンプルを見る</span></button>
+				<?php else : ?>
+					<a href="<?php echo esc_url( $permalink ); ?>"><?php echo $cover; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- コアが作る img ?></a>
+				<?php endif; ?>
 			</figure>
 		<?php endif; ?>
 		<h2 class="doujin-profile-work-card__title"><a href="<?php echo esc_url( $permalink ); ?>"><?php echo esc_html( $title ); ?></a></h2>
@@ -57,8 +66,8 @@ $wrapper = get_block_wrapper_attributes( array( 'class' => 'doujin-profile-work-
 	<?php endif; ?>
 
 	<div class="wp-block-buttons is-layout-flex doujin-profile-work-card__actions">
-		<?php if ( $pages ) : ?>
-			<div class="wp-block-button is-style-outline"><button type="button" class="wp-block-button__link wp-element-button" data-doujin-profile-viewer="open">サンプルを見る</button></div>
+		<?php if ( $pages && '' === $cover ) : ?>
+			<div class="wp-block-button is-style-outline"><button type="button" class="wp-block-button__link wp-element-button" data-doujin-profile-viewer="open" aria-haspopup="dialog">サンプルを見る</button></div>
 		<?php endif; ?>
 		<div class="wp-block-button is-style-outline"><button type="button" class="wp-block-button__link wp-element-button" data-doujin-profile-share data-url="<?php echo esc_url( $permalink ); ?>" data-title="<?php echo esc_attr( $title ); ?>">シェア</button></div>
 	</div>
@@ -76,6 +85,9 @@ $wrapper = get_block_wrapper_attributes( array( 'class' => 'doujin-profile-work-
 				<button type="button" class="doujin-profile-viewer__button" data-doujin-profile-viewer="close" aria-label="閉じる" title="閉じる (Esc)">×</button>
 			</div>
 			<div class="doujin-profile-viewer__stage" data-doujin-profile-viewer="stage"></div>
+			<?php if ( $linked->rows ) : ?>
+				<div class="doujin-profile-viewer__shops" hidden><?php echo render_shops( $linked ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
+			<?php endif; ?>
 			<div class="doujin-profile-viewer__nav">
 				<button type="button" class="doujin-profile-viewer__button" data-doujin-profile-viewer="next" aria-label="次のページ" title="次のページ (←)">‹</button>
 				<input type="range" class="doujin-profile-viewer__range" dir="rtl" min="1" max="<?php echo count( $pages ); ?>" value="1" step="1" data-doujin-profile-viewer="range" aria-label="ページを移動">

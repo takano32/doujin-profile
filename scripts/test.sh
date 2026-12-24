@@ -2,11 +2,12 @@
 # 試験の入口 (T54)。JS は手元 (node)、PHP はターゲット (既定はさくら) の $HOME/doujin-profile-test/ で動かす。
 # さくらは本番と同じ PHP・OS・拡張なので、PHP の試験はそこで行う (ユーザ裁定 2026-11-05「docker 使わずにリモートホストでテスト」)。
 #
-#   scripts/test.sh                 すべて: js → php (lint + 単体) → integration
-#   scripts/test.sh js              JS の単体試験 (jest。手元の node)
+#   scripts/test.sh                 すべて: js → php (lint + 単体) → integration → layout
+#   scripts/test.sh js              JS の単体試験 (vitest。手元の node)
 #   scripts/test.sh php             さくらに同期して php -l と PHPUnit (単体。WordPress は読まない)
 #   scripts/test.sh lint            php -l だけ
 #   scripts/test.sh integration     さくらの使い捨ての WordPress (SQLite) に本体を入れて結合試験 (tests/integration/)
+#   scripts/test.sh layout          レイアウト: 見本の作品でページを組み立て、手元の Chrome で測る・撮る (tests/layout/。画像は板に差し替える)
 #   scripts/test.sh sync            同期だけ
 #   DP_TARGET=sakura scripts/test.sh php   ターゲットの指定 (既定は scripts/targets/default)
 #
@@ -24,7 +25,7 @@ PHPUNIT_URL='https://phar.phpunit.de/phpunit-9.6.phar'   # PHP 8.0 と 8.3 の�
 PHPUNIT_PHAR="$DP_ROOT/tests/tools/phpunit-9.6.phar"
 
 usage() {
-	echo "使い方: scripts/test.sh [all|js|php|lint|integration|sync]" >&2
+	echo "使い方: scripts/test.sh [all|js|php|lint|integration|layout|sync]" >&2
 	exit 1
 }
 
@@ -46,7 +47,7 @@ sync_remote() {
 		--exclude='.DS_Store' --exclude='node_modules/' --exclude='*.map' \
 		--exclude='/mu-plugins/doujin-profile/src/' --exclude='/mu-plugins/doujin-profile/package.json' \
 		--exclude='/mu-plugins/doujin-profile/package-lock.json' --exclude='/mu-plugins/doujin-profile/webpack.config.js' \
-		--exclude='/tests/tools/' --exclude='/tests/integration/.wp/' \
+		--exclude='/tests/tools/' --exclude='/tests/integration/.wp/' --exclude='/tests/layout/.out/' \
 		mu-plugins themes tests data \
 		"$SSH_TARGET:$REMOTE_DIR/src/"
 	rsync -lt -e "$DP_SSH" "$PHPUNIT_PHAR" "$SSH_TARGET:$REMOTE_DIR/phpunit.phar"
@@ -63,6 +64,19 @@ run_integration() {
 	run_remote integration.sh "$version"
 }
 
+# 結合試験が作った WordPress を使うので、先に integration が要る。静的なファイル (CSS・JS・書体) も試験の WordPress から取る
+run_layout() {
+	echo "== レイアウトの試験 [$DP_TARGET で組み立て、手元の Chrome で検査]"
+	run_remote layout.sh
+	out=tests/layout/.out
+	mkdir -p "$out/static"
+	rsync -a --delete -e "$DP_SSH" "$SSH_TARGET:$REMOTE_DIR/layout/html/" "$out/html/"
+	# ページが指しているファイル (コアと親テーマの CSS・JS・書体) だけを取る
+	grep -ohE '/wp-(includes|content/themes/twentytwentyfive)/[A-Za-z0-9_./-]+\.(css|js|woff2)' "$out"/html/*.html | sort -u > "$out/static.txt"
+	rsync -a --files-from="$out/static.txt" -e "$DP_SSH" "$SSH_TARGET:$REMOTE_DIR/wp-layout/" "$out/static/"
+	node tests/layout/run.mjs
+}
+
 what=${1:-all}
 case "$what" in
 	all)
@@ -70,11 +84,13 @@ case "$what" in
 		sync_remote
 		run_remote php.sh all
 		run_integration
+		run_layout
 		;;
 	js) run_js ;;
 	php) sync_remote; run_remote php.sh all ;;
 	lint) sync_remote; run_remote php.sh lint ;;
 	integration) sync_remote; run_integration ;;
+	layout) sync_remote; run_layout ;;
 	sync) sync_remote ;;
 	*) usage ;;
 esac

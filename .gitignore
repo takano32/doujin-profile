@@ -3,3 +3,5 @@ node_modules/
 # 試験の道具 (scripts/test.sh が取ってくる。さくらへ送るだけ)
 tests/tools/*.phar
 tests/tools/*.phar.asc
+# レイアウトの試験が組み立てたページ・撮った画面
+tests/layout/.out/

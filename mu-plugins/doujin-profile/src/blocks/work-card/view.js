@@ -3,6 +3,7 @@
  *
  *   - サンプルビューア (T32.3.3.1): <dialog> を開き、PC は見開き・スマホは 1 ページ。右から左へめくる。
  *     クリック (左半分 = 次、右半分 = 前)・スワイプ・← → ・つまみ (range)・全画面・Esc で閉じる。
+ *     最後のページが見えているあいだだけ、画像の下に販売先のボタンを出す。
  *     自動めくりと目次は作らない。
  *   - シェア: Web Share API。無いブラウザでは URL をコピーする。
  *   - 発売日時での切り替え: 販売先のリンク・文言・日付・「予告」の印を、現在時刻で替える (docs/domain.md §3.2)。
@@ -35,6 +36,7 @@ function getViewer( dialog ) {
 	const stage = dialog.querySelector( '[data-doujin-profile-viewer="stage"]' );
 	const range = dialog.querySelector( '[data-doujin-profile-viewer="range"]' );
 	const count = dialog.querySelector( '.doujin-profile-viewer__count' );
+	const shops = dialog.querySelector( '.doujin-profile-viewer__shops' );
 	const fullscreenButton = dialog.querySelector( '[data-doujin-profile-viewer="fullscreen"]' );
 	if ( ! document.fullscreenEnabled || ! dialog.requestFullscreen ) {
 		fullscreenButton.hidden = true;
@@ -62,6 +64,9 @@ function getViewer( dialog ) {
 				stage.append( img );
 			}
 
+			if ( shops ) {
+				shops.hidden = last < pages.length - 1;
+			}
 			range.value = String( first + 1 );
 			count.value = countText( first, last, pages.length );
 		},
@@ -176,7 +181,8 @@ function applyRelease( element, next ) {
 		link.textContent = next.link.text;
 		link.rel = next.link.rel;
 		if ( next.link.sponsored ) {
-			element.closest( '.doujin-profile-work-card' )?.querySelector( '.doujin-profile-affiliate-note' )?.removeAttribute( 'hidden' );
+			// 注記は、カードとビューアの両方にある。
+			element.closest( '.doujin-profile-work-card' )?.querySelectorAll( '.doujin-profile-affiliate-note' ).forEach( ( note ) => note.removeAttribute( 'hidden' ) );
 		}
 	}
 	element.querySelector( '.doujin-profile-shop__upcoming' )?.remove();

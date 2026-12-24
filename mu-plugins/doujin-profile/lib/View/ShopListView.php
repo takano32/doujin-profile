@@ -53,6 +53,13 @@ final readonly class ShopListView {
 	}
 
 	/**
+	 * リンクのある販売先だけにしたもの (サンプルの最後のページの下に出すボタン)。
+	 */
+	public function linked(): self {
+		return new self( $this->date, array_values( array_filter( $this->rows, static fn( ShopRow $row ): bool => null !== $row->link ) ) );
+	}
+
+	/**
 	 * 1 つにまとめた発売日。日時のある販売先がすべて同じ日のときだけ。
 	 * 日時を入れずに状態を選んだ販売先があれば、まとめない (その販売サイトの発売日と読めてしまうため)。
 	 */

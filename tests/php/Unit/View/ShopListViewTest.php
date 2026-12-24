@@ -53,6 +53,12 @@ final class ShopListViewTest extends TestCase {
 		$this->assertSame( array( 'DLsiteで予告を見る', null ), array( $soon->rows[0]->link->text, $soon->rows[0]->changesAt ), '日時が無ければ自動では替わらない' );
 	}
 
+	public function test_linked_keeps_only_the_shops_with_a_link(): void {
+		$view = $this->view( array( array( 'shop' => 'booth', 'status_without_date' => 'upcoming' ), self::shop( 'fanza', 'd_1', '2026-05-29' ) ), '2026-06-01T00:00:00+09:00' );
+		$this->assertCount( 2, $view->rows );
+		$this->assertSame( array( 'FANZAで見る' ), self::pick( $view->linked(), static fn( ShopRow $row ): string => $row->link->text ) );
+	}
+
 	public function test_a_shop_without_a_link(): void {
 		$view = $this->view( array( array( 'shop' => 'other', 'release_at' => '2099-12-31' ) ), '2026-05-01T00:00:00+09:00' );
 		$this->assertSame( array( '発売予定日: 2099年12月31日', null, true ), array( $view->date->text, $view->rows[0]->link, $view->rows[0]->upcoming ) );

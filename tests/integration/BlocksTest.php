@@ -23,28 +23,62 @@ final class BlocksTest extends IntegrationTestCase {
 		$this->assertStringContainsString( '作家: ', $html );
 		$this->assertStringContainsString( '作家A', $html );
 		$this->assertStringContainsString( 'あらすじ一', $html );
-		$this->assertStringContainsString( 'doujin-profile-work-card__cover', $html ); // 単体ページではないので書影とタイトルを出す
+		$this->assertStringContainsString( 'doujin-profile-work-card__cover', $html ); // 単体ページではないのでパッケージ画像とタイトルを出す
 
 		// 販売先: どれも同じ形の 1 行。リンクは商品 ID から作り、日が違うので日付も「予告」の印も販売先ごと。
-		$this->assertSame( 3, substr_count( $html, '<div class="doujin-profile-shop"' ) );
+		list( $card, $viewer ) = explode( '<dialog', $html );
+		$this->assertSame( 3, substr_count( $card, '<div class="doujin-profile-shop"' ) );
 		$this->assertStringContainsString( 'href="https://dlaf.jp/maniax/dlaf/=/t/m/link/work/aid/aff2/id/RJ00000001.html" target="_blank" rel="noopener sponsored">DLsiteで見る</a>', $html );
 		$this->assertStringContainsString( 'href="https://www.dmm.co.jp/dc/doujin/-/detail/=/cid=d_000001/" target="_blank" rel="noopener">FANZAで見る</a>', $html ); // アフィリエイト ID が未設定
 		$this->assertStringContainsString( '<span class="doujin-profile-shop__date">2026年1月11日発売</span>', $html );
 		$this->assertStringContainsString( '<span class="doujin-profile-shop__date">2026年1月10日発売</span>', $html );
 		$this->assertStringContainsString( '>紙の本</a></div><span class="doujin-profile-shop__release"><span class="doujin-profile-shop__upcoming">予告</span></span>', $html );
-		$this->assertSame( 1, substr_count( $html, '予告' ), '予告は、予告中の販売先だけ' );
+		$this->assertSame( 1, substr_count( $card, '予告' ), '予告は、予告中の販売先だけ' );
 		$this->assertStringNotContainsString( 'doujin-profile-work-card__release', $html );
 		$this->assertStringNotContainsString( 'data-doujin-profile-release', $html, '日時の無い予告中は、自動では替わらない' );
 		$this->assertStringContainsString( '※ アフィリエイトリンクを含みます', $html );
 
 		// サンプルビューア: 3 枚。
-		$this->assertStringContainsString( 'data-doujin-profile-viewer="open">サンプルを見る', $html );
+		// サンプルの入口は、一覧ではパッケージ画像の全体 (仕様 v0.2.0 の 1)。ボタンは重ねて出さない。
+		$this->assertMatchesRegularExpression( '#<button type="button" class="doujin-profile-work-card__sample" data-doujin-profile-viewer="open"[^>]* aria-label="作品その一 のサンプルを見る"><img [^>]+><span class="doujin-profile-work-card__sample-label">サンプルを見る</span></button>#', $card );
+		$this->assertSame( 1, substr_count( $card, 'data-doujin-profile-viewer="open"' ) );
+		// 最後のページの下のボタンは、カードと同じもの (同 2)。はじめは隠しておき、view.js が出す。
+		$this->assertStringContainsString( '<div class="doujin-profile-viewer__shops" hidden><div class="doujin-profile-shops">', $viewer );
+		preg_match_all( '#<a class="wp-block-button__link[^>]*>[^<]+</a>#', $card, $in_card );
+		preg_match_all( '#<a class="wp-block-button__link[^>]*>[^<]+</a>#', $viewer, $in_viewer );
+		$this->assertCount( 3, $in_viewer[0] );
+		$this->assertSame( $in_card[0], $in_viewer[0] );
 		$this->assertStringContainsString( 'max="3"', $html );
 		$this->assertSame( 1, preg_match( '#<script type="application/json" class="doujin-profile-viewer__pages">(.*?)</script>#s', $html, $m ) );
 		$pages = json_decode( $m[1], true );
 		$this->assertCount( 3, $pages );
 		$this->assertStringContainsString( '/uploads/sites/', $pages[0]['src'] );
 		$this->assertSame( '作品その一 サンプル 01', $pages[0]['alt'] );
+	}
+
+	/** パッケージ画像をカードが出さない所 (作品のページ・画像の無い作品) ではボタン。サンプルの無い作品の画像は、作品のページへ。 */
+	public function test_sample_entry_when_there_is_no_cover_or_no_sample(): void {
+		$work  = self::workBySlug( 'work-one' );
+		$cover = get_post_thumbnail_id( $work );
+		$pages = get_post_meta( $work->ID, 'doujin_profile_sample_pages', true );
+		$card  = static fn(): string => explode( '<dialog', self::renderBlocks( '<!-- wp:doujin-profile/work-card /-->', get_post( $work->ID ) ) )[0];
+
+		$before = $GLOBALS['wp_query'];
+		$GLOBALS['wp_query'] = new \WP_Query( array( 'p' => $work->ID ) ); // 作品のページ
+		$single = $card();
+		$GLOBALS['wp_query'] = $before;
+		$this->assertStringNotContainsString( 'doujin-profile-work-card__cover', $single );
+		$this->assertStringContainsString( 'data-doujin-profile-viewer="open" aria-haspopup="dialog">サンプルを見る</button>', $single );
+
+		delete_post_thumbnail( $work->ID );
+		$this->assertStringContainsString( 'data-doujin-profile-viewer="open" aria-haspopup="dialog">サンプルを見る</button>', $card() );
+		set_post_thumbnail( $work->ID, $cover );
+
+		update_post_meta( $work->ID, 'doujin_profile_sample_pages', array() );
+		$none = $card();
+		update_post_meta( $work->ID, 'doujin_profile_sample_pages', $pages );
+		$this->assertStringNotContainsString( 'サンプルを見る', $none );
+		$this->assertStringContainsString( '<a href="' . esc_url( get_permalink( $work ) ) . '"><img ', $none );
 	}
 
 	public function test_upcoming_work_without_any_product_id(): void {

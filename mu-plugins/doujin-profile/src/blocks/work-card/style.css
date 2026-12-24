@@ -8,6 +8,40 @@
 	max-width: 100%;
 }
 
+/* サンプルの入口: 画像の全体がボタン。案内は最初から見せる (スマホには「乗せる」が無い)。 */
+.doujin-profile-work-card__sample {
+	background: none;
+	border: 0;
+	color: inherit;
+	cursor: pointer;
+	display: block;
+	font: inherit;
+	max-width: 100%;
+	padding: 0;
+	position: relative;
+}
+
+.doujin-profile-work-card__sample-label {
+	background: rgba(0, 0, 0, 0.72);
+	border: 1px solid rgba(255, 255, 255, 0.85);
+	border-radius: 999px;
+	bottom: 0.75em;
+	color: #fff;
+	font-size: clamp(0.8rem, 0.6rem + 1vw, 1rem);
+	font-weight: 700;
+	left: 50%;
+	line-height: 1.2;
+	padding: 0.6em 1.2em;
+	position: absolute;
+	transform: translateX(-50%);
+	white-space: nowrap;
+}
+
+.doujin-profile-work-card__sample:hover .doujin-profile-work-card__sample-label,
+.doujin-profile-work-card__sample:focus-visible .doujin-profile-work-card__sample-label {
+	background: #000;
+}
+
 /* 販売先: 1 件 1 行。ボタンの幅をそろえ、右に「予告」の印と、販売先ごとに違うときの日付。狭ければボタンの下へ。
    カードは layout を持たないので blockGap が効かず、テーマのブロック間隔の変数を借りる。 */
 .doujin-profile-shops {
@@ -148,4 +182,90 @@
 
 .doujin-profile-viewer__stage.is-spread img {
 	max-width: 50%;
+}
+
+/* 最後のページの販売先: 画像の下に、横に並べる (縦に積むと画像が小さくなる)。画像はそのぶん縮んで、隠れない。 */
+.doujin-profile-viewer__shops {
+	animation: doujin-profile-viewer-shops 0.4s;
+	box-sizing: border-box;
+	flex: none;
+	max-height: 40%;
+	overflow-y: auto;
+	padding: 0.5em;
+	text-align: center;
+}
+
+.doujin-profile-viewer__shops[hidden] {
+	display: none;
+}
+
+/* 続けてめくっている指が、現れたばかりのボタンを押さないように、少しのあいだ押せなくする。 */
+@keyframes doujin-profile-viewer-shops {
+	from,
+	99% {
+		pointer-events: none;
+	}
+
+	from {
+		opacity: 0;
+	}
+}
+
+.doujin-profile-viewer .doujin-profile-shops {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5em;
+	justify-content: center;
+	margin: 0;
+}
+
+/* 小さなスマホでも 2 つを横に並べられる大きさ。 */
+.doujin-profile-viewer .doujin-profile-shops .wp-block-button__link {
+	font-size: 0.95em;
+	padding: 0.75em 1.1em;
+}
+
+.doujin-profile-viewer .doujin-profile-shop {
+	align-items: center;
+	display: flex;
+	flex-direction: column;
+	gap: 0.25em;
+}
+
+.doujin-profile-viewer .doujin-profile-shop__release {
+	margin: 0;
+}
+
+.doujin-profile-viewer .doujin-profile-affiliate-note {
+	font-size: 0.75em;
+	margin: 0.5em 0 0;
+	opacity: 0.8;
+}
+
+/* 横にしたスマホ: 高さが足りず、下に置くと画像が読めない大きさになるので、最後のページだけ横に並べる。 */
+@media (max-height: 500px) and (orientation: landscape) {
+	.doujin-profile-viewer[open] {
+		display: grid;
+		grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto;
+	}
+
+	.doujin-profile-viewer__bar,
+	.doujin-profile-viewer__nav {
+		grid-column: 1 / -1;
+	}
+
+	.doujin-profile-viewer__stage:has(+ .doujin-profile-viewer__shops[hidden]),
+	.doujin-profile-viewer__stage:has(+ .doujin-profile-viewer__nav) {
+		grid-column: 1 / -1;
+	}
+
+	.doujin-profile-viewer__shops {
+		align-self: center;
+		max-height: 100%;
+	}
+
+	.doujin-profile-viewer .doujin-profile-shops {
+		flex-direction: column;
+		flex-wrap: nowrap;
+	}
 }
