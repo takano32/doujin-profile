@@ -50,6 +50,7 @@ final class MetaTags {
 			}
 		}
 		$meta[] = array( 'name', 'twitter:card', $data['image'] ? 'summary_large_image' : 'summary' );
+		$meta[] = array( 'name', 'twitter:image', $data['image']['url'] ?? '' );
 
 		return array_values(
 			array_filter(

@@ -11,7 +11,7 @@
  *   lib/View/       販売先を公開側に描く形にする (発売日時に替わる中身も)
  *   lib/Import/     販売サイトごとの商品情報の読み方 (*Reader)・サンプルの画像の取り方・応答の判定・添付の題名
  *   lib/Cli/        サイトの JSON の決まり・メールの伏せ字・点検の記録と判定
- *   lib/Links/・Head/・Login/・Search/   アイコンの探し方・head の meta と Google タグ・ログイン後の送り先・作家名の検索の SQL
+ *   lib/Links/・Head/・Login/・Search/   アイコンの探し方・head の meta と Google タグと共有用の画像・ログイン後の送り先・作家名の検索の SQL
  *   lib/Autoloader.php・Failure.php      クラスの読み込み (Composer は使わない)・失敗の値 (includes/failure.php が WP_Error にする)
  *
  * includes/ はその糊 (フック・REST・WP-CLI):
@@ -25,7 +25,7 @@
  *   includes/blocks/                  公開側の独自ブロックの登録と、render.php が共用する描き方 (ブロックの定義は src/blocks/)
  *   includes/links/icons.php          リンクのカードのアイコンを取ってメディアに置く
  *   includes/my-page/                 マイページの入れ物 (メニュー・スクリプトの読み込み)
- *   includes/search.php・login-redirect.php・head.php・analytics.php・age-gate.php・preparing.php
+ *   includes/search.php・login-redirect.php・head.php・share-image.php・analytics.php・age-gate.php・preparing.php
  *                                     作家名での検索・ログイン後の送り先・説明文と OGP・GA4・年齢確認・準備中
  *   includes/patterns.php・init-site.php   パターンと、新しいサイトの初期設定
  *   includes/cli/                     WP-CLI (wp dp …。子コマンドごとに 1 ファイル)
@@ -71,5 +71,6 @@ require_once DOUJIN_PROFILE_DIR . '/includes/init-site.php';
 require_once DOUJIN_PROFILE_DIR . '/includes/preparing.php';
 require_once DOUJIN_PROFILE_DIR . '/includes/cli/cli.php';
 require_once DOUJIN_PROFILE_DIR . '/includes/age-gate.php';
+require_once DOUJIN_PROFILE_DIR . '/includes/share-image.php';
 require_once DOUJIN_PROFILE_DIR . '/includes/head.php';
 require_once DOUJIN_PROFILE_DIR . '/includes/analytics.php';

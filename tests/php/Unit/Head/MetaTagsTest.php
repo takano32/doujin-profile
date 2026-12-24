@@ -37,6 +37,7 @@ final class MetaTagsTest extends TestCase {
 		$this->assertSame( '1024', $by_name['og:image:width'] );
 		$this->assertSame( '768', $by_name['og:image:height'] );
 		$this->assertSame( 'summary_large_image', $by_name['twitter:card'] );
+		$this->assertSame( $by_name['og:image'], $by_name['twitter:image'] );
 		$this->assertSame( 'あらすじ', $by_name['description'] );
 		$this->assertSame( 'article', $by_name['og:type'] );
 	}

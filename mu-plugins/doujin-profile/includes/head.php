@@ -5,6 +5,7 @@
  * 出すのはトップページと単体ページだけ (アーカイブ・検索・404 には出さない)。
  *   トップページ: サイト名・キャッチフレーズ (リード文)・サイトアイコン。
  *   作品 (投稿) と固定ページ: タイトル・抜粋 (無ければリード文)・アイキャッチ (無ければサイトアイコン)。
+ *     作品は、余白を足した共有用の画像 (includes/share-image.php)。まだ無ければパッケージ画像のまま。
  * title と canonical はコアが出すのでそのまま。JSON-LD は作らない (消費する検索機能が無く、OGP で足りる)。
  * 成人向けの印が付いたサイトには <meta name="rating" content="adult"> も付ける (spec §9.5)。
  * SEO 系のプラグインは入れない前提なので、重複の気遣いはしない。meta の組み立ては lib/Head/MetaTags.php。
@@ -39,7 +40,7 @@ function head_data() {
 		$type        = 'article';
 
 		$thumbnail_id = get_post_thumbnail_id( $post );
-		$image        = head_image( $thumbnail_id ? wp_get_attachment_image_src( $thumbnail_id, 'large' ) : false );
+		$image        = head_image( $thumbnail_id ? wp_get_attachment_image_src( $thumbnail_id, has_share_image( $thumbnail_id ) ? SHARE_SIZE : 'large' ) : false );
 	} else {
 		$title       = (string) get_bloginfo( 'name', 'display' );
 		$description = $tagline;

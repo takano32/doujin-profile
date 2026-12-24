@@ -17,7 +17,9 @@ use DoujinProfile\Domain\Work;
 use WP_Block_Type_Registry;
 use WP_CLI;
 use WP_Theme;
+use function DoujinProfile\has_share_image;
 use function DoujinProfile\is_out_of_order;
+use function DoujinProfile\make_share_image;
 use function DoujinProfile\product_readers;
 use function DoujinProfile\resave_work;
 use function DoujinProfile\schedule_release;
@@ -259,7 +261,10 @@ final class Doctor {
 				}
 			);
 
-			if ( ! has_post_thumbnail( $post ) ) {
+			if ( has_post_thumbnail( $post ) ) {
+				$cover = (int) get_post_thumbnail_id( $post );
+				$this->check( has_share_image( $cover ), "{$label} の共有用の画像 (X などに出るもの) がある", "wp dp doctor --fix --url={$url}", static fn() => make_share_image( $cover ) );
+			} else {
 				++$no_cover;
 			}
 
