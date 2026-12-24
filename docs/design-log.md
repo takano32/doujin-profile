@@ -1938,3 +1938,5 @@ Fable が Imsanity 2.9.4 と WordPress 7.1.3 のコードを読んで決めた�
 - **前の版へ戻すときの注意が 1 つ増えた**: 作家が登録されたので、本体を戻したら分類の名前も戻す(`wp_term_taxonomy` の `doujin_profile_artist` を `artist` に)。戻さなくても、作家名が出なくなるだけ。
 - 作家のページに中身が入って気付いたこと: 親テーマの一覧が画像と題を出し、その下に作品カードが同じものを出すので、二重に見える(検索結果は前から)。検索には固定ページのホームも当たり、トップページが丸ごと入っていた。
 - 直し: 子テーマに `templates/archive.html`・`templates/search.html`(作品カードだけを並べる)、サイト内検索は作品だけを対象にする(`includes/search.php`)。結合試験 59 件が通り、本番の作品で組み立てた見た目もブラウザで確かめた。**配備は了承を得てから**。
+- ユーザ裁定 2026-12-25「よろしくお願いします。」→ 同日に配備した(変わったのは `includes/search.php`・`style.css`・`templates/archive.html`・`templates/search.html` の 4 つ)。作家のページと検索結果は作品カードだけになり、「サークル」の検索にホームが出なくなった。`scripts/check-site.sh` は NG 0 件。
+- 退避と戻し方: `~/dumps/pre-doujin-profile-lists-20261225/`。戻すときは、`search.php` と `style.css` を写しから戻し、`templates/archive.html`・`templates/search.html` を消す。
