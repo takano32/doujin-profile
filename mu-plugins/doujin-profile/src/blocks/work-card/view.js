@@ -37,18 +37,22 @@ function getViewer( dialog ) {
 	const range = dialog.querySelector( '[data-doujin-profile-viewer="range"]' );
 	const count = dialog.querySelector( '.doujin-profile-viewer__count' );
 	const shops = dialog.querySelector( '.doujin-profile-viewer__shops' );
+	const screen = dialog.querySelector( '.doujin-profile-viewer__screen' ); // 全画面にするのはこの箱 (dialog そのものはできない)。
 	const fullscreenButton = dialog.querySelector( '[data-doujin-profile-viewer="fullscreen"]' );
-	if ( ! document.fullscreenEnabled || ! dialog.requestFullscreen ) {
+	if ( ! document.fullscreenEnabled || ! screen.requestFullscreen ) {
 		fullscreenButton.hidden = true;
 	}
 
 	viewer = {
 		index: 0,
+		atEnd: false, // 最後のページが見えているか。
+		openedAt: 0,
 
 		/* 表示を描き直す。index は見開きなら偶数にそろえる。 */
 		render() {
 			const { first, last, spread } = visibleRange( this.index, pages.length, spreadNow() );
 			this.index = first;
+			this.atEnd = last === pages.length - 1;
 
 			stage.classList.toggle( 'is-spread', spread );
 			stage.replaceChildren();
@@ -65,7 +69,11 @@ function getViewer( dialog ) {
 			}
 
 			if ( shops ) {
-				shops.hidden = last < pages.length - 1;
+				// 選んでいるボタンを隠すと、キー操作の行き先が無くなるので、先につまみへ移す。
+				if ( ! this.atEnd && shops.contains( document.activeElement ) ) {
+					range.focus();
+				}
+				shops.hidden = ! this.atEnd;
 			}
 			range.value = String( first + 1 );
 			count.value = countText( first, last, pages.length );
@@ -82,22 +90,23 @@ function getViewer( dialog ) {
 
 		open() {
 			this.index = 0;
+			this.openedAt = performance.now();
 			dialog.showModal();
 			this.render();
 		},
 
 		close() {
-			if ( document.fullscreenElement === dialog ) {
+			if ( document.fullscreenElement === screen ) {
 				document.exitFullscreen();
 			}
 			dialog.close();
 		},
 
 		toggleFullscreen() {
-			if ( document.fullscreenElement === dialog ) {
+			if ( document.fullscreenElement === screen ) {
 				document.exitFullscreen();
 			} else {
-				dialog.requestFullscreen().catch( () => {} );
+				screen.requestFullscreen().catch( () => {} );
 			}
 		},
 	};
@@ -112,7 +121,7 @@ function getViewer( dialog ) {
 		( { next: () => viewer.step( 1 ), prev: () => viewer.step( -1 ), first: () => viewer.go( 0 ), last: () => viewer.go( pages.length - 1 ) } )[ action ]();
 	} );
 	dialog.addEventListener( 'close', () => {
-		if ( document.fullscreenElement === dialog ) {
+		if ( document.fullscreenElement === screen ) {
 			document.exitFullscreen();
 		}
 		stage.replaceChildren();
@@ -130,6 +139,9 @@ function getViewer( dialog ) {
 		}
 		const dx = event.clientX - pointerStartX;
 		pointerStartX = null;
+		if ( performance.now() - viewer.openedAt < 400 ) {
+			return; // パッケージ画像をダブルクリックした 2 回目で、めくらない。
+		}
 		const rect = stage.getBoundingClientRect();
 		viewer.step( pointerDirection( dx, event.clientX, rect.left, rect.width ) );
 	} );
@@ -139,7 +151,8 @@ function getViewer( dialog ) {
 
 	window.addEventListener( 'resize', () => {
 		if ( dialog.open ) {
-			viewer.render();
+			// 最後のページを見ていたなら、見開きと 1 ページが替わっても最後のページのまま (下のボタンも消えない)。
+			viewer.go( viewer.atEnd ? pages.length - 1 : viewer.index );
 		}
 	} );
 
@@ -169,7 +182,7 @@ async function share( button ) {
 }
 
 /* 1 か所を発売後の形にする。発売日の表記なら文だけ、販売先ならその 1 行をまとめて。 */
-function applyRelease( element, next ) {
+function applyRelease( element, next, leaving ) {
 	element.removeAttribute( 'data-doujin-profile-release' );
 	if ( ! element.classList.contains( 'doujin-profile-shop' ) ) {
 		element.textContent = next.date;
@@ -185,7 +198,13 @@ function applyRelease( element, next ) {
 			element.closest( '.doujin-profile-work-card' )?.querySelectorAll( '.doujin-profile-affiliate-note' ).forEach( ( note ) => note.removeAttribute( 'hidden' ) );
 		}
 	}
-	element.querySelector( '.doujin-profile-shop__upcoming' )?.remove();
+	const mark = element.querySelector( '.doujin-profile-shop__upcoming' );
+	if ( mark && leaving ) {
+		mark.style.visibility = 'hidden'; // 押している途中でボタンが動くと、押したことにならない。離してから消す。
+		leaving.push( mark );
+	} else {
+		mark?.remove();
+	}
 	const date = element.querySelector( '.doujin-profile-shop__date' );
 	if ( date ) {
 		date.textContent = next.date;
@@ -194,13 +213,19 @@ function applyRelease( element, next ) {
 
 /* 発売日時を過ぎた所を替え、次の時刻に見直す。古い HTML がキャッシュから出ても、発売前から開いたままでも、古いリンクを残さない。 */
 let releaseTimer = null;
-function refreshReleases() {
+let leaving = [];
+function refreshReleases( event ) {
+	const pressing = event?.type === 'pointerdown';
+	if ( ! pressing ) {
+		leaving.forEach( ( mark ) => mark.remove() );
+		leaving = [];
+	}
 	const now = Date.now();
 	const waiting = [];
 	document.querySelectorAll( '[data-doujin-profile-release]' ).forEach( ( element ) => {
 		const next = parseRelease( element.dataset.doujinProfileRelease );
 		if ( isDue( next, now ) ) {
-			applyRelease( element, next );
+			applyRelease( element, next, pressing ? leaving : null );
 		} else {
 			waiting.push( next );
 		}
@@ -208,7 +233,7 @@ function refreshReleases() {
 	clearTimeout( releaseTimer );
 	const delay = nextDelay( waiting, now );
 	if ( delay !== null ) {
-		releaseTimer = setTimeout( refreshReleases, delay );
+		releaseTimer = setTimeout( () => refreshReleases(), delay );
 	}
 }
 

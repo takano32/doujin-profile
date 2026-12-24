@@ -5,6 +5,7 @@
  * (tests/layout/seed.php) なので、作品の中身を見ずに、並びと大きさだけを確かめられる。外には何も取りに行かない。
  *
  * 検査の結果は [OK] / [NG] で出し、撮った画面は .out/shots/ に置く (版管理の外)。
+ * 手元の機械に負担をかけないよう、ふだんは 3 つの画面 (pc・phone・landscape) だけを 1 つずつ。引数 all で全部 (公開の前に 1 回)。
  * Chrome は CHROME_PATH (既定 /usr/bin/google-chrome)。操作は @wordpress/scripts が連れてくる playwright-core。
  */
 
@@ -22,13 +23,16 @@ const { chromium } = createRequire( join( REPO, 'mu-plugins/doujin-profile/packa
 const pages = JSON.parse( readFileSync( join( HERE, 'pages.json' ), 'utf8' ) );
 const TYPES = { '.css': 'text/css', '.js': 'text/javascript', '.woff2': 'font/woff2' };
 
-const SCREENS = {
+const ALL_SCREENS = {
 	pc: { viewport: { width: 1280, height: 800 } },
+	window: { viewport: { width: 1024, height: 700 } },
 	tablet: { viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true },
 	phone: { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true },
 	small: { viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true },
 	landscape: { viewport: { width: 780, height: 360 }, hasTouch: true, isMobile: true },
 };
+
+const SCREENS = process.argv.includes( 'all' ) ? ALL_SCREENS : { pc: ALL_SCREENS.pc, phone: ALL_SCREENS.phone, landscape: ALL_SCREENS.landscape };
 
 let failed = 0;
 function check( ok, text, detail = '' ) {
@@ -92,6 +96,7 @@ const measureViewer = () => {
 		images: [ ...dialog.querySelectorAll( '.doujin-profile-viewer__stage img' ) ].map( box ),
 		shops: shops.hidden ? null : box( shops ),
 		links: [ ...shops.querySelectorAll( 'a' ) ].map( ( link ) => ( { text: link.innerText, ...box( link ) } ) ),
+		note: ( ( note ) => note && box( note ) )( shops.querySelector( '.doujin-profile-affiliate-note' ) ),
 		bar: box( dialog.querySelector( '.doujin-profile-viewer__bar' ) ),
 		nav: box( dialog.querySelector( '.doujin-profile-viewer__nav' ) ),
 		screen: [ window.innerWidth, window.innerHeight ],
@@ -104,7 +109,7 @@ async function checkPage( name ) {
 	const page = await open( 'pc', name );
 	for ( const screen of Object.keys( SCREENS ) ) {
 		await page.setViewportSize( SCREENS[ screen ].viewport );
-		const over = await page.evaluate( () => document.documentElement.scrollWidth - window.innerWidth );
+		const over = await page.evaluate( ( width ) => document.documentElement.scrollWidth - width, SCREENS[ screen ].viewport.width );
 		check( over <= 0 && ! page.problems.length, `${ screen } / ${ name }: 横にはみ出さず、誤りも無い`, { over, problems: page.problems } );
 		if ( [ 'pc', 'phone' ].includes( screen ) ) {
 			await shot( page, `${ screen }-${ name }`, { fullPage: true } );
@@ -170,11 +175,89 @@ async function checkLastPage( screen, name ) {
 		check( ! last.images.some( ( image ) => overlaps( image, last.shops ) ), `${ label }: 最後の画像を隠さない`, last );
 		check( last.shops.top >= last.bar.bottom - 1 && last.shops.bottom <= last.nav.top + 1 && last.shops.left >= 0 && last.shops.right <= width + 1, `${ label }: ボタンの欄が、画面の中に収まる`, last );
 		check( last.links[ 0 ].bottom <= last.shops.bottom && last.links[ 0 ].height >= 40, `${ label }: 指で押せる大きさのボタンが見えている`, last.links );
+		check( !! last.note && last.note.height > 0 && last.note.bottom <= last.shops.bottom + 1, `${ label }: アフィリエイトの注記が切れない`, last );
 		const below = last.images.every( ( image ) => last.shops.top >= image.bottom - 1 );
 		check( below || height <= 500, `${ label }: ボタンは画像の下 (高さの無い画面だけ横)`, last );
 		const least = name === 'work-upcoming' ? 0.35 : 0.55; // 発売日の違う販売先が 3 つの見本だけは、欄が高くなる。
 		check( last.images[ 0 ].height >= height * least, `${ label }: 最後の画像が、読める大きさで残る (画面の高さの ${ Math.round( least * 100 ) }% から)`, last );
 	}
+	await page.context().close();
+}
+
+/* ビューアの操作で、読んでいる人が迷子にならない。 */
+async function checkViewerBehaviour() {
+	const state = ( page ) => page.evaluate( () => {
+		const dialog = document.querySelector( '.doujin-profile-viewer[open]' );
+		return dialog && { count: dialog.querySelector( 'output' ).value, shops: ! dialog.querySelector( '.doujin-profile-viewer__shops' ).hidden, inside: dialog.contains( document.activeElement ) };
+	} );
+	const start = async ( screen, name = 'work-released' ) => {
+		const page = await open( screen, name );
+		await page.locator( '[data-doujin-profile-viewer="open"]' ).first().click();
+		await page.waitForTimeout( 500 );
+		return page;
+	};
+
+	let page = await start( 'pc' );
+	await page.keyboard.press( 'End' );
+	await page.waitForTimeout( 500 );
+	await page.locator( '.doujin-profile-viewer[open] .doujin-profile-viewer__shops a' ).first().focus();
+	await page.keyboard.press( 'ArrowRight' );
+	const back = await state( page );
+	await page.keyboard.press( 'ArrowLeft' );
+	const again = await state( page );
+	check( back.inside && ! back.shops && again.shops, '最後のページのボタンを選んだまま戻っても、キーでめくれる', [ back, again ] );
+	await page.locator( '[data-doujin-profile-viewer="fullscreen"]' ).click();
+	await page.waitForTimeout( 500 );
+	check( await page.evaluate( () => !! document.fullscreenElement ), '全画面にできる' );
+	await page.context().close();
+
+	page = await start( 'landscape' );
+	await page.keyboard.press( 'End' );
+	await page.setViewportSize( SCREENS.phone.viewport );
+	await page.waitForTimeout( 300 );
+	const upright = await state( page );
+	check( upright.count === '4 / 4' && upright.shops, '最後のページでスマホを縦にしても、最後のページのまま', upright );
+	await page.context().close();
+
+	page = await open( 'pc', 'top' );
+	const cover = await page.locator( '.doujin-profile-work-card__sample' ).nth( 1 );
+	await cover.scrollIntoViewIfNeeded();
+	const box = await cover.boundingBox();
+	await page.mouse.dblclick( box.x + 40, box.y + 200 );
+	await page.waitForTimeout( 300 );
+	const doubled = await state( page );
+	check( doubled?.count.startsWith( '1' ), 'パッケージ画像をダブルクリックしても、1 ページ目から', doubled );
+	await page.context().close();
+
+	// 時計が止まっていたタブで、発売日時を過ぎてから押す。
+	page = await start( 'pc', 'work-upcoming' );
+	await page.keyboard.press( 'End' );
+	await page.waitForTimeout( 600 );
+	const link = page.locator( '.doujin-profile-viewer[open] .doujin-profile-link--dlsite a' );
+	const before = await link.getAttribute( 'href' );
+	await page.evaluate( () => {
+		Date.now = () => Date.parse( '2099-12-25T09:00:00+09:00' );
+		window.pressed = [];
+		document.addEventListener( 'click', ( event ) => {
+			const target = event.target.closest( 'a' );
+			if ( target ) {
+				window.pressed.push( target.href );
+				event.preventDefault();
+			}
+		} );
+	} );
+	await link.click( { delay: 100 } );
+	const pressed = await page.evaluate( () => window.pressed );
+	check( /announce/.test( before ) && pressed.length === 1 && /dlaf\.jp/.test( pressed[ 0 ] ), '発売日時を過ぎてから押すと、発売後のリンクへ進む', { before, pressed } );
+	await page.context().close();
+
+	// 長い文言のボタンがあっても、横向きのスマホで画像が潰れない。
+	page = await start( 'landscape' );
+	await page.evaluate( () => ( document.querySelector( '.doujin-profile-viewer[open] .doujin-profile-viewer__shops a' ).textContent = 'とても長い文言のボタンを持ち主が入れたときの見本'.repeat( 3 ) ) );
+	await page.keyboard.press( 'End' );
+	await page.waitForTimeout( 500 );
+	const long = await page.evaluate( measureViewer );
+	check( long.images.every( ( image ) => image.width >= 120 ) && long.shops.right <= 781, '長い文言のボタンがあっても、横向きの画像が潰れない', long );
 	await page.context().close();
 }
 
@@ -185,23 +268,45 @@ async function checkSearch( screen, siteName ) {
 		await page.evaluate( ( text ) => ( document.querySelector( 'header .wp-block-site-title a' ).textContent = text ), siteName );
 	}
 	const label = `${ screen }${ siteName ? ' (長いサークル名)' : '' }`;
-	const title = () => page.evaluate( () => document.querySelector( 'header .wp-block-site-title' ).getBoundingClientRect().width );
-	const before = await title();
+	const { width } = SCREENS[ screen ].viewport; // スマホの window.innerWidth は、はみ出した分だけ広がるので使わない。
+	const header = () => page.evaluate( () => {
+		const [ title, all ] = [ 'header .wp-block-site-title', 'header' ].map( ( selector ) => document.querySelector( selector ).getBoundingClientRect() );
+		return [ title.width, all.height, document.documentElement.scrollWidth ].map( Math.round ).join( ' / ' );
+	} );
+	const before = await header();
 	await page.locator( '.doujin-profile-header-search button' ).click();
-	await page.waitForTimeout( 500 );
+	await page.waitForTimeout( 400 );
 	const state = await page.evaluate( () => {
-		const { left, right, width } = document.querySelector( '.doujin-profile-header-search input' ).getBoundingClientRect();
-		return { left, right, width, screen: window.innerWidth, over: document.documentElement.scrollWidth - window.innerWidth, focused: document.activeElement.matches( 'input' ) };
+		const { left, right } = document.querySelector( '.doujin-profile-header-search input' ).getBoundingClientRect();
+		return { left, right, focused: document.activeElement.matches( 'input' ) };
 	} );
 	await shot( page, `${ screen }-search-open${ siteName ? '-long' : '' }` );
-	check( state.focused && state.width >= 140 && state.left >= 0 && state.right <= state.screen && state.over <= 0, `${ label }: 虫めがねを押すと検索欄が開き、画面に収まる`, state );
-	check( ( await title() ) >= before * 0.9, `${ label }: 検索欄を開いても、サークル名が潰れない`, [ before, await title() ] );
-	if ( ! siteName ) {
-		await page.keyboard.type( '見本' );
-		await Promise.all( [ page.waitForURL( /\?s=/ ), page.keyboard.press( 'Enter' ) ] );
-		check( decodeURIComponent( page.url() ).endsWith( '/?s=見本' ), `${ label }: 検索できる`, page.url() );
+	check( state.focused && state.right - state.left >= 140 && state.left >= 0 && state.right <= width, `${ label }: 虫めがねを押すと検索欄が開き、画面に収まる`, state );
+	const during = await header();
+	check( during === before, `${ label }: 検索欄を開いても、ヘッダが動かない (名前の幅 / 高さ / 全体の幅)`, [ before, during ] );
+
+	// 開いたままメニューを押しても、1 回で効く。
+	const burger = page.locator( 'header .wp-block-navigation__responsive-container-open' );
+	if ( await burger.isVisible() ) {
+		await burger.click( { delay: 120 } );
+		await page.waitForTimeout( 300 );
+		check( await page.evaluate( () => !! document.querySelector( 'header .is-menu-open' ) ), `${ label }: 検索欄を開いたままでも、メニューが 1 回で開く` );
+	} else {
+		await page.locator( 'header .wp-block-navigation a' ).nth( 1 ).click( { delay: 120 } );
+		await page.waitForTimeout( 200 );
+		check( page.url().endsWith( '#shops' ), `${ label }: 検索欄を開いたままでも、メニューが 1 回で効く`, page.url() );
 	}
 	await page.context().close();
+
+	if ( ! siteName ) {
+		const other = await open( screen, 'top' );
+		await other.locator( '.doujin-profile-header-search button' ).click();
+		await other.waitForTimeout( 400 );
+		await other.keyboard.type( '見本' );
+		await Promise.all( [ other.waitForURL( /\?s=/ ), other.keyboard.press( 'Enter' ) ] );
+		check( decodeURIComponent( other.url() ).endsWith( '/?s=見本' ), `${ label }: 検索できる`, other.url() );
+		await other.context().close();
+	}
 }
 
 /* 一覧のページは、1 作品にカード 1 枚。 */
@@ -225,14 +330,12 @@ try {
 			() => checkSearch( screen ),
 			() => checkSearch( screen, 'とても長い名前の同人サークル「夜明けの図書館と猫」' ),
 		] ),
+		checkViewerBehaviour,
 		checkLists,
 	];
-	// 同時に開くのは 2 つまで (手元の機械に負担をかけない)。
-	await Promise.all( [ 1, 2 ].map( async () => {
-		while ( jobs.length ) {
-			await jobs.shift()();
-		}
-	} ) );
+	for ( const job of jobs ) {
+		await job();
+	}
 } finally {
 	await browser.close();
 }

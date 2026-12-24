@@ -7,7 +7,8 @@
 #   scripts/test.sh php             さくらに同期して php -l と PHPUnit (単体。WordPress は読まない)
 #   scripts/test.sh lint            php -l だけ
 #   scripts/test.sh integration     さくらの使い捨ての WordPress (SQLite) に本体を入れて結合試験 (tests/integration/)
-#   scripts/test.sh layout          レイアウト: 見本の作品でページを組み立て、手元の Chrome で測る・撮る (tests/layout/。画像は板に差し替える)
+#   scripts/test.sh layout [all]    レイアウト: 見本の作品でページを組み立て、手元の Chrome で測る・撮る (tests/layout/。画像は板に差し替える)。
+#                                   さくらに Chrome は無いので、これだけは手元。ふだんは 3 つの画面、all で全部 (公開の前に 1 回)
 #   scripts/test.sh sync            同期だけ
 #   DP_TARGET=sakura scripts/test.sh php   ターゲットの指定 (既定は scripts/targets/default)
 #
@@ -74,7 +75,7 @@ run_layout() {
 	# ページが指しているファイル (コアと親テーマの CSS・JS・書体) だけを取る
 	grep -ohE '/wp-(includes|content/themes/twentytwentyfive)/[A-Za-z0-9_./-]+\.(css|js|woff2)' "$out"/html/*.html | sort -u > "$out/static.txt"
 	rsync -a --files-from="$out/static.txt" -e "$DP_SSH" "$SSH_TARGET:$REMOTE_DIR/wp-layout/" "$out/static/"
-	node tests/layout/run.mjs
+	nice node tests/layout/run.mjs ${1:-}
 }
 
 what=${1:-all}
@@ -84,13 +85,13 @@ case "$what" in
 		sync_remote
 		run_remote php.sh all
 		run_integration
-		run_layout
+		run_layout all
 		;;
 	js) run_js ;;
 	php) sync_remote; run_remote php.sh all ;;
 	lint) sync_remote; run_remote php.sh lint ;;
 	integration) sync_remote; run_integration ;;
-	layout) sync_remote; run_layout ;;
+	layout) sync_remote; run_layout "${2:-}" ;;
 	sync) sync_remote ;;
 	*) usage ;;
 esac

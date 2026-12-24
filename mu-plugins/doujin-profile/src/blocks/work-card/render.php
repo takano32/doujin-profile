@@ -77,21 +77,24 @@ $wrapper = get_block_wrapper_attributes( array( 'class' => 'doujin-profile-work-
 	<?php if ( $pages ) : ?>
 		<dialog class="doujin-profile-viewer" aria-label="<?php echo esc_attr( $title ); ?> のサンプル">
 			<script type="application/json" class="doujin-profile-viewer__pages"><?php echo wp_json_encode( $pages, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP ); ?></script>
-			<div class="doujin-profile-viewer__bar">
-				<span class="doujin-profile-viewer__title"><?php echo esc_html( $title ); ?></span>
-				<output class="doujin-profile-viewer__count" aria-live="polite"></output>
-				<?php // 全画面の記号は文字 (⛶) だとスマホで崩れるので、WordPress 同梱の @wordpress/icons の fullscreen を素の SVG で。 ?>
-				<button type="button" class="doujin-profile-viewer__button" data-doujin-profile-viewer="fullscreen" aria-label="全画面" title="全画面"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M4.75 10V4.75H10M4.75 4.75L10 10M14 19.25H19.25V14M19.25 19.25L14 14" /></svg></button>
-				<button type="button" class="doujin-profile-viewer__button" data-doujin-profile-viewer="close" aria-label="閉じる" title="閉じる (Esc)">×</button>
-			</div>
-			<div class="doujin-profile-viewer__stage" data-doujin-profile-viewer="stage"></div>
-			<?php if ( $linked->rows ) : ?>
-				<div class="doujin-profile-viewer__shops" hidden><?php echo render_shops( $linked ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
-			<?php endif; ?>
-			<div class="doujin-profile-viewer__nav">
-				<button type="button" class="doujin-profile-viewer__button" data-doujin-profile-viewer="next" aria-label="次のページ" title="次のページ (←)">‹</button>
-				<input type="range" class="doujin-profile-viewer__range" dir="rtl" min="1" max="<?php echo count( $pages ); ?>" value="1" step="1" data-doujin-profile-viewer="range" aria-label="ページを移動">
-				<button type="button" class="doujin-profile-viewer__button" data-doujin-profile-viewer="prev" aria-label="前のページ" title="前のページ (→)">›</button>
+			<?php // 全画面にできるのは dialog の中の箱 (dialog そのものは、ブラウザが断る)。 ?>
+			<div class="doujin-profile-viewer__screen">
+				<div class="doujin-profile-viewer__bar">
+					<span class="doujin-profile-viewer__title"><?php echo esc_html( $title ); ?></span>
+					<output class="doujin-profile-viewer__count" aria-live="polite"></output>
+					<?php // 全画面の記号は文字 (⛶) だとスマホで崩れるので、WordPress 同梱の @wordpress/icons の fullscreen を素の SVG で。 ?>
+					<button type="button" class="doujin-profile-viewer__button" data-doujin-profile-viewer="fullscreen" aria-label="全画面" title="全画面"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M4.75 10V4.75H10M4.75 4.75L10 10M14 19.25H19.25V14M19.25 19.25L14 14" /></svg></button>
+					<button type="button" class="doujin-profile-viewer__button" data-doujin-profile-viewer="close" aria-label="閉じる" title="閉じる (Esc)">×</button>
+				</div>
+				<div class="doujin-profile-viewer__stage" data-doujin-profile-viewer="stage"></div>
+				<?php if ( $linked->rows ) : ?>
+					<div class="doujin-profile-viewer__shops" hidden><?php echo render_shops( $linked ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
+				<?php endif; ?>
+				<div class="doujin-profile-viewer__nav">
+					<button type="button" class="doujin-profile-viewer__button" data-doujin-profile-viewer="next" aria-label="次のページ" title="次のページ (←)">‹</button>
+					<input type="range" class="doujin-profile-viewer__range" dir="rtl" min="1" max="<?php echo count( $pages ); ?>" value="1" step="1" data-doujin-profile-viewer="range" aria-label="ページを移動">
+					<button type="button" class="doujin-profile-viewer__button" data-doujin-profile-viewer="prev" aria-label="前のページ" title="前のページ (→)">›</button>
+				</div>
 			</div>
 		</dialog>
 	<?php endif; ?>

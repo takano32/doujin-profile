@@ -8,6 +8,7 @@ cd "$HOME/doujin-profile-test"
 ROOT=$PWD; WP="$ROOT/wp-layout"; OUT="$ROOT/layout"
 wp() { php -d memory_limit=512M -d display_errors=stderr "${WP_PHAR:-/usr/local/bin/wp-cli.phar}" "$@" --path="$WP" --url=https://ftsf.dp.test; }
 
+[ ! -d integration.lock ] || { echo "結合試験が動いています。終わってから実行してください" >&2; exit 1; }
 [ -d wp ] || { echo "wp/ がありません。先に scripts/test.sh integration を実行してください" >&2; exit 1; }
 rm -rf "$WP" "$OUT"; mkdir -p "$OUT/html"
 cp -R wp "$WP"

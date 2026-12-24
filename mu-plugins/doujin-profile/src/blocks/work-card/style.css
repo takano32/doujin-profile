@@ -108,9 +108,12 @@
 	width: 100vw;
 }
 
-.doujin-profile-viewer[open] {
+.doujin-profile-viewer__screen {
+	background: #000;
 	display: flex;
 	flex-direction: column;
+	height: 100%;
+	width: 100%;
 }
 
 .doujin-profile-viewer::backdrop {
@@ -188,9 +191,10 @@
 .doujin-profile-viewer__shops {
 	animation: doujin-profile-viewer-shops 0.4s;
 	box-sizing: border-box;
+	display: flex;
 	flex: none;
+	flex-direction: column;
 	max-height: 40%;
-	overflow-y: auto;
 	padding: 0.5em;
 	text-align: center;
 }
@@ -211,16 +215,20 @@
 	}
 }
 
+/* 販売先が多くて入り切らないときは、ボタンの所だけを動かす (注記はいつも見せる)。 */
 .doujin-profile-viewer .doujin-profile-shops {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0.5em;
 	justify-content: center;
 	margin: 0;
+	min-height: 0;
+	overflow-y: auto;
 }
 
 /* 小さなスマホでも 2 つを横に並べられる大きさ。 */
 .doujin-profile-viewer .doujin-profile-shops .wp-block-button__link {
+	border: 1px solid rgba(255, 255, 255, 0.6); /* 黒いボタンのテーマでも、黒い画面で見えるように */
 	font-size: 0.95em;
 	padding: 0.75em 1.1em;
 }
@@ -244,9 +252,9 @@
 
 /* 横にしたスマホ: 高さが足りず、下に置くと画像が読めない大きさになるので、最後のページだけ横に並べる。 */
 @media (max-height: 500px) and (orientation: landscape) {
-	.doujin-profile-viewer[open] {
+	.doujin-profile-viewer__screen {
 		display: grid;
-		grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto;
+		grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) fit-content(45%);
 	}
 
 	.doujin-profile-viewer__bar,
@@ -267,5 +275,6 @@
 	.doujin-profile-viewer .doujin-profile-shops {
 		flex-direction: column;
 		flex-wrap: nowrap;
+		justify-content: safe center;
 	}
 }

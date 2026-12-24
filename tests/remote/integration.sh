@@ -32,6 +32,18 @@ export DOUJIN_PROFILE_WP_CMD="php $PHP_ARGS $WP_PHAR"   # PHPUnit の中から w
 mkdir -p "$ROOT/cache" "$WP_CLI_CACHE_DIR"
 cd "$ROOT"
 
+# 同じ wp/ を作り直すので、同時に 2 つ動かさない。前の回が残っていれば、終わるのを待つ (最大 3 分)
+LOCK="$ROOT/integration.lock"
+tries=0
+while ! mkdir "$LOCK" 2>/dev/null; do
+	if ! kill -0 "$(cat "$LOCK/pid" 2>/dev/null || echo 0)" 2>/dev/null; then rm -rf "$LOCK"; continue; fi
+	tries=$((tries + 1))
+	[ "$tries" -le 36 ] || { echo "前の結合試験がまだ動いています (PID $(cat "$LOCK/pid"))" >&2; exit 1; }
+	sleep 5
+done
+echo $$ > "$LOCK/pid"
+trap 'rm -rf "$LOCK"' EXIT INT TERM HUP
+
 NG=0
 say()   { echo "== $*"; }
 check() { if [ "$1" -eq 0 ]; then echo "[OK] $2"; else echo "[NG] $2"; NG=$((NG + 1)); fi; } # check <0=合格> <文>
