@@ -1990,16 +1990,15 @@ Fable が Imsanity 2.9.4 と WordPress 7.1.3 のコードを読んで決めた�
 - 前の版へ戻したときに、準備中のサイトが公開されてしまわないよう、準備中の印は古い名前 `doujin_profile_preparing` にも写す(`includes/data/old-version.php`)。
 - 試験: JS 133 件、PHP の単体 152 件、結合 67 件。招待で、既にいるユーザに 2 つめのサイトを渡せることも、使い捨ての WordPress で確かめた。
 
-**本番に出す手順**(了承を得てから)
+- 差分の見直し(名前の変え漏れ、出し方と戻し方の 2 つの観点)で、変え漏れは 0 件。**出す手順には重大な誤りがあった**: 新旧のファイルを両方読む「つなぎ」を挟む案だったが、`is_cover()` と `on_cover_changed()` が両方にあり、二重の定義でネットワーク全体が止まるところだった。前回(T60)と同じ、メンテナンス表示 + 丸ごとの入れ替えに改めた。`WordPressHttp` の新旧が数秒混ざって保存が失敗しうる問題も、これで無くなる。
+- 前の版に戻してからもう一度出すとき、前の版で変えた準備中の印が新しい版に伝わらない(公開したサイトが隠れる・準備中のサイトが見える)ことも見つかった → 移し替えのスクリプトが、毎回、古い名前から写す。
+- 使い捨ての WordPress で、前の版 → 入れ替え → 移し替え → 前の版に戻す → もう一度出す、を通しで練習した。準備中の印・画像・見出しは、どの段階でも想定どおり。
 
-1. 退避: `~/dumps/pre-doujin-profile-names-20261225/` に DB と本体と子テーマの写し。準備中のサイトが無いこと(どのサイトも `doujin_profile_preparing` が空)を、もう一度確かめる。
-2. `lib/` と、新しい名前のファイル(`og-image.php`・`coming-soon.php`・`cli/unpublish.php`・`cli/fetch-icons.php`)を先に置く。
-3. 新しい `doujin-profile.php` に、古い `share-image.php`・`preparing.php` の読み込みも足した「つなぎ」を置く(新旧のどちらの呼び方でも動くように)。5 秒待つ。
-4. 残りの `includes/`・`build/`・子テーマを置く。5 秒待つ。
-5. リポジトリどおりの `doujin-profile.php` を置く。5 秒待つ。
-6. 続けて `wp dp doctor --fix` で、7 作品の画像を新しい名前で作る(それまでの数秒は、`og:image` がパッケージ画像になる)。前の名前の 7 枚と、添付の記録の中の古い名前は、一緒に消す(今日作ったもので、ほかから使われていない)。
-7. トップページ(固定ページ「ホーム」)の本文の見出しを「SNS」に直す。
-8. サーバに残る古いファイル(`lib/Head/ShareImage.php`・`includes/share-image.php`・`includes/preparing.php`・`includes/cli/icons.php`)を消す。
-9. `wp dp doctor`・`scripts/check-site.sh`・7 作品の `og:image` を確かめる。
+**本番に出す手順**(了承を得てから。`MU` = `wp-content/mu-plugins`、`D` = `~/dumps/pre-doujin-profile-names-20261225/`)
 
-**戻し方**: 本体と子テーマの写しを入れ替え式で戻し、`wp dp doctor --fix` で前の名前の画像を作り直す。ホームの本文は、リビジョンから戻す。
+1. 退避: `D` に DB・子テーマ・トップページの本文(`home.html`)の写し。
+2. 新しい本体を `MU/doujin-profile.new/` に送る(直下に `.php` が無いので、WordPress は読まない)。`scripts/migrations/2026-12-25-names.php` を `D` に送る。
+3. メンテナンス表示にする → `mv MU/doujin-profile D/doujin-profile` → `mv MU/doujin-profile.new MU/doujin-profile` → 子テーマを送る → `wp eval-file D/2026-12-25-names.php`(試し運転を見てから `go`)→ 5 秒待つ(opcache)→ 解く。
+4. 確かめる: `wp dp doctor`・`scripts/check-site.sh`・7 作品の `og:image`・トップページの見出しとメニュー・REST。
+
+**戻し方**: メンテナンス表示 → いまの本体をよけて `D/doujin-profile` と子テーマを戻す → 5 秒待つ → 解く → `wp dp doctor --fix`(前の名前の画像を作り直す)。トップページの見出しは「SNS」のままでも動く(戻すなら `D/home.html` から)。もう一度新しい版を出すときも、手順 3 の移し替えを通す。
