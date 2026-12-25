@@ -48,6 +48,7 @@ export function LinksCard() {
 									__nextHasNoMarginBottom
 									__next40pxDefaultSize
 									label={ definitions[ shop ] ? definitions[ shop ].name : shop }
+									help={ definitions[ shop ] && definitions[ shop ].affiliateIdExample ? `例: ${ definitions[ shop ].affiliateIdExample }` : undefined }
 									maxLength={ 60 }
 									value={ ids[ shop ] || '' }
 									onChange={ ( id ) => setAffiliateIds( { ...ids, [ shop ]: id.trim() } ) }

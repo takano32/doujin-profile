@@ -19,6 +19,7 @@
 				"example": "29820",
 				"inUrl": "/article=maker/id=([0-9]{1,10})"
 			},
+			"affiliateIdExample": "circle-001",
 			"readable": true
 		},
 		"dlsite": {
@@ -39,6 +40,7 @@
 				"example": "RG25306",
 				"inUrl": "/maker_id/([A-Z]{2}[0-9]{4,8})[.]html"
 			},
+			"affiliateIdExample": "circle1",
 			"readable": true
 		},
 		"melonbooks": {
@@ -49,6 +51,7 @@
 			"announcePage": "",
 			"affiliateLink": "",
 			"circleId": null,
+			"affiliateIdExample": "",
 			"readable": false
 		},
 		"toranoana": {
@@ -59,6 +62,7 @@
 			"announcePage": "",
 			"affiliateLink": "",
 			"circleId": null,
+			"affiliateIdExample": "",
 			"readable": false
 		},
 		"booth": {
@@ -69,6 +73,7 @@
 			"announcePage": "",
 			"affiliateLink": "",
 			"circleId": null,
+			"affiliateIdExample": "",
 			"readable": false
 		},
 		"fantia": {
@@ -79,6 +84,7 @@
 			"announcePage": "",
 			"affiliateLink": "",
 			"circleId": null,
+			"affiliateIdExample": "",
 			"readable": false
 		},
 		"other": {
@@ -89,6 +95,7 @@
 			"announcePage": "",
 			"affiliateLink": "",
 			"circleId": null,
+			"affiliateIdExample": "",
 			"readable": false
 		}
 	},

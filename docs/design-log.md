@@ -2025,3 +2025,13 @@ Fable が Imsanity 2.9.4 と WordPress 7.1.3 のコードを読んで決めた�
 - **訂正**: 上の「T10 配備の結果」に「タグの設定では拡張計測の外部リンクのクリックもスクロールも有効」と書いたのは読み違い。見ていた `__ogt_auto_events` の `enableOutboundClick: true` は、機能が無い ID でも同じ値になる。実際に測る部品 `__ccd_em_outbound_click` は、`G-WV8DKYNT45` には無く、有効と見られる 2 つの公開サイトの ID にはある。GA4 の側でオフの可能性が高い(Google の内部の作りからの推定なので、管理画面で確かめる)。
 - **まだ実物で起きていないこと**: 新しい仕組みを公開したあとに発売日時を迎えた作品は無い。切り替えは、本番の PHP での計算と、配っている JS を模擬の環境で動かして確かめた。
 - **人の目が要ること**: X の投稿欄での見え方、GA4 のリアルタイム。
+
+### T66.1・T66.4 を直して公開する
+
+- ユーザ裁定 2026-12-25「よろしくお願いします。」(検索の全角の空白と、アフィリエイト ID の記入例の 2 つを直して ftsf.me に公開してよいか、に)。
+- 検索: コアは半角の空白・タブ・カンマでしか言葉を分けない(`WP_Query::parse_search()`)。`pre_get_posts` で、全角の空白などを半角へ替える(`includes/search.php`)。並びや検索の SQL は標準のまま。
+- 記入例: 販売サイトの定義に `affiliateIdExample` を足し、マイページの欄の下に出す。`ftsf` の実際の ID ではなく架空の `circle-001`・`circle1` にした(ほかの人のサイトにも出るので、例をそのまま入れても `ftsf` の ID にならないように)。
+- 試験: JS 133、PHP 単体 152、結合 68(全角の空白の試験を 1 つ足した)。公開側のブロック・CSS・子テーマは変わらない。
+
+**手順**: DB は変えない。`~/dumps/pre-doujin-profile-search-20261225/` に DB と、入れ替わる 4 ファイル(`includes/search.php`・`lib/Parts/ShopDefinition.php`・`build/my-page.js`・`build/my-page.asset.php`)を控える → `scripts/deploy.sh`(試し運転でこの 4 つだけか見る)→ `--go` → 全角・半角の検索、7 作品のページ、`wp dp doctor`、`scripts/check-site.sh`。
+**戻し方**: 控えの 4 ファイルを同じ場所へ戻す。

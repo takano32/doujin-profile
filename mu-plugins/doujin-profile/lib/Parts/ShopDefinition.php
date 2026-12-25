@@ -29,6 +29,7 @@ final readonly class ShopDefinition {
 	 * @param IdFormat|null $circleId            サークル ID の形。
 	 * @param string        $circlePage          サークルページ。
 	 * @param string        $affiliateCircleLink サークルページへのアフィリエイトリンク。
+	 * @param string        $affiliateIdExample  アフィリエイト ID の記入例 (架空の ID。ほかの人の ID を例にしない)。
 	 */
 	public function __construct(
 		public string $key,
@@ -41,6 +42,7 @@ final readonly class ShopDefinition {
 		public ?IdFormat $circleId = null,
 		public string $circlePage = '',
 		public string $affiliateCircleLink = '',
+		public string $affiliateIdExample = '',
 	) {}
 
 	/**
@@ -63,6 +65,7 @@ final readonly class ShopDefinition {
 					circleId: new IdFormat( pattern: '^[0-9]{1,10}$', upper: false, example: '29820', inUrl: '/article=maker/id=([0-9]{1,10})' ),
 					circlePage: 'https://www.dmm.co.jp/dc/doujin/-/list/=/article=maker/id={id}/',
 					affiliateCircleLink: 'https://al.fanza.co.jp/?lurl=https%3A%2F%2Fwww.dmm.co.jp%2Fdc%2Fdoujin%2F-%2Flist%2F%3D%2Farticle%3Dmaker%2Fid%3D{id}%2F&af_id={aid}&ch=toolbar&ch_id=text',
+					affiliateIdExample: 'circle-001',
 				),
 				new self(
 					key: 'dlsite',
@@ -75,6 +78,7 @@ final readonly class ShopDefinition {
 					circleId: new IdFormat( pattern: '^[A-Z]{2}[0-9]{4,8}$', upper: true, example: 'RG25306', inUrl: '/maker_id/([A-Z]{2}[0-9]{4,8})[.]html' ),
 					circlePage: 'https://www.dlsite.com/maniax/circle/profile/=/maker_id/{id}.html',
 					affiliateCircleLink: 'https://dlaf.jp/maniax/dlaf/=/aid/{aid}/url/https%3A%2F%2Fwww.dlsite.com%2Fmaniax%2Fcircle%2Fprofile%2F%3D%2Fmaker_id%2F{id}.html%2F%3Futm_medium%3Daffiliate%26utm_campaign%3Dbnlink%26utm_content%3Dtext',
+					affiliateIdExample: 'circle1',
 				),
 				new self( key: 'melonbooks', name: 'メロンブックス', homepage: 'https://www.melonbooks.co.jp/' ),
 				new self( key: 'toranoana', name: 'とらのあな', homepage: 'https://ecs.toranoana.jp/' ),
@@ -161,13 +165,14 @@ final readonly class ShopDefinition {
 	 */
 	public function toArray(): array {
 		return array(
-			'name'          => $this->name,
-			'calledInText'  => $this->calledInText(),
-			'productId'     => $this->productId?->toArray(),
-			'productPage'   => $this->productPage,
-			'announcePage'  => $this->announcePage,
-			'affiliateLink' => $this->affiliateLink,
-			'circleId'      => $this->circleId?->toArray(),
+			'name'               => $this->name,
+			'calledInText'       => $this->calledInText(),
+			'productId'          => $this->productId?->toArray(),
+			'productPage'        => $this->productPage,
+			'announcePage'       => $this->announcePage,
+			'affiliateLink'      => $this->affiliateLink,
+			'circleId'           => $this->circleId?->toArray(),
+			'affiliateIdExample' => $this->affiliateIdExample,
 		);
 	}
 }

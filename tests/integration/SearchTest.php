@@ -26,6 +26,20 @@ final class SearchTest extends IntegrationTestCase {
 		$this->assertSame( array(), $none->posts );
 	}
 
+	/** 全角の空白で区切っても、半角の空白と同じ結果になる (T66.1)。 */
+	public function test_words_can_be_separated_by_a_wide_space(): void {
+		$this->useSite();
+		wp_set_current_user( 0 );
+		$find = static fn( string $search ): array => wp_list_pluck( ( new WP_Query( array( 's' => $search, 'post_type' => 'post' ) ) )->posts, 'ID' );
+		$two  = self::workBySlug( 'work-two' );
+
+		$this->assertSame( array( $two->ID ), $find( '作品 その二' ) );
+		$this->assertSame( array( $two->ID ), $find( '作品　その二' ), '全角の空白' );
+		$this->assertSame( array( $two->ID ), $find( '　その二　' ), '前後の全角の空白' );
+		$this->assertContains( self::workBySlug( 'work-one' )->ID, $find( '作家A　その一' ), '作家名と題' );
+		$this->assertSame( array(), $find( '作品　zzz-no-such-word' ) );
+	}
+
 	/** 作家ごとの一覧と検索結果 (子テーマのひな形) は、作品カードだけを 1 作品に 1 枚並べる。固定ページは検索に出さない。 */
 	public function test_artist_and_search_pages_show_each_work_once(): void {
 		$this->useSite();
