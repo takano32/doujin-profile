@@ -9,7 +9,7 @@
  * WordPress 同梱の部品は externals (wp.*) なので、ビルド物には含まれない。
  *
  *   profile.js      プロフィール (サークル名・リード文・アイコン・Google アナリティクスの測定 ID)
- *   links.js        リンク集 (販売ページ・SNS・アフィリエイト ID)   circle-links.js  その一覧の編集
+ *   links.js        リンク集 (販売ページ・活動情報・アフィリエイト ID)   circle-links.js  その一覧の編集
  *   works.js        作品の一覧・追加                       work-editor.js 作品の編集
  *   shops.js        作品の販売先 (どの販売サイトも同じ形の欄)   import.js  販売サイトからの取り込み
  *   cover.js        パッケージ画像 (ドロップ・選ぶ)                  artist-terms.js 作家の名前 → 用語の ID

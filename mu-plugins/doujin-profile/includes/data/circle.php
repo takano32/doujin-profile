@@ -5,7 +5,7 @@
  *   blogname・blogdescription・site_icon   サークル名・リード文・アイコン (コアの項目)
  *   doujin_profile_affiliate_ids            アフィリエイト ID (販売サイト → ID)
  *   doujin_profile_circle_pages             販売サイトのサークルページ (画面の見出しは「販売ページ」)
- *   doujin_profile_social_accounts          ソーシャルアカウント (画面の見出しは「SNS」)
+ *   doujin_profile_social_accounts          ソーシャルアカウント (画面の見出しは「活動情報」)
  *
  * register_setting() で標準の REST (wp/v2/settings) に載せるので、マイページは標準の保存口だけで書く。
  */
@@ -42,7 +42,7 @@ function circle(): Circle {
 /**
  * 公開側に並べるリンク: 販売サイトのサークルページか、ソーシャルアカウント。
  *
- * @param string $list 'shops' (販売ページ) か 'accounts' (SNS)。ブロックの属性に保存されている名前。
+ * @param string $list 'shops' (販売ページ) か 'accounts' (活動情報)。ブロックの属性に保存されている名前。
  * @return array<int, array{key: string, homepage: string, link: Link}> key は販売サイトかサービスのキー、homepage はアイコンを探すトップページ。
  */
 function circle_links( string $list ): array {
@@ -120,7 +120,7 @@ function register_circle_settings(): void {
 
 	foreach ( array(
 		CIRCLE_PAGES_OPTION    => array( '販売ページ', '販売サイトの中の、サークルのページ', 'sanitize_circle_pages', CirclePage::schema() ),
-		SOCIAL_ACCOUNTS_OPTION => array( 'SNS', 'サークルのソーシャルアカウント', 'sanitize_social_accounts', SocialAccount::schema() ),
+		SOCIAL_ACCOUNTS_OPTION => array( '活動情報', 'サークルのソーシャルアカウント', 'sanitize_social_accounts', SocialAccount::schema() ),
 	) as $name => list( $label, $description, $sanitize, $schema ) ) {
 		register_setting(
 			'doujin_profile',

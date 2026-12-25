@@ -103,7 +103,7 @@ doujin-profile の仕事と、決めることの一覧。**ここが台帳の正
 - [~] **T65** 名前を、ほかのサイトやツールと比べて一般的なものにする。2026-12-25 サイト所有者「画像の名前はほかのサイトとも比較して一般的なものにしよう / というか、ほかの名前もだよな」
   - [x] **T65.1** 調べる(画像・作品と販売先・サークルとリンク・画面とコマンドの 4 組)。大半は変えない。2026-12-25
   - [x] **T65.2** 決めてもらうこと 4 つ。2026-12-25 選択式で決着(design-log)
-  - [~] **T65.3** 直す: `OgImage`・`og-image-….jpg`・`doujin_profile_og_image`、見出し「SNS」、`doujin_profile_coming_soon`、`unpublish`・`fetch-icons`・`--owner`・`invalid_`・`WordPressHttpClient`。実装・試験済み、未配備
+  - [~] **T65.3** 直す: `OgImage`・`og-image-….jpg`・`doujin_profile_og_image`、見出し「活動情報」、`doujin_profile_coming_soon`、`unpublish`・`fetch-icons`・`--owner`・`invalid_`・`WordPressHttpClient`。実装・試験済み、未配備
   - [ ] **T65.4** 片付け(T58.10)と一緒に: リンクのブロックの `list` の値(`shops`・`accounts` → `circle_pages`・`social_accounts`)、交換形式の作品の `key` → `slug`。前の版が古い名前しか読まないので、戻せる期間が終わってから 👤
   - [ ] **T65.5** 急がない候補: ブロックの題「リンクボタン」→「リンク集」、`Shop::isCheckedAtShop()` → `needsReleaseCheck()` 👤
 

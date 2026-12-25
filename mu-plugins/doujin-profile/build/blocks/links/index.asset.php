@@ -6,5 +6,5 @@
 		'wp-components',
 		'wp-server-side-render'
 	),
-	'version' => '0e49b5f0bd3126dd6eb9'
+	'version' => '69b9554a3aac5632f579'
 );

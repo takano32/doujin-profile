@@ -1985,6 +1985,7 @@ Fable が Imsanity 2.9.4 と WordPress 7.1.3 のコードを読んで決めた�
 | 2026-12-25 | ユーザ裁定 | 準備中の設定 `doujin_profile_preparing` → `doujin_profile_coming_soon`(WooCommerce・WordPress.com と同じ語)。画面の「準備中」は変えない |
 | 2026-12-25 | ユーザ裁定 | 開発者だけが見る名前 5 つ: 招待の `--user` → `--owner`(前の名前は WP-CLI に取られて効かなかった)、`publish --unpublish` → `unpublish`、`icons` → `fetch-icons`、エラー名の `bad_` → `invalid_`、`WordPressHttp` → `WordPressHttpClient` |
 
+- **見出しは「活動情報」に変更**(同日。上の表の「SNS」は公開しなかった): 入れ替えの直前に、ユーザ「いや、SNS はカッコ悪いです」→ 選択式で「活動情報」。いまの見出しから、記事の欄に読める「お知らせ」だけを取った形で、FANBOX や Circle.ms も無理なく入る。
 - 変えないもの(調査の報告): `Work`・`Shop`・`ShopList`・`Circle`・`SocialAccount`・`product_id`・`release_at`・`service`・`url`・`label`・パッケージ画像・サンプル・販売サイト・予告・「〜で見る」など、大半。見出し「販売ページ」は、よそで多い「通販」「SHOP」がダウンロード販売の一覧に合わないので残す。「さらに作品を見る」は、その場で継ぎ足すボタンなので残す(「もっと見る」が多いのは、別のページへ移るリンク)。
 - あとに回したもの: リンクのブロックの `list` の値と、交換形式の作品の `key`(T65.4。前の版が古い名前しか読まない)。急がない候補は T65.5。
 - 前の版へ戻したときに、準備中のサイトが公開されてしまわないよう、準備中の印は古い名前 `doujin_profile_preparing` にも写す(`includes/data/old-version.php`)。
@@ -2001,4 +2002,4 @@ Fable が Imsanity 2.9.4 と WordPress 7.1.3 のコードを読んで決めた�
 3. メンテナンス表示にする → `mv MU/doujin-profile D/doujin-profile` → `mv MU/doujin-profile.new MU/doujin-profile` → 子テーマを送る → `wp eval-file D/2026-12-25-names.php`(試し運転を見てから `go`)→ 5 秒待つ(opcache)→ 解く。
 4. 確かめる: `wp dp doctor`・`scripts/check-site.sh`・7 作品の `og:image`・トップページの見出しとメニュー・REST。
 
-**戻し方**: メンテナンス表示 → いまの本体をよけて `D/doujin-profile` と子テーマを戻す → 5 秒待つ → 解く → `wp dp doctor --fix`(前の名前の画像を作り直す)。トップページの見出しは「SNS」のままでも動く(戻すなら `D/home.html` から)。もう一度新しい版を出すときも、手順 3 の移し替えを通す。
+**戻し方**: メンテナンス表示 → いまの本体をよけて `D/doujin-profile` と子テーマを戻す → 5 秒待つ → 解く → `wp dp doctor --fix`(前の名前の画像を作り直す)。トップページの見出しは「活動情報」のままでも動く(戻すなら `D/home.html` から)。もう一度新しい版を出すときも、手順 3 の移し替えを通す。

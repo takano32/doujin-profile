@@ -45,7 +45,7 @@ printf( "mature=%d\ncoming_soon=%d\npublic=%d\nworks=%d\ncircle_pages=%d\naccoun
 val() { sed -n "s/^$1=//p" "$TMP/wp.txt"; }
 MATURE=$(val mature); COMING_SOON=$(val coming_soon); PUBLIC=$(val public); WORKS=$(val works)
 CIRCLE_PAGES=$(val circle_pages); ACCOUNTS=$(val accounts); FIRST=$(val first)
-info "成人向け $MATURE / 準備中 $COMING_SOON / 検索エンジン blog_public=$PUBLIC / 公開の作品 $WORKS 件 / リンク集 販売ページ $CIRCLE_PAGES・SNS $ACCOUNTS"
+info "成人向け $MATURE / 準備中 $COMING_SOON / 検索エンジン blog_public=$PUBLIC / 公開の作品 $WORKS 件 / リンク集 販売ページ $CIRCLE_PAGES・活動情報 $ACCOUNTS"
 
 # トップページ
 code=$(fetch top "$URL/")
@@ -64,7 +64,7 @@ else
 	expect=$WORKS; [ "$expect" -gt 6 ] && expect=6
 	check "$([ "$cards" -eq "$expect" ]; echo $?)" "トップの作品カード $cards 枚 (期待 $expect = min(公開 $WORKS, 6)。ひな形を変えていれば数が違ってよい)"
 	if [ "$WORKS" -gt 6 ]; then check "$(has top 'doujin-profile-more-works'; echo $?)" "「さらに作品を見る」がある (作品 $WORKS 件 > 6)"; else check "$(! has top 'data-doujin-profile-more-works'; echo $?)" "「さらに作品を見る」のボタンが無い (作品 $WORKS 件 ≤ 6)"; fi
-	for list in shops:販売ページ:$CIRCLE_PAGES accounts:SNS:$ACCOUNTS; do
+	for list in shops:販売ページ:$CIRCLE_PAGES accounts:活動情報:$ACCOUNTS; do
 		key=${list%%:*}; rest=${list#*:}; label=${rest%%:*}; n=${rest#*:}
 		if [ "$n" -gt 0 ]; then check "$(has top "doujin-profile-links--$key"; echo $?)" "リンクボタン ($label $n 件) がある"; else info "リンク集の $label は空 (ボタンは出ない)"; fi
 	done

@@ -52,7 +52,7 @@
 | アフィリエイト ID | — | `Circle::$affiliateIds` | 設定 `doujin_profile_affiliate_ids` | 販売サイトのアフィリエイトの制度で、持ち主が受け取った ID。販売サイトごとに 1 つ | FANZA `ftsf-005`、DLsite `ftsf2` |
 | 販売サイトのサークルページ | `CirclePage` | `Circle::$circlePages` | 設定 `doujin_profile_circle_pages` | 販売サイトの中にある、サークルのページ。画面の見出しは「販売ページ」のまま | DLsite の `RG25306` |
 | サークル ID | — | `CirclePage::$circleId` | その中の `circle_id` | 販売サイトがサークルに付けた番号 | FANZA `29820` |
-| ソーシャルアカウント | `SocialAccount` | `Circle::$socialAccounts` | 設定 `doujin_profile_social_accounts` | サークルが SNS などに持つアカウント。画面の見出しは「SNS」 | `https://x.com/F_TSF` |
+| ソーシャルアカウント | `SocialAccount` | `Circle::$socialAccounts` | 設定 `doujin_profile_social_accounts` | サークルが SNS などに持つアカウント。画面の見出しは「活動情報」 | `https://x.com/F_TSF` |
 | サービス | — | `SocialAccount::$service` | その中の `service` | リンク先の SNS など。名前とアイコンが決まる | `x`、`pixiv`、`note`、`circlems` |
 | 作品 | `Work` | — | 投稿 1 件 | サークルが作って売るもの 1 点。投稿は作品にだけ使う | 見ていたくせに 〜チカン・ホウチ列車〜 |
 | 作家 | — | `Work::$artists` | 分類 `doujin_profile_artist` | 作品の作画担当。何人でも。販売サイトの欄の「作者」は、その候補 | 佐倉はなつみ |
@@ -218,7 +218,7 @@
 | 作品を代表する画像 | 「パッケージ画像」と呼ぶ。コードでは `cover` |
 | X・pixiv などへのリンク | ソーシャルアカウント(`SocialAccount`)。「Social Account はどう？」 |
 | 延期の確認 | 1 日 1 回に加えて、発売日時が来たときと、そのあと 3 日間も確かめる |
-| X・pixiv などの欄の見出し | 「SNS」(前は「お知らせ・活動情報」) |
+| X・pixiv などの欄の見出し | 「活動情報」(前は「お知らせ・活動情報」) |
 | 準備中の設定 | `doujin_profile_coming_soon`(前は `doujin_profile_preparing`)。画面の「準備中」は変えない |
 | 共有用の画像 | ファイル名は `og-image-<添付 ID>-<記号>.jpg`、画像サイズは `doujin_profile_og_image` |
 | FANZA や DLsite そのもの | **販売サイト**と呼ぶ(「店というの販売サイトってことにしないか？」)。販売先(`Shop`)は「この作品を、その販売サイトで売っている」という 1 件。コードでは `ShopDefinition`(販売サイトの定義) |

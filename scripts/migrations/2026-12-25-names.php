@@ -10,7 +10,7 @@
  * サイトごとに:
  *   1. 準備中の印を doujin_profile_preparing から doujin_profile_coming_soon に写す (古いほうが、直前まで動いていた版の値)
  *   2. パッケージ画像の OGP 画像を新しい名前で作り、前の名前 (share-….jpg と、添付の記録の doujin-profile-share) を消す
- *   3. トップページの見出し「お知らせ・活動情報」を「SNS」にする
+ *   3. トップページの見出し「お知らせ・活動情報」を「活動情報」にする
  */
 
 use const DoujinProfile\COMING_SOON_OPTION;
@@ -75,8 +75,8 @@ foreach ( get_sites( array( 'number' => 0 ) ) as $site ) {
 	$front = get_post( (int) get_option( 'page_on_front' ) );
 	$from  = '>お知らせ・活動情報</h2>';
 	if ( $front && 1 === substr_count( $front->post_content, $from ) ) {
-		$content = str_replace( $from, '>SNS</h2>', $front->post_content );
-		WP_CLI::log( "  トップページ (ID {$front->ID}) の見出しを「SNS」にする" );
+		$content = str_replace( $from, '>活動情報</h2>', $front->post_content );
+		WP_CLI::log( "  トップページ (ID {$front->ID}) の見出しを「活動情報」にする" );
 		if ( $go ) {
 			wp_update_post( array( 'ID' => $front->ID, 'post_content' => wp_slash( $content ) ) );
 			if ( get_post( $front->ID )->post_content !== $content ) {

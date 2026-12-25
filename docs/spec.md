@@ -252,7 +252,7 @@ v0.5 まではサブディレクトリ型(`/<名前>/`)だった。サブドメ�
   | 状態 | `post_status`(draft / publish)。**「予告」は販売先ごとに、発売日時から自動で決まる**。作品の状態としては持たない |
   | 並び | `menu_order` と `post_date`。**予告作品(すべての販売先が予告中)がいつも先頭で、発売が近い順。そのあとは最初の発売日時の新しい順**([`domain.md`](domain.md) §3.3)。公開日時は、最初の発売日時と今の早いほう(未来の日時のままだと「予約」になって公開されないため) |
 
-  サイトの項目: サークル名 = `blogname`、リード文 = `blogdescription`(キャッチフレーズ。独自の設定は作らない)、アイコン = `site_icon`、販売ページ = 設定 `doujin_profile_circle_pages`(販売サイトの中のサークルのページ)、SNS = 設定 `doujin_profile_social_accounts`(ソーシャルアカウント)、アフィリエイト ID = 設定 `doujin_profile_affiliate_ids`。3 つの標準の項目はどれも REST の `wp/v2/settings` にある。
+  サイトの項目: サークル名 = `blogname`、リード文 = `blogdescription`(キャッチフレーズ。独自の設定は作らない)、アイコン = `site_icon`、販売ページ = 設定 `doujin_profile_circle_pages`(販売サイトの中のサークルのページ)、活動情報 = 設定 `doujin_profile_social_accounts`(ソーシャルアカウント)、アフィリエイト ID = 設定 `doujin_profile_affiliate_ids`。3 つの標準の項目はどれも REST の `wp/v2/settings` にある。
   **型・上限・サニタイズは `register_post_meta()` / `register_setting()` の 1 か所に書く**。マイページから書いても、WP-CLI の投入でも、REST を直接叩いても、同じ検査を通る。
 - **英語欄は最初の版では持たない**(ユーザ裁定 2026-10-24「最初は日本語だけ」)。T9(二言語)は未決のまま。足すときは `doujin_title_en` などのメタを足す(交換形式の `en` は残してある。§6.4)。
 - **作品は多数の販売先を持ち、FANZA も DLsite もその 1 つとして同じ形で持つ**(ユーザ裁定 2026-12-25)。**言葉・決まり・保存の形の正本は [`domain.md`](domain.md)**(要件の原文は [`specs/v0.2.0.md`](specs/v0.2.0.md) §2〜§6)。要点:
@@ -291,7 +291,7 @@ v0.5 まではサブディレクトリ型(`/<名前>/`)だった。サブドメ�
 | プロフィールヘッダ | `site_icon`・`blogname`・`blogdescription` | ページ内ナビの有無 | ページ内のセクションからナビを自動生成 |
 | さらに作品を見る | 直前のクエリーループ | ボタンの文言 | 次の 6 件を取り出して、下へ継ぎ足す(T31.4)。本体やテーマには手を入れず、標準の API だけを使う(WordPress の更新で衝突しないように) |
 | 作品カード | その投稿のタイトル・抜粋(あらすじ)・作家・アイキャッチ(パッケージ画像)・販売先・サンプル | (なし。将来の表示の指定のために空けておく) | 販売先ごとに、販売リンク・「予告」の印・発売日を 1 行で出す(すべて同じ日なら発売日は上に 1 つ)。発売日時が来たら、開いたままの画面やキャッシュされた HTML でも自動で切り替わる。**サンプルの入口は、一覧ではパッケージ画像の全体**(案内「サンプルを見る」を最初から重ねる。サンプルの無い作品の画像は作品のページへ。画像をカードが出さない所ではボタン。T58.4)。サンプルビューア(PC は見開き・スマホは 1 ページ、右から左へめくる・スワイプ、ページを飛ばすつまみと枚数表示、全画面、← → と Esc。自動めくり・もくじは作らない。T32.3.3.1)。**最後のページでは、画像の下に販売先のボタンを出す**(画像は縮むだけで隠れない。横にしたスマホのように高さの無い画面では横。T58.5)。販売先のボタンに `rel` を自動で付ける |
-| リンクボタン | サイト設定 `doujin_profile_circle_pages`・`doujin_profile_social_accounts` | `shops`(販売ページ)と `accounts`(SNS)のどちらを出すか | 販売サイト 6 種(FANZA・DLsite・メロンブックス・とらのあな・BOOTH・その他)とサービス 11 種(pixiv・X・note・Circle.ms・Bluesky・Misskey・Fantia・FANBOX・Skeb・YouTube・その他)からアイコンと表示名を決める。`rel` を自動で付ける(`noopener`、sponsored なら `sponsored`)。アフィリエイト表記の要否を判定。**表示の種類**(block.json の styles。ブロックエディタで選ぶ): 「ボタン」(既定)と「カード」(アイコン付き。T57.1)。カードのアイコンは、リンク集の保存のときにサーバがサービスのトップページの `apple-touch-icon`・`icon` の指定(無ければ `/favicon.ico`)から取ってサイトのメディアに置き、設定 `doujin_profile_link_icons`(単位 → 添付 ID)に持つ。取れなければ頭文字の丸。取り直しは `wp dp icons --refresh` |
+| リンクボタン | サイト設定 `doujin_profile_circle_pages`・`doujin_profile_social_accounts` | `shops`(販売ページ)と `accounts`(活動情報)のどちらを出すか | 販売サイト 6 種(FANZA・DLsite・メロンブックス・とらのあな・BOOTH・その他)とサービス 11 種(pixiv・X・note・Circle.ms・Bluesky・Misskey・Fantia・FANBOX・Skeb・YouTube・その他)からアイコンと表示名を決める。`rel` を自動で付ける(`noopener`、sponsored なら `sponsored`)。アフィリエイト表記の要否を判定。**表示の種類**(block.json の styles。ブロックエディタで選ぶ): 「ボタン」(既定)と「カード」(アイコン付き。T57.1)。カードのアイコンは、リンク集の保存のときにサーバがサービスのトップページの `apple-touch-icon`・`icon` の指定(無ければ `/favicon.ico`)から取ってサイトのメディアに置き、設定 `doujin_profile_link_icons`(単位 → 添付 ID)に持つ。取れなければ頭文字の丸。取り直しは `wp dp icons --refresh` |
 
 - **作品カードの並び**(T32.3.3.2): パッケージ画像(サンプルの入口) → タイトル・作者 → 「シェア」→ 販売先のボタンを縦に並べる(参考は waniLINK の作品ページ)。決めるのは並び順だけで、色・大きさ・余白はテーマに任せる。保守できる範囲に留めるため、細かい見た目の指定はしない。
 - どれも**サーバ側で描画する動的ブロック**にする(保存されるのはブロック名と表示の指定だけ)。表示の修正を、保存済みの全サイトに後から効かせられる。ブロックの解析(`parse_blocks()`)なしにデータへ届くので、標準の検索・OGP・WP-CLI にもそのまま乗る。
@@ -454,7 +454,7 @@ v0.7 までは「独自の編集画面を作らず、ブロックエディタで
 | 区分 | 操作 | 保存先(§6.0) |
 |---|---|---|
 | プロフィール | サークル名、リード文、アイコン(ドロップ / 選ぶ) | `blogname`・`blogdescription`・`site_icon`(どれも `wp/v2/settings`) |
-| リンク集 | 「販売ページ」(販売サイトを選び、サークル ID か URL)、「SNS」(サービスを選び、URL)の 2 つの一覧。足す・消す・並べ替え。アフィリエイト ID(販売ページと全作品の販売先に使う)。アフィリエイトの注記は自動 | 設定 `doujin_profile_circle_pages`・`doujin_profile_social_accounts`・`doujin_profile_affiliate_ids` |
+| リンク集 | 「販売ページ」(販売サイトを選び、サークル ID か URL)、「活動情報」(サービスを選び、URL)の 2 つの一覧。足す・消す・並べ替え。アフィリエイト ID(販売ページと全作品の販売先に使う)。アフィリエイトの注記は自動 | 設定 `doujin_profile_circle_pages`・`doujin_profile_social_accounts`・`doujin_profile_affiliate_ids` |
 | 作品の一覧 | パッケージ画像・タイトル・状態(下書き / 公開。予告中の販売サイトがあれば添える)。追加・編集・削除 | `wp/v2/posts` |
 | 作品の編集 | 販売先(FANZA と DLsite の欄は最初から並ぶ。商品 ID を入れると発売日時・題・作家を読む。保存前にリンクと切り替わる日時を確かめられる)、タイトル、作家(候補つき、複数可、その場で新規)、あらすじ、パッケージ画像(ドロップ / 選ぶ / **販売サイトから取り込む** §8.3)、サンプル、下書き / 公開、「この作品を見る」 | `doujin_profile_shops`・`post_title`・`doujin_profile_artist`・`post_excerpt`・アイキャッチ・`doujin_profile_sample_pages`・`post_status` |
 | サンプル | **まとめてドロップ**(スマホは複数選択)。標準のメディアモーダル(複数選択)か、欄への DropZone。初期の並びはファイル名の自然順。**ドラッグで並べ替え**(ユーザ裁定 2026-10-24「ドラッグで並べ替える」。SortableJS)、← → ボタンも | `doujin_profile_sample_pages`(配列の順) |

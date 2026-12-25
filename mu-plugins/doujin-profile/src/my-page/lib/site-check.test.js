@@ -25,7 +25,7 @@ describe( 'checkSite', () => {
 		[ { doujin_profile_ga4_id: 'UA-1' }, 'G-' ],
 		[ { doujin_profile_affiliate_ids: { fanza: 'a&b' } }, 'アフィリエイト ID' ],
 		[ { doujin_profile_circle_pages: [ { shop: 'fanza', circle_id: '2982O' } ] }, 'サークル ID の形が違います' ],
-		[ { doujin_profile_social_accounts: [ { service: 'x', url: "https://x.com/L'a" } ] }, '「SNS」の URL' ],
+		[ { doujin_profile_social_accounts: [ { service: 'x', url: "https://x.com/L'a" } ] }, '「活動情報」の URL' ],
 	] )( 'どちらの「保存」でも、間違いを先に知らせる: %o', ( patch, text ) => {
 		const { problem, edits } = check( patch );
 		expect( problem ).toContain( text );
