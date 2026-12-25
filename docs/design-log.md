@@ -2035,3 +2035,5 @@ Fable が Imsanity 2.9.4 と WordPress 7.1.3 のコードを読んで決めた�
 
 **手順**: DB は変えない。`~/dumps/pre-doujin-profile-search-20261225/` に DB と、入れ替わる 4 ファイル(`includes/search.php`・`lib/Parts/ShopDefinition.php`・`build/my-page.js`・`build/my-page.asset.php`)を控える → `scripts/deploy.sh`(試し運転でこの 4 つだけか見る)→ `--go` → 全角・半角の検索、7 作品のページ、`wp dp doctor`、`scripts/check-site.sh`。
 **戻し方**: 控えの 4 ファイルを同じ場所へ戻す。
+
+**結果**(2026-12-25 19:13 に公開): `deploy.sh` の試し運転は更新日時の違いで全ファイルを挙げたので、中身の違い(`rsync -c`)で比べ直し、予定の 4 ファイルだけを送った。全角と半角で件数が同じ(「見ていたくせに　佐倉」2 件、「佐倉　はなつみ」2 件、「人生改変アプリ　薔薇色」1 件。前は全角だとどれも 0 件)、無い言葉は 0 件のまま。7 作品のページ・トップ・REST・ログイン画面・メインサイトは 200。`scripts/check-site.sh`・`wp dp doctor` とも NG 0 件。記入例は、本番の定義と配信中の JS に入っていることを確かめた(ログインした画面は見ていない)。
