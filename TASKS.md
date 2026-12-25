@@ -55,7 +55,7 @@ doujin-profile の仕事と、決めることの一覧。**ここが台帳の正
   - [x] **T54.3** JS の分割(`src/my-page/lib/`・`src/blocks/work-card/logic.js`)と単体試験(`wp-scripts test-unit-js` = vitest 5。`npm test`)、`build/` の作り直し。2026-11-05
   - [x] **T54.4** さくらでの結合試験(本番と同じ版の WordPress を SQLite Database Integration で使い捨てに設置。`tests/integration`・`tests/remote/integration.sh`)。2026-11-05
   - [x] **T54.5** 本番への配備と検収。2026-11-05「いま置いて確かめる」: 入れ替え式で配備(`doujin-profile.new` に用意して mv)。`wp dp doctor` NG 0(ネットワーク・ftsf)、`scripts/check-site.sh` NG 0、トップ・作品ページ・ログイン画面 200、マイページを一時ユーザで開いて各タブと作品の編集が出る(コンソールは前からある `getMedia` の非推奨の警告だけ)。旧 5 ファイルは旧ディレクトリごと消えた。**確かめの途中で旧版に戻した数秒、ftsf がエラーページになった**(design-log)
-  - [~] **T54.6** `wp dp invite` の `--user=<login>` が WP-CLI 全体の `--user` に取られて届かない(前からの不具合)。決着 2026-12-25: `--owner=<login>` に。実装・試験済み、未配備(T65 と一緒に出す)
+  - [x] **T54.6** `wp dp invite` の `--user=<login>` が WP-CLI 全体の `--user` に取られて届かない(前からの不具合)。決着 2026-12-25: `--owner=<login>` に。同日公開(T65 と一緒)
   - [x] **T54.7** マイページの `getMedia` を `getEntityRecord( 'postType', 'attachment', … )` に(WP 6.9 からの非推奨。cover.js・profile.js)。2026-11-05 配備。一時サイトで書影とアイコンが出て、コンソールの警告が消えたことを確認
 - [~] **T55** 前段の Caddy を e2-micro から a1-free へ移す。2026-11-26(`docs/caddy-front-trial.md` §5)
   - [x] **T55.0** a1-free の Caddy に doujin-profile のブロック・`ask`・合言葉を移す。2026-11-26。サイト・証明書・ログイン・画像・`wp dp doctor` を確認
@@ -103,7 +103,7 @@ doujin-profile の仕事と、決めることの一覧。**ここが台帳の正
 - [~] **T65** 名前を、ほかのサイトやツールと比べて一般的なものにする。2026-12-25 サイト所有者「画像の名前はほかのサイトとも比較して一般的なものにしよう / というか、ほかの名前もだよな」
   - [x] **T65.1** 調べる(画像・作品と販売先・サークルとリンク・画面とコマンドの 4 組)。大半は変えない。2026-12-25
   - [x] **T65.2** 決めてもらうこと 4 つ。2026-12-25 選択式で決着(design-log)
-  - [~] **T65.3** 直す: `OgImage`・`og-image-….jpg`・`doujin_profile_og_image`、見出し「活動情報」、`doujin_profile_coming_soon`、`unpublish`・`fetch-icons`・`--owner`・`invalid_`・`WordPressHttpClient`。実装・試験済み、未配備
+  - [x] **T65.3** 直す: `OgImage`・`og-image-….jpg`・`doujin_profile_og_image`、見出し「活動情報」、`doujin_profile_coming_soon`、`unpublish`・`fetch-icons`・`--owner`・`invalid_`・`WordPressHttpClient`。2026-12-25 公開
   - [ ] **T65.4** 片付け(T58.10)と一緒に: リンクのブロックの `list` の値(`shops`・`accounts` → `circle_pages`・`social_accounts`)、交換形式の作品の `key` → `slug`。前の版が古い名前しか読まないので、戻せる期間が終わってから 👤
   - [ ] **T65.5** 急がない候補: ブロックの題「リンクボタン」→「リンク集」、`Shop::isCheckedAtShop()` → `needsReleaseCheck()` 👤
 
