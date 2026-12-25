@@ -1,6 +1,6 @@
 <?php
 /**
- * wp dp icons: リンクのカードのアイコンを取る・取り直す (T57.1。仕組みは includes/links/icons.php)。
+ * wp dp fetch-icons: リンクのカードのアイコンを取る・取り直す (T57.1。仕組みは includes/links/icons.php)。
  */
 
 namespace DoujinProfile\Commands;
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-final class Icons {
+final class FetchIcons {
 
 	/**
 	 * リンク集のアイコンのうち、まだ無いものを取る。--refresh なら全部取り直す。
@@ -31,8 +31,8 @@ final class Icons {
 	 *
 	 * ## EXAMPLES
 	 *
-	 *     wp dp icons --url=https://ftsf.me
-	 *     wp dp icons --url=https://ftsf.me --refresh
+	 *     wp dp fetch-icons --url=https://ftsf.me
+	 *     wp dp fetch-icons --url=https://ftsf.me --refresh
 	 */
 	public function __invoke( $args, $assoc_args ) {
 		cli_require_profile_site();

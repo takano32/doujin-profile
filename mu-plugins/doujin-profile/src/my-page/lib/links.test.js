@@ -28,7 +28,7 @@ describe( 'サークルのリンク', () => {
 
 	it( '間違いを先に知らせる', () => {
 		expect( linksProblem( [ page( { shop: 'fanza', circle_id: 'RG1' } ) ], '「販売ページ」', definitions ) ).toBe( '「販売ページ」の FANZA のサークル ID の形が違います (RG1)。例: 29820' );
-		expect( linksProblem( [ { service: 'x', url: 'http://a/' } ], '「お知らせ・活動情報」' ) ).toContain( 'https://' );
+		expect( linksProblem( [ { service: 'x', url: 'http://a/' } ], '「SNS」' ) ).toContain( 'https://' );
 		expect( linksProblem( [ page( {} ), page( { url: 'https://a/' } ) ], '', definitions ) ).toBeNull();
 	} );
 } );

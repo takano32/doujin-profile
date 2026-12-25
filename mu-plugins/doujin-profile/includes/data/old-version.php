@@ -3,7 +3,7 @@
  * 前の版へ戻せるようにしておくための仮のもの (docs/domain.md §4)。**T58 の公開が落ち着いたら、このファイルと古いキーを消す。**
  *
  * - 前の版は古いキーしか読まないので、保存のたびに同じ内容を古いキーにも書き出す。新しい版は古いキーを読まない。
- *     投稿メタ doujin_shop_links・doujin_release_at・doujin_sample_ids、設定 doujin_profile_links
+ *     投稿メタ doujin_shop_links・doujin_release_at・doujin_sample_ids、設定 doujin_profile_links・doujin_profile_preparing
  * - 入れ替える前から開いていたマイページは、古いキーを送ってくる。黙って捨てると「保存しました」と出て中身が消えるので、断る。
  */
 
@@ -108,6 +108,27 @@ foreach ( array( AFFILIATE_IDS_OPTION, CIRCLE_PAGES_OPTION, SOCIAL_ACCOUNTS_OPTI
 	add_action( "add_option_{$old_version_option}", __NAMESPACE__ . '\\write_old_settings', 20, 0 );
 	add_action( "update_option_{$old_version_option}", __NAMESPACE__ . '\\write_old_settings', 20, 0 );
 }
+
+/**
+ * 準備中の印を、古い名前にも書く。前の版に戻したとき、準備中のサイトが公開されてしまわないように。
+ */
+function write_old_coming_soon(): void {
+	update_option( 'doujin_profile_preparing', is_site_coming_soon() );
+}
+add_action( 'add_option_doujin_profile_coming_soon', __NAMESPACE__ . '\\write_old_coming_soon', 20, 0 );
+add_action( 'update_option_doujin_profile_coming_soon', __NAMESPACE__ . '\\write_old_coming_soon', 20, 0 );
+
+/**
+ * 新しいサイトの分。wp dp invite の印は、コアがフックを通さずに書くので、上の 2 つでは拾えない。
+ *
+ * @param \WP_Site $new_site できたサイト。
+ */
+function write_old_coming_soon_of_new_site( $new_site ): void {
+	switch_to_blog( $new_site->id );
+	write_old_coming_soon();
+	restore_current_blog();
+}
+add_action( 'wp_initialize_site', __NAMESPACE__ . '\\write_old_coming_soon_of_new_site', 110 );
 
 /**
  * 前の版の画面からの保存を断る。画面には文がそのまま出て、入力は残る。

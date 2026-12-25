@@ -5,7 +5,7 @@
 	"title": "リンクボタン",
 	"category": "doujin-profile",
 	"icon": "admin-links",
-	"description": "マイページのリンク集 (販売ページ、またはお知らせ・活動情報) をボタンで並べます。",
+	"description": "マイページのリンク集 (販売ページ、または SNS) をボタンで並べます。",
 	"keywords": [ "リンク", "販売", "SNS", "links" ],
 	"attributes": {
 		"list": {
@@ -26,7 +26,7 @@
 		},
 		{
 			"name": "accounts",
-			"title": "リンクボタン (お知らせ・活動情報)",
+			"title": "リンクボタン (SNS)",
 			"description": "X・pixiv・Bluesky など、ふだん活動している所。",
 			"attributes": { "list": "accounts" },
 			"isActive": [ "list" ],

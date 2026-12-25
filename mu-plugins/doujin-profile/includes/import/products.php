@@ -28,8 +28,8 @@ function product_readers(): array {
 	static $readers = null;
 
 	return $readers ??= array(
-		'fanza'  => new FanzaReader( new WordPressHttp() ),
-		'dlsite' => new DlsiteReader( new WordPressHttp() ),
+		'fanza'  => new FanzaReader( new WordPressHttpClient() ),
+		'dlsite' => new DlsiteReader( new WordPressHttpClient() ),
 	);
 }
 
@@ -74,7 +74,7 @@ function sample_urls( ShopDefinition $shop, string $product_id, ProductInfo $inf
 		return $urls;
 	}
 
-	$urls = $info->samples->urls( new WordPressHttp(), Sample::MAX_PAGES );
+	$urls = $info->samples->urls( new WordPressHttpClient(), Sample::MAX_PAGES );
 	if ( null === $urls ) {
 		return to_wp_error( ProductFailure::connection( $shop->name ) );
 	}

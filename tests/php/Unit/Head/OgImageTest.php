@@ -2,13 +2,13 @@
 
 namespace DoujinProfile\Tests\Unit\Head;
 
-use DoujinProfile\Head\ShareImage;
+use DoujinProfile\Head\OgImage;
 use PHPUnit\Framework\TestCase;
 
 /**
- * 共有用の画像 (仕様 v0.2.0 の 7)。画像はその場で作った色の板で、作品は使わない。
+ * OGP 画像 (仕様 v0.2.0 の 7)。画像はその場で作った色の板で、作品は使わない。
  */
-final class ShareImageTest extends TestCase {
+final class OgImageTest extends TestCase {
 
 	/** @var string[] 作ったファイル。 */
 	private $files = array();
@@ -18,7 +18,7 @@ final class ShareImageTest extends TestCase {
 	}
 
 	public function test_the_package_is_placed_as_specified(): void {
-		$this->assertSame( array( 'x' => 160, 'y' => 21, 'width' => 560, 'height' => 420 ), ShareImage::place( 560, 420 ), '原寸で、左右 160px・上下 21px の余白' );
+		$this->assertSame( array( 'x' => 160, 'y' => 21, 'width' => 560, 'height' => 420 ), OgImage::place( 560, 420 ), '原寸で、左右 160px・上下 21px の余白' );
 	}
 
 	/**
@@ -27,14 +27,14 @@ final class ShareImageTest extends TestCase {
 	 * @dataProvider sizes
 	 */
 	public function test_any_size_fits_without_cropping_or_enlarging( int $width, int $height ): void {
-		$at = ShareImage::place( $width, $height );
+		$at = OgImage::place( $width, $height );
 		$this->assertLessThanOrEqual( array( $width, $height ), array( $at['width'], $at['height'] ) );
 		$this->assertLessThanOrEqual( max( $width, $height ), abs( $width * $at['height'] - $height * $at['width'] ), '縦横比 (1px の丸めまで)' );
 		$this->assertGreaterThanOrEqual( 21, $at['x'] );
-		$cut = ( ShareImage::HEIGHT - ShareImage::WIDTH / 2 ) / 2; // X が上と下から切る幅
+		$cut = ( OgImage::HEIGHT - OgImage::WIDTH / 2 ) / 2; // X が上と下から切る幅
 		$this->assertGreaterThanOrEqual( $cut + 10, $at['y'] );
-		$this->assertLessThanOrEqual( ShareImage::HEIGHT - $cut - 10, $at['y'] + $at['height'] );
-		$this->assertLessThanOrEqual( 1, abs( ShareImage::WIDTH - 2 * $at['x'] - $at['width'] ), '中央' );
+		$this->assertLessThanOrEqual( OgImage::HEIGHT - $cut - 10, $at['y'] + $at['height'] );
+		$this->assertLessThanOrEqual( 1, abs( OgImage::WIDTH - 2 * $at['x'] - $at['width'] ), '中央' );
 	}
 
 	public static function sizes(): array {
@@ -42,10 +42,10 @@ final class ShareImageTest extends TestCase {
 	}
 
 	public function test_name_is_ascii_and_changes_with_the_source(): void {
-		$name = ShareImage::fileName( 296, 'パッケージ.jpg' );
-		$this->assertMatchesRegularExpression( '/^share-296-[0-9a-f]{8}\.jpg$/', $name );
-		$this->assertSame( $name, ShareImage::fileName( 296, 'パッケージ.jpg' ) );
-		$this->assertNotSame( $name, ShareImage::fileName( 296, 'パッケージ-1.jpg' ) );
+		$name = OgImage::fileName( 296, 'パッケージ.jpg' );
+		$this->assertMatchesRegularExpression( '/^og-image-296-[0-9a-f]{8}\.jpg$/', $name );
+		$this->assertSame( $name, OgImage::fileName( 296, 'パッケージ.jpg' ) );
+		$this->assertNotSame( $name, OgImage::fileName( 296, 'パッケージ-1.jpg' ) );
 	}
 
 	/** 上端・下端・左右の端に色の線を引いた板で、端まで入っていることを確かめる。 */
@@ -61,7 +61,7 @@ final class ShareImageTest extends TestCase {
 		$before = md5_file( $source );
 		$target = $this->file( '.jpg' );
 
-		$this->assertTrue( ShareImage::draw( $source, $target ) );
+		$this->assertTrue( OgImage::draw( $source, $target ) );
 		$this->assertSame( $before, md5_file( $source ), '元の画像は変えない' );
 		$this->assertSame( array( 880, 462, IMAGETYPE_JPEG ), array_slice( getimagesize( $target ), 0, 3 ) );
 		$image = imagecreatefromjpeg( $target );
@@ -77,12 +77,12 @@ final class ShareImageTest extends TestCase {
 		$source = $this->file( '.png' );
 		imagepng( $clear, $source );
 		$target = $this->file( '.jpg' );
-		$this->assertTrue( ShareImage::draw( $source, $target ) );
+		$this->assertTrue( OgImage::draw( $source, $target ) );
 		$this->assertColor( 0xffffff, imagecolorat( imagecreatefromjpeg( $target ), 440, 231 ), '透けた所は余白の色 (黒くならない)' );
 
 		file_put_contents( $source, '画像ではない' );
-		$this->assertFalse( ShareImage::draw( $source, $target ) );
-		$this->assertFalse( ShareImage::draw( '/no/such/file.jpg', $target ) );
+		$this->assertFalse( OgImage::draw( $source, $target ) );
+		$this->assertFalse( OgImage::draw( '/no/such/file.jpg', $target ) );
 	}
 
 	/** 元の JPEG の色の情報 (ICC プロファイル) を写す。 */
@@ -96,13 +96,13 @@ final class ShareImageTest extends TestCase {
 		file_put_contents( $tagged, substr( $bytes, 0, 20 ) . "\xFF\xE2" . pack( 'n', strlen( $profile ) + 2 ) . $profile . substr( $bytes, 20 ) );
 
 		$target = $this->file( '.jpg' );
-		$this->assertTrue( ShareImage::draw( $tagged, $target ) );
+		$this->assertTrue( OgImage::draw( $tagged, $target ) );
 		$size = getimagesize( $target, $info );
 		$this->assertSame( array( 880, 462 ), array_slice( $size, 0, 2 ) );
 		$this->assertSame( $profile, $info['APP2'] );
 		$this->assertNotFalse( imagecreatefromjpeg( $target ) );
 
-		$this->assertTrue( ShareImage::draw( $plain, $target ) );
+		$this->assertTrue( OgImage::draw( $plain, $target ) );
 		getimagesize( $target, $none );
 		$this->assertArrayNotHasKey( 'APP2', $none );
 	}

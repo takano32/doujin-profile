@@ -20,7 +20,7 @@ final class SiteJson {
 	public const string IMAGE_PRODUCT = 'product';
 	public const string IMAGE_URL     = 'url';
 	public const string IMAGE_PATH    = 'path';
-	public const string IMAGE_BAD     = 'bad';
+	public const string IMAGE_INVALID = 'invalid';
 
 	/**
 	 * 日本語の文を取り出す。文字列ならそのまま、{ "ja": …, "en": … } なら ja (en は読み飛ばす)。
@@ -229,14 +229,14 @@ final class SiteJson {
 	 * 画像の指定の種類: 商品 ID ({shop,product_id}) / https の URL / 道筋 / 形が違う。
 	 *
 	 * @param mixed $spec JSON の値。
-	 * @return string IMAGE_PRODUCT | IMAGE_URL | IMAGE_PATH | IMAGE_BAD。
+	 * @return string IMAGE_PRODUCT | IMAGE_URL | IMAGE_PATH | IMAGE_INVALID。
 	 */
 	public static function imageKind( $spec ): string {
 		if ( null !== self::productId( $spec ) ) {
 			return self::IMAGE_PRODUCT;
 		}
 		if ( ! is_string( $spec ) || '' === trim( $spec ) ) {
-			return self::IMAGE_BAD;
+			return self::IMAGE_INVALID;
 		}
 
 		return str_starts_with( trim( $spec ), 'https://' ) ? self::IMAGE_URL : self::IMAGE_PATH;

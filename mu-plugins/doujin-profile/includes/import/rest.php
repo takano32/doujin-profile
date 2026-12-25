@@ -114,7 +114,7 @@ function requested_product( WP_REST_Request $request ): array|WP_Error {
 
 	return '' !== $product_id
 		? array( $shop, $product_id )
-		: new WP_Error( 'doujin_profile_bad_product_id', "{$shop?->name} の商品 ID の形が違います。例: {$shop?->productId?->example}", array( 'status' => 400 ) );
+		: new WP_Error( 'doujin_profile_invalid_product_id', "{$shop?->name} の商品 ID の形が違います。例: {$shop?->productId?->example}", array( 'status' => 400 ) );
 }
 
 /**

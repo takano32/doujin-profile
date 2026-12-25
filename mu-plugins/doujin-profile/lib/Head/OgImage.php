@@ -10,7 +10,7 @@ declare( strict_types=1 );
 
 namespace DoujinProfile\Head;
 
-final class ShareImage {
+final class OgImage {
 
 	public const int WIDTH  = 880;
 	public const int HEIGHT = 462;
@@ -49,7 +49,7 @@ final class ShareImage {
 	 * @param string $source        パッケージ画像のファイル名。
 	 */
 	public static function fileName( int $attachment_id, string $source ): string {
-		return sprintf( 'share-%d-%s.jpg', $attachment_id, substr( md5( implode( ' ', array( $source, self::WIDTH, self::HEIGHT, self::MARGIN, self::COLOR ) ) ), 0, 8 ) );
+		return sprintf( 'og-image-%d-%s.jpg', $attachment_id, substr( md5( implode( ' ', array( $source, self::WIDTH, self::HEIGHT, self::MARGIN, self::COLOR ) ) ), 0, 8 ) );
 	}
 
 	/**

@@ -108,9 +108,9 @@ final class SiteJsonTest extends TestCase {
 		$this->assertSame( SiteJson::IMAGE_URL, SiteJson::imageKind( ' https://x/a.jpg ' ) );
 		$this->assertSame( SiteJson::IMAGE_PATH, SiteJson::imageKind( 'samples/01.jpg' ) );
 		$this->assertSame( SiteJson::IMAGE_PATH, SiteJson::imageKind( 'http://insecure/a.jpg' ) ); // http は URL とみなさず道筋として扱われ、読めないファイルになる
-		$this->assertSame( SiteJson::IMAGE_BAD, SiteJson::imageKind( '  ' ) );
-		$this->assertSame( SiteJson::IMAGE_BAD, SiteJson::imageKind( array( 'service' => 'fanza' ) ) );
-		$this->assertSame( SiteJson::IMAGE_BAD, SiteJson::imageKind( null ) );
+		$this->assertSame( SiteJson::IMAGE_INVALID, SiteJson::imageKind( '  ' ) );
+		$this->assertSame( SiteJson::IMAGE_INVALID, SiteJson::imageKind( array( 'service' => 'fanza' ) ) );
+		$this->assertSame( SiteJson::IMAGE_INVALID, SiteJson::imageKind( null ) );
 	}
 
 	public function test_resolve_path(): void {

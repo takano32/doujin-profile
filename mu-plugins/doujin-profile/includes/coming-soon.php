@@ -3,7 +3,7 @@
  * 準備中 (spec §7.6。T11。ユーザ裁定 2026-10-25「持ち主がマイページのボタンで自分で公開する」)。
  *
  * 新しく招待したサイトは「準備中」で始まり (wp dp invite)、持ち主がマイページの「公開する」で公開する。
- * 印はサイトの設定 doujin_profile_preparing (真偽)。register_setting() で標準の REST (wp/v2/settings) に載せるので、
+ * 印はサイトの設定 doujin_profile_coming_soon (真偽)。register_setting() で標準の REST (wp/v2/settings) に載せるので、
  * マイページは標準の保存口だけで書く (権限はコアの manage_options)。独自の保存口は作らない。
  *
  * 準備中のサイトは、そのサイトを編集できない訪問者には「準備中です」だけの小さなページを出す。
@@ -11,7 +11,7 @@
  * トップページが 2xx かで「ネットワークにあるサイト」を判定する (docs/caddy-front-trial.md) ので、503 だと
  * 準備中のサイトは証明書が取れず、持ち主がログインすらできない。検索エンジンには meta robots と X-Robots-Tag で載せないよう頼む。
  * template_redirect (優先度 1。サイトマップより先) で止めるので、REST・ログイン・管理画面・robots.txt は妨げない。
- * 公開 → 準備中へ戻せるのは運営者だけ (特権管理者か WP-CLI の wp dp publish --unpublish)。持ち主の REST からは戻せない。
+ * 公開 → 準備中へ戻せるのは運営者だけ (特権管理者か WP-CLI の wp dp unpublish)。持ち主の REST からは戻せない。
  */
 
 namespace DoujinProfile;
@@ -22,15 +22,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use WP_CLI;
 
-const PREPARING_OPTION = 'doujin_profile_preparing';
+const COMING_SOON_OPTION = 'doujin_profile_coming_soon';
 
 /**
  * 設定の登録 (REST の wp/v2/settings に載る)。
  */
-function register_preparing() {
+function register_coming_soon() {
 	register_setting(
 		'doujin_profile',
-		PREPARING_OPTION,
+		COMING_SOON_OPTION,
 		array(
 			'type'              => 'boolean',
 			'label'             => '準備中',
@@ -41,15 +41,15 @@ function register_preparing() {
 		)
 	);
 }
-add_action( 'init', __NAMESPACE__ . '\\register_preparing' );
+add_action( 'init', __NAMESPACE__ . '\\register_coming_soon' );
 
 /**
  * いまのサイトが準備中か。メインサイトは常に公開。
  *
  * @return bool
  */
-function is_preparing() {
-	return is_multisite() && ! is_main_site() && (bool) get_option( PREPARING_OPTION, false );
+function is_site_coming_soon() {
+	return is_multisite() && ! is_main_site() && (bool) get_option( COMING_SOON_OPTION, false );
 }
 
 /**
@@ -59,20 +59,20 @@ function is_preparing() {
  * @param mixed $old_value いまの値。
  * @return mixed
  */
-function guard_preparing( $value, $old_value ) {
+function guard_coming_soon( $value, $old_value ) {
 	if ( $value && ! $old_value && ! is_super_admin() && ! ( defined( 'WP_CLI' ) && WP_CLI ) ) {
 		return $old_value;
 	}
 
 	return $value;
 }
-add_filter( 'pre_update_option_' . PREPARING_OPTION, __NAMESPACE__ . '\\guard_preparing', 10, 2 );
+add_filter( 'pre_update_option_' . COMING_SOON_OPTION, __NAMESPACE__ . '\\guard_coming_soon', 10, 2 );
 
 /**
  * 準備中のサイトでは、編集できない訪問者に「準備中です」だけを出して終える。
  */
-function preparing_gate() {
-	if ( ! is_preparing() || is_robots() || current_user_can( 'edit_posts' ) ) {
+function coming_soon_gate() {
+	if ( ! is_site_coming_soon() || is_robots() || current_user_can( 'edit_posts' ) ) {
 		return;
 	}
 
@@ -96,4 +96,4 @@ function preparing_gate() {
 	<?php
 	exit;
 }
-add_action( 'template_redirect', __NAMESPACE__ . '\\preparing_gate', 1 );
+add_action( 'template_redirect', __NAMESPACE__ . '\\coming_soon_gate', 1 );

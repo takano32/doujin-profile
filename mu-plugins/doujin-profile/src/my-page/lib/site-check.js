@@ -16,7 +16,7 @@ export function checkSite( site, definitions ) {
 		ga4Problem( site.doujin_profile_ga4_id ) ||
 		( badId !== undefined && `アフィリエイト ID に使えない文字があります (${ badId })。` ) ||
 		linksProblem( site.doujin_profile_circle_pages, '「販売ページ」', definitions ) ||
-		linksProblem( site.doujin_profile_social_accounts, '「お知らせ・活動情報」' ) ||
+		linksProblem( site.doujin_profile_social_accounts, '「SNS」' ) ||
 		null;
 	const clean = {
 		doujin_profile_ga4_id: cleanGa4Id,

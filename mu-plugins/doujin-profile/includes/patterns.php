@@ -7,7 +7,7 @@
  * 表示するので、マイページはアイコン (site_icon) を保存するときに site_logo も同じ画像にする。
  *
  * トップページ (フロントページ) のスターターパターンは、見出し → 作品 (クエリーループ + さらに作品を見る) →
- * 販売ページ (説明文 + カード) → お知らせ・活動情報 (説明文 + カード)。f_tsf (ftsf.me) の並び (T57.2)。
+ * 販売ページ (説明文 + カード) → SNS (説明文 + カード)。f_tsf (ftsf.me) の並び (T57.2)。
  * 見出しの id (works・shops・accounts) は、子テーマのヘッダのメニューの飛び先。固定ページに入れて「ホームページの表示」に設定する (§6.1)。
  */
 
@@ -70,7 +70,7 @@ function pattern_front_page() {
 <!-- wp:doujin-profile/links {"list":"shops","className":"is-style-cards"} /-->
 
 <!-- wp:heading {"textAlign":"center","anchor":"accounts"} -->
-<h2 class="wp-block-heading has-text-align-center" id="accounts">お知らせ・活動情報</h2>
+<h2 class="wp-block-heading has-text-align-center" id="accounts">SNS</h2>
 <!-- /wp:heading -->
 
 <!-- wp:paragraph {"align":"center"} -->
@@ -101,7 +101,7 @@ function register_patterns() {
 		'doujin-profile/front-page',
 		array(
 			'title'       => 'サークル紹介のトップページ',
-			'description' => 'プロフィールの見出し、作品 6 件と「さらに作品を見る」、販売ページ、お知らせ・活動情報 (リンクはカード)。固定ページに入れて「ホームページの表示」にする。',
+			'description' => 'プロフィールの見出し、作品 6 件と「さらに作品を見る」、販売ページ、SNS (リンクはカード)。固定ページに入れて「ホームページの表示」にする。',
 			'categories'  => array( 'doujin-profile' ),
 			'blockTypes'  => array( 'core/post-content' ),
 			'postTypes'   => array( 'page' ),

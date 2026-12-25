@@ -5,7 +5,7 @@
  *
  * 対応は設定 doujin_profile_link_icons (アイコンを持つ単位 → 添付 ID。単位は lib/Links/IconSource.php の key())。
  * 販売サイトのサークルページかソーシャルアカウントが保存されたら、アイコンがまだ無い単位だけ取りに行く (マイページの保存と wp dp import)。
- * 取り直しは wp dp icons --refresh。候補の選び方は lib/Links/IconSource.php。
+ * 取り直しは wp dp fetch-icons --refresh。候補の選び方は lib/Links/IconSource.php。
  */
 
 namespace DoujinProfile;

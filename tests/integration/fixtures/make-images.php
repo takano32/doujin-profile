@@ -1,6 +1,6 @@
 <?php
 /**
- * 結合試験の見本の画像 (works.json が指す書影とサンプル) を GD で作る。リポジトリに画像を置かないため。
+ * 結合試験の見本の画像 (works.json が指すパッケージ画像とサンプル) を GD で作る。リポジトリに画像を置かないため。
  *
  *   php tests/integration/fixtures/make-images.php <出力先のディレクトリ>
  */

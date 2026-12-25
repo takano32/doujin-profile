@@ -36,7 +36,7 @@ final class PluginLoadsTest extends IntegrationTestCase {
 			array( 'init', 'register_circle_settings', 10 ),
 			array( 'init', 'register_blocks', 10 ),
 			array( 'init', 'register_patterns', 10 ),
-			array( 'init', 'register_preparing', 10 ),
+			array( 'init', 'register_coming_soon', 10 ),
 			array( 'wp_insert_post_data', 'apply_sort_key', 10 ),
 			array( 'added_post_meta', 'on_shops_changed', 10 ),
 			array( 'updated_post_meta', 'on_shops_changed', 10 ),
@@ -48,9 +48,11 @@ final class PluginLoadsTest extends IntegrationTestCase {
 			array( 'pre_get_posts', 'order_artist_archive', 10 ),
 			array( 'pre_get_posts', 'search_works_only', 10 ),
 			array( 'updated_post_meta', 'on_cover_changed', 10 ),
-			array( 'wp_update_attachment_metadata', 'add_share_image', 100 ),
-			array( 'wp_calculate_image_srcset_meta', 'leave_share_image_out_of_srcset', 10 ),
+			array( 'wp_update_attachment_metadata', 'add_og_image', 100 ),
+			array( 'wp_calculate_image_srcset_meta', 'leave_og_image_out_of_srcset', 10 ),
 			array( 'updated_post_meta', 'write_old_work_on_change', 20 ),
+			array( 'update_option_doujin_profile_coming_soon', 'write_old_coming_soon', 20 ),
+			array( 'wp_initialize_site', 'write_old_coming_soon_of_new_site', 110 ),
 			array( 'rest_request_before_callbacks', 'reject_old_screen', 10 ),
 			array( 'posts_search', 'search_by_artist', 10 ),
 			array( 'login_redirect', 'redirect_to_my_page', 10 ),
@@ -59,8 +61,8 @@ final class PluginLoadsTest extends IntegrationTestCase {
 			array( 'rest_api_init', 'register_import_routes', 10 ),
 			array( 'block_categories_all', 'block_category', 10 ),
 			array( 'wp_initialize_site', 'on_initialize_site', 100 ),
-			array( 'pre_update_option_doujin_profile_preparing', 'guard_preparing', 10 ),
-			array( 'template_redirect', 'preparing_gate', 1 ),
+			array( 'pre_update_option_doujin_profile_coming_soon', 'guard_coming_soon', 10 ),
+			array( 'template_redirect', 'coming_soon_gate', 1 ),
 			array( 'wp_head', 'age_gate_head', 1 ),
 			array( 'wp_footer', 'age_gate_dialog', 1 ),
 			array( 'wp_head', 'head_meta', 2 ),
@@ -92,7 +94,7 @@ final class PluginLoadsTest extends IntegrationTestCase {
 
 		$settings = get_registered_settings();
 		$this->assertSame( array( 'fanza' => '', 'dlsite' => '' ), $settings['doujin_profile_affiliate_ids']['default'] );
-		foreach ( array( 'doujin_profile_affiliate_ids', 'doujin_profile_circle_pages', 'doujin_profile_social_accounts', 'doujin_profile_preparing' ) as $name ) {
+		foreach ( array( 'doujin_profile_affiliate_ids', 'doujin_profile_circle_pages', 'doujin_profile_social_accounts', 'doujin_profile_coming_soon' ) as $name ) {
 			$this->assertSame( 'doujin_profile', $settings[ $name ]['group'] );
 		}
 	}

@@ -110,7 +110,7 @@ final class Import {
 		$updated = 0;
 		$failed  = 0;
 		foreach ( $works as $i => $work ) {
-			$result = is_array( $work ) ? $this->import_work( $work, $i ) : new WP_Error( 'doujin_profile_bad_work', sprintf( '%d 番目の作品の形が違います。', $i + 1 ) );
+			$result = is_array( $work ) ? $this->import_work( $work, $i ) : new WP_Error( 'doujin_profile_invalid_work', sprintf( '%d 番目の作品の形が違います。', $i + 1 ) );
 			if ( is_wp_error( $result ) ) {
 				WP_CLI::warning( $result->get_error_message() );
 				++$failed;
@@ -385,7 +385,7 @@ final class Import {
 		if ( SiteJson::IMAGE_PRODUCT === $kind ) {
 			$product = self::product( $spec );
 			if ( ! $product ) {
-				return new WP_Error( 'doujin_profile_bad_product_id', sprintf( '商品 ID「%s」の形が違うか、販売サイトが書かれていません。', (string) SiteJson::productId( $spec ) ) );
+				return new WP_Error( 'doujin_profile_invalid_product_id', sprintf( '商品 ID「%s」の形が違うか、販売サイトが書かれていません。', (string) SiteJson::productId( $spec ) ) );
 			}
 			if ( '' !== $what ) {
 				$this->log( "  {$what}: {$product[0]->name} の {$product[1]} から取り込む" );
@@ -398,8 +398,8 @@ final class Import {
 			return $info instanceof ProductInfo ? import_image( $info->coverUrl, $post_id, $title ) : $info;
 		}
 
-		if ( SiteJson::IMAGE_BAD === $kind ) {
-			return new WP_Error( 'doujin_profile_bad_image', '画像の書き方が違います (商品 ID {"shop","product_id"}・https の URL・道筋 のどれか)。' );
+		if ( SiteJson::IMAGE_INVALID === $kind ) {
+			return new WP_Error( 'doujin_profile_invalid_image', '画像の書き方が違います (商品 ID {"shop","product_id"}・https の URL・道筋 のどれか)。' );
 		}
 		$spec = trim( $spec );
 

@@ -1,5 +1,5 @@
 /**
- * リンク集: 販売サイトのサークルページ (販売ページ)・ソーシャルアカウント (お知らせ・活動情報)・アフィリエイト ID。
+ * リンク集: 販売サイトのサークルページ (販売ページ)・ソーシャルアカウント (SNS)・アフィリエイト ID。
  * 保存は標準の wp/v2/settings (登録は includes/data/circle.php)。
  */
 
@@ -35,7 +35,7 @@ export function LinksCard() {
 							<CirclePagesField pages={ circlePages } onChange={ setCirclePages } disabled={ isSaving } />
 						</section>
 						<section className="doujin-profile-section">
-							<h3>お知らせ・活動情報</h3>
+							<h3>SNS</h3>
 							<p className="description">X・pixiv・Bluesky など、ふだん活動している所のアカウントです。</p>
 							<SocialAccountsField accounts={ socialAccounts } onChange={ setSocialAccounts } disabled={ isSaving } />
 						</section>

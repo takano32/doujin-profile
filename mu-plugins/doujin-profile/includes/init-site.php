@@ -45,7 +45,7 @@ function on_initialize_site( $new_site, $args ) {
 	}
 	init_site( isset( $args['user_id'] ) ? (int) $args['user_id'] : 0 );
 	// 新しいサイトは作り方 (invite / ネットワーク管理画面) に関わらず準備中から始める (T11)。invite が入れた値は上書きしない。
-	add_option( PREPARING_OPTION, true );
+	add_option( COMING_SOON_OPTION, true );
 	if ( $switched ) {
 		restore_current_blog();
 	}

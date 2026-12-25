@@ -38,18 +38,18 @@ scripts_wp="$(dirname "$0")/wp.sh"
 $s = get_site();
 $c = DoujinProfile\circle();
 $p = get_posts( array( "post_type" => "post", "post_status" => "publish", "posts_per_page" => 1, "fields" => "ids", "no_found_rows" => true ) );
-printf( "mature=%d\npreparing=%d\npublic=%d\nworks=%d\ncircle_pages=%d\naccounts=%d\nfirst=%s\n",
-	(int) $s->mature, (int) get_option( "doujin_profile_preparing" ), (int) get_option( "blog_public" ),
+printf( "mature=%d\ncoming_soon=%d\npublic=%d\nworks=%d\ncircle_pages=%d\naccounts=%d\nfirst=%s\n",
+	(int) $s->mature, (int) get_option( "doujin_profile_coming_soon" ), (int) get_option( "blog_public" ),
 	(int) wp_count_posts( "post" )->publish, count( $c->circlePages ), count( $c->socialAccounts ), $p ? get_permalink( $p[0] ) : "" );
 ' --url="$URL" > "$TMP/wp.txt" 2>"$TMP/wp.err" || { echo "WP-CLI が失敗: $(cat "$TMP/wp.err")" >&2; exit 2; }
 val() { sed -n "s/^$1=//p" "$TMP/wp.txt"; }
-MATURE=$(val mature); PREPARING=$(val preparing); PUBLIC=$(val public); WORKS=$(val works)
+MATURE=$(val mature); COMING_SOON=$(val coming_soon); PUBLIC=$(val public); WORKS=$(val works)
 CIRCLE_PAGES=$(val circle_pages); ACCOUNTS=$(val accounts); FIRST=$(val first)
-info "成人向け $MATURE / 準備中 $PREPARING / 検索エンジン blog_public=$PUBLIC / 公開の作品 $WORKS 件 / リンク集 販売ページ $CIRCLE_PAGES・お知らせ $ACCOUNTS"
+info "成人向け $MATURE / 準備中 $COMING_SOON / 検索エンジン blog_public=$PUBLIC / 公開の作品 $WORKS 件 / リンク集 販売ページ $CIRCLE_PAGES・SNS $ACCOUNTS"
 
 # トップページ
 code=$(fetch top "$URL/")
-if [ "$PREPARING" = 1 ]; then
+if [ "$COMING_SOON" = 1 ]; then
 	check "$([ "$code" = 200 ] && has top '準備中です'; echo $?)" "トップ: 準備中なので「準備中です」だけ (200。いまは $code)"
 	check "$(has top 'name="robots" content="noindex'; echo $?)" "トップ: 準備中なので noindex"
 	check "$(! has top 'doujin-profile-work-card'; echo $?)" "トップ: 準備中なので作品が出ていない"
@@ -64,14 +64,14 @@ else
 	expect=$WORKS; [ "$expect" -gt 6 ] && expect=6
 	check "$([ "$cards" -eq "$expect" ]; echo $?)" "トップの作品カード $cards 枚 (期待 $expect = min(公開 $WORKS, 6)。ひな形を変えていれば数が違ってよい)"
 	if [ "$WORKS" -gt 6 ]; then check "$(has top 'doujin-profile-more-works'; echo $?)" "「さらに作品を見る」がある (作品 $WORKS 件 > 6)"; else check "$(! has top 'data-doujin-profile-more-works'; echo $?)" "「さらに作品を見る」のボタンが無い (作品 $WORKS 件 ≤ 6)"; fi
-	for list in shops:販売ページ:$CIRCLE_PAGES accounts:お知らせ:$ACCOUNTS; do
+	for list in shops:販売ページ:$CIRCLE_PAGES accounts:SNS:$ACCOUNTS; do
 		key=${list%%:*}; rest=${list#*:}; label=${rest%%:*}; n=${rest#*:}
 		if [ "$n" -gt 0 ]; then check "$(has top "doujin-profile-links--$key"; echo $?)" "リンクボタン ($label $n 件) がある"; else info "リンク集の $label は空 (ボタンは出ない)"; fi
 	done
 fi
 if [ "$MATURE" = 1 ]; then
-	check "$(has top 'id="doujin-profile-age-gate"' || [ "$PREPARING" = 1 ]; echo $?)" "年齢確認が出る (成人向けの印オン)"
-	check "$(has top 'name="rating" content="adult"' || [ "$PREPARING" = 1 ]; echo $?)" "rating=adult がある (成人向けの印オン)"
+	check "$(has top 'id="doujin-profile-age-gate"' || [ "$COMING_SOON" = 1 ]; echo $?)" "年齢確認が出る (成人向けの印オン)"
+	check "$(has top 'name="rating" content="adult"' || [ "$COMING_SOON" = 1 ]; echo $?)" "rating=adult がある (成人向けの印オン)"
 else
 	check "$(! has top 'doujin-profile-age-gate'; echo $?)" "年齢確認が出ない (成人向けの印オフ)"
 fi
@@ -84,7 +84,7 @@ code=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 30 "ht
 check "$(case "$code" in 30[1278]\ https://"$HOST"/*) true ;; *) false ;; esac; echo $?)" "http → https に転送 ($code)"
 
 # 作品ページ
-if [ -n "$FIRST" ] && [ "$PREPARING" != 1 ]; then
+if [ -n "$FIRST" ] && [ "$COMING_SOON" != 1 ]; then
 	code=$(fetch work "$FIRST")
 	check "$([ "$code" = 200 ]; echo $?)" "作品ページ $FIRST が 200 (いまは $code)"
 	check "$(has work 'property="og:type" content="article"' && has work '<meta name="description"'; echo $?)" "作品ページに description と og:type=article がある"

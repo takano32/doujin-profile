@@ -53,3 +53,37 @@ function cli_author_id() {
 function cli_error_text( $errors ) {
 	return wp_strip_all_tags( implode( ' / ', $errors->get_error_messages() ) );
 }
+
+/**
+ * サイトを公開する・準備中に戻す (wp dp publish・unpublish)。印は設定 COMING_SOON_OPTION (includes/coming-soon.php)。
+ *
+ * @param string $name        サイトの名前 (<名前>.dp.no32.tk)。
+ * @param bool   $coming_soon 真なら準備中に戻す。
+ */
+function cli_set_coming_soon( string $name, bool $coming_soon ): void {
+	if ( ! is_multisite() ) {
+		WP_CLI::error( 'Multisite でだけ使えます。' );
+	}
+	$name = strtolower( trim( $name ) );
+	$site = get_sites(
+		array(
+			'domain' => $name . '.' . get_network()->domain,
+			'number' => 1,
+		)
+	)[0] ?? null;
+	if ( ! $site ) {
+		WP_CLI::error( "サイト「{$name}」はありません (wp site list で確かめてください)。" );
+	}
+	if ( is_main_site( $site->blog_id ) ) {
+		WP_CLI::error( 'メインサイトには効かせません。' );
+	}
+
+	switch_to_blog( $site->blog_id );
+	if ( (bool) get_option( COMING_SOON_OPTION, false ) === $coming_soon ) {
+		WP_CLI::log( "https://{$site->domain}/ はすでに" . ( $coming_soon ? '準備中' : '公開中' ) . 'です。' );
+	} else {
+		update_option( COMING_SOON_OPTION, $coming_soon );
+	}
+	restore_current_blog();
+	WP_CLI::success( "https://{$site->domain}/ を" . ( $coming_soon ? '準備中に戻しました' : '公開しました' ) . '。' );
+}

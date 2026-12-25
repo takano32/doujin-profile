@@ -143,10 +143,6 @@ final class CliTest extends IntegrationTestCase {
 		$this->assertStringContainsString( "Success: dry-run: 作品 {$works} 件", $r['out'] );
 	}
 
-	/**
-	 * 注意: invite の [--user=<login>] は WP-CLI の全体の引数 --user (動作するユーザ) に取られ、子コマンドには届かない
-	 * (本体の既知の問題。T54 の結合試験で判明。直すなら別の名前にする)。ここでは新しいユーザの道筋だけを確かめる。
-	 */
 	public function test_invite_validates_before_creating_anything(): void {
 		$r = self::wp( 'dp invite ab x@example.test --dry-run' );
 		$this->assertSame( 1, $r['code'] );
@@ -155,7 +151,7 @@ final class CliTest extends IntegrationTestCase {
 		$r = self::wp( 'dp invite ftsf other@example.test --dry-run' ); // 既にいるユーザの名前
 		$this->assertSame( 1, $r['code'] );
 		$this->assertStringContainsString( 'ユーザを作れません: ', $r['out'] );
-		$this->assertStringContainsString( '--user=ftsf を付けてください', $r['out'] );
+		$this->assertStringContainsString( '--owner=ftsf を付けてください', $r['out'] );
 		$this->assertStringNotContainsString( '<strong>', $r['out'] ); // コアの HTML は外す
 
 		$r = self::wp( 'dp invite newcircle new@example.test --title=新しいサークル --mature --dry-run' );
@@ -166,5 +162,33 @@ final class CliTest extends IntegrationTestCase {
 		$this->assertStringContainsString( 'Success: dry-run: 作れます。何も作っていません。', $r['out'] );
 		$this->assertSame( 0, (int) get_blog_id_from_url( 'newcircle.dp.test', '/' ) );
 		$this->assertFalse( get_user_by( 'login', 'newcircle' ) );
+	}
+
+	public function test_invite_can_give_a_second_site_to_an_existing_user(): void {
+		$r = self::wp( 'dp invite second - --owner=nosuchuser --dry-run' );
+		$this->assertSame( 1, $r['code'] );
+		$this->assertStringContainsString( 'ユーザ「nosuchuser」はいません', $r['out'] );
+		$r = self::wp( 'dp invite second other@example.test --owner=owner --dry-run' );
+		$this->assertSame( 1, $r['code'] );
+		$this->assertStringContainsString( '登録済みメールと、指定のメールが違います', $r['out'] );
+
+		$users = count( get_users( array( 'blog_id' => 0, 'fields' => 'ID' ) ) );
+		$r     = self::wp( 'dp invite second - --owner=owner --title=二つめのサークル' );
+		$this->assertSame( 0, $r['code'], $r['out'] );
+		wp_cache_flush();
+		$id = (int) get_blog_id_from_url( 'second.dp.test', '/' );
+		try {
+			$this->assertStringContainsString( '既存のユーザ owner', $r['out'] );
+			$this->assertStringNotContainsString( 'メールで送りました', $r['out'] );
+			$this->assertGreaterThan( 0, $id );
+			$this->assertCount( $users, get_users( array( 'blog_id' => 0, 'fields' => 'ID' ) ), 'ユーザは増えない' );
+			$this->assertTrue( user_can_for_site( get_user_by( 'login', 'owner' )->ID, $id, 'manage_options' ) );
+			$this->assertTrue( (bool) get_blog_option( $id, \DoujinProfile\COMING_SOON_OPTION ), '準備中で始まる' );
+			$this->assertTrue( (bool) get_blog_option( $id, 'doujin_profile_preparing' ), '前の版に戻しても準備中のまま' );
+		} finally {
+			if ( $id ) {
+				self::wp( "site delete {$id} --yes" );
+			}
+		}
 	}
 }

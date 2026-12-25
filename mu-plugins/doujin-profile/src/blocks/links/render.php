@@ -16,7 +16,7 @@ $list  = 'accounts' === ( $attributes['list'] ?? '' ) ? 'accounts' : 'shops';
 $items = circle_links( $list );
 
 if ( ! $items ) {
-	$name = 'accounts' === $list ? 'お知らせ・活動情報' : '販売ページ';
+	$name = 'accounts' === $list ? 'SNS' : '販売ページ';
 	echo editor_notice( "「{$name}」が空です。マイページの「リンク集」で足すと、ここに並びます。" ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	return;
 }

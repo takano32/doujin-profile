@@ -22,7 +22,7 @@ function Edit( { attributes, setAttributes } ) {
 						selected={ attributes.list }
 						options={ [
 							{ label: '販売ページ', value: 'shops' },
-							{ label: 'お知らせ・活動情報', value: 'accounts' },
+							{ label: 'SNS', value: 'accounts' },
 						] }
 						onChange={ ( list ) => setAttributes( { list } ) }
 					/>

@@ -1,7 +1,7 @@
 # ドメインの定義
 
 同人サークルの紹介サイトで使う言葉と、決まり。**言葉はここが正**で、コードの名前・保存キー・画面・仕様書はこれに合わせる。画面の見出しのうち、今のまま残すものは表に書く。
-名前は正確さを先にする。その分野で定着した語があれば、そのまま使う(ユーザ裁定 2026-12-25)。ただし、説明されないと分からない名前は付けない。
+名前は正確さを先にする。その分野で定着した語があれば、そのまま使う(ユーザ裁定 2026-12-25)。**新しい名前は、ほかのサイト・WordPress のコアとプラグイン・公開の API が同じものを何と呼ぶかを調べてから付ける**(同日「ほかのサイトとも比較して一般的なものにしよう」)。ただし、説明されないと分からない名前は付けない。
 扱うのは、サークル・作品・販売先。計測(GA4)・準備中・年齢確認・テーマは扱わない。移し替えの手順は `shops-design.md` にある(名前と決まりは、この文書が正)。2026-12-25 にユーザが了承した。
 
 ## 1. 1 枚の絵
@@ -52,12 +52,12 @@
 | アフィリエイト ID | — | `Circle::$affiliateIds` | 設定 `doujin_profile_affiliate_ids` | 販売サイトのアフィリエイトの制度で、持ち主が受け取った ID。販売サイトごとに 1 つ | FANZA `ftsf-005`、DLsite `ftsf2` |
 | 販売サイトのサークルページ | `CirclePage` | `Circle::$circlePages` | 設定 `doujin_profile_circle_pages` | 販売サイトの中にある、サークルのページ。画面の見出しは「販売ページ」のまま | DLsite の `RG25306` |
 | サークル ID | — | `CirclePage::$circleId` | その中の `circle_id` | 販売サイトがサークルに付けた番号 | FANZA `29820` |
-| ソーシャルアカウント | `SocialAccount` | `Circle::$socialAccounts` | 設定 `doujin_profile_social_accounts` | サークルが SNS などに持つアカウント。画面の見出しは「お知らせ・活動情報」のまま | `https://x.com/F_TSF` |
+| ソーシャルアカウント | `SocialAccount` | `Circle::$socialAccounts` | 設定 `doujin_profile_social_accounts` | サークルが SNS などに持つアカウント。画面の見出しは「SNS」 | `https://x.com/F_TSF` |
 | サービス | — | `SocialAccount::$service` | その中の `service` | リンク先の SNS など。名前とアイコンが決まる | `x`、`pixiv`、`note`、`circlems` |
 | 作品 | `Work` | — | 投稿 1 件 | サークルが作って売るもの 1 点。投稿は作品にだけ使う | 見ていたくせに 〜チカン・ホウチ列車〜 |
 | 作家 | — | `Work::$artists` | 分類 `doujin_profile_artist` | 作品の作画担当。何人でも。販売サイトの欄の「作者」は、その候補 | 佐倉はなつみ |
 | パッケージ画像 | — | `Work::$cover` | アイキャッチ画像 | 作品を代表する横長の画像 1 枚。仕様 v0.2.0 の語 | 560×420(添付 250) |
-| OGP 画像 | `ShareImage`(5 章) | — | 画像サイズ `doujin-profile-share` | X などに貼ると出る画像。パッケージ画像に余白を足して作る | 880×462(`share-250-….jpg`) |
+| OGP 画像 | `OgImage`(5 章) | — | 画像サイズ `doujin_profile_og_image` | X などに貼ると出る画像。パッケージ画像に余白を足して作る | 880×462(`og-image-250-….jpg`) |
 | サンプル | `Sample` | `Work::$sample` | — | 試し読み。作品に 1 つ。販売サイトごとには持たない | 20 ページ |
 | サンプルのページ | — | `Sample::$pages` | 投稿メタ `doujin_profile_sample_pages` | サンプルの中の画像 1 枚。読む順に並ぶ。80 枚まで | 添付 256、251、254 … |
 | 販売先 | `Shop`。一覧は `ShopList` | `Work::$shops` | 投稿メタ `doujin_profile_shops` | 作品を売っている所 1 件。作品ごとに持つ | 『見ていたくせに』の DLsite(RJ01777897、11-30) |
@@ -180,9 +180,10 @@
 | 設定 `doujin_profile_links` の `shops` | 設定 `doujin_profile_circle_pages` |
 | 設定 `doujin_profile_links` の `accounts` | 設定 `doujin_profile_social_accounts` |
 | 分類 `artist` | 分類 `doujin_profile_artist` |
+| 設定 `doujin_profile_preparing`(準備中) | 設定 `doujin_profile_coming_soon` |
 
 - 販売先の移し替えと同じ 1 回で移す。**移し替えは写すだけで、古いキーは消さない**。戻せる期間は、新しい版が保存のたびに、古いキーにも同じ内容を書き出す。前の版は古いキーしか読まないので、本体を前の版に戻せば、そのまま動く。期間が終わったら、書き出しと古いキーを消す。分類だけは写しを持てないので、戻すときは名前を戻す(作家は 7 作品とも空なので、失うものは無い)。
-- 変えないキー: `doujin_profile_ga4_id`・`doujin_profile_preparing`・`doujin_profile_link_icons`(販売サイトとサービスのキーの綴りは変えない)。公開中のページに書かれている、リンクのブロックの `"list":"shops"`・`"list":"accounts"` と、見出しの飛び先 `#shops`・`#accounts` は、古い名前として読むだけ残す。交換形式も新しい名前にし(作品の `shops`・`sample_pages`、サイトの `affiliate_ids`・`circle_pages`・`social_accounts`)、古い名前は読むだけ残す。
+- 変えないキー: `doujin_profile_ga4_id`・`doujin_profile_link_icons`(販売サイトとサービスのキーの綴りは変えない)。公開中のページに書かれている、リンクのブロックの `"list":"shops"`・`"list":"accounts"` と、見出しの飛び先 `#shops`・`#accounts` は、古い名前として読むだけ残す。交換形式も新しい名前にし(作品の `shops`・`sample_pages`、サイトの `affiliate_ids`・`circle_pages`・`social_accounts`)、古い名前は読むだけ残す。
 
 ## 5. プログラムの部品(業務の言葉ではないもの)
 
@@ -193,7 +194,7 @@
 | `Link` | リンク 1 本(URL・文言・`rel`)。販売先・販売サイトのサークルページ・ソーシャルアカウントから作る |
 | `SortKey` | 並びの決まり(3.3)を、WordPress の `menu_order`(予告作品を先頭にする)と公開日時に写す。作品を並べる問い合わせに、この順を 1 か所で指定する |
 | `ShopListView` | 作品 1 件ぶんの販売先を、公開側に描く形にする(発売日をまとめる。発売日時に替わる中身を、HTML に一緒に入れる) |
-| `ShareImage` | X などで共有したときの画像。パッケージ画像に余白を足して作る(パッケージ画像の写しなので、作品の情報としては持たない) |
+| `OgImage` | X などで共有したときの画像(OGP 画像)。パッケージ画像に余白を足して作る(パッケージ画像の写しなので、作品の情報としては持たない) |
 | 読み書き・移し替え | WordPress(投稿・メタ・設定)と型を行き来する所。作品とサークルで 1 か所ずつ。古いキーへの書き出しは、戻せる期間だけ |
 | 定期の仕事 | 発売日時の確認と、並べ直し。WP-Cron |
 
@@ -217,4 +218,7 @@
 | 作品を代表する画像 | 「パッケージ画像」と呼ぶ。コードでは `cover` |
 | X・pixiv などへのリンク | ソーシャルアカウント(`SocialAccount`)。「Social Account はどう？」 |
 | 延期の確認 | 1 日 1 回に加えて、発売日時が来たときと、そのあと 3 日間も確かめる |
+| X・pixiv などの欄の見出し | 「SNS」(前は「お知らせ・活動情報」) |
+| 準備中の設定 | `doujin_profile_coming_soon`(前は `doujin_profile_preparing`)。画面の「準備中」は変えない |
+| 共有用の画像 | ファイル名は `og-image-<添付 ID>-<記号>.jpg`、画像サイズは `doujin_profile_og_image` |
 | FANZA や DLsite そのもの | **販売サイト**と呼ぶ(「店というの販売サイトってことにしないか？」)。販売先(`Shop`)は「この作品を、その販売サイトで売っている」という 1 件。コードでは `ShopDefinition`(販売サイトの定義) |

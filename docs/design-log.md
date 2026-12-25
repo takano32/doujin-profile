@@ -1971,3 +1971,35 @@ Fable が Imsanity 2.9.4 と WordPress 7.1.3 のコードを読んで決めた�
 - 名前の食い違い: 了承済みの表(`docs/domain.md` 2 章)では画像サイズの名前が `doujin_profile_og_image` だったが、実装は `doujin-profile-share` にしていた。配備のあとに気付いた。接頭辞の決まりには合っていて、ほかから読む所も無いので、表を実物に合わせた。
 - トップページの共有には、これまでどおりサイトアイコンが出る(正方形なので、X の大きいカードでは上下が切れる)。仕様に無いので変えていない。
 - 退避と戻し方: `~/dumps/pre-doujin-profile-share-image-20261225/`(DB と本体の写し)。戻すときは、`head.php`・`cli/doctor.php` → `doujin-profile.php` → `lib/` の順に写しから戻し、最後に `includes/share-image.php` と `lib/Head/ShareImage.php` を消す。作った画像と添付の記録は残っていても害は無い(パッケージ画像を消すと一緒に消える)。
+
+## 2026-12-25 名前を、ほかのサイトやツールと比べて一般的なものにする(T65・T54.6。未配備)
+
+- ユーザ指示 2026-12-25「画像の名前はほかのサイトとも比較して一般的なものにしよう / というか、ほかの名前もだよな」。
+- 調べ方: 使っている名前を 4 組(画像、作品と販売先、サークルとリンク、画面とコマンド)に分け、実際のサイトの HTML・WordPress のコアとプラグインのソース・公式の文書・公開の API と突き合わせた。出た案は、別の担当が「本当にそのほうが一般的か」を疑って確かめた。
+- **画像のファイル名**: 有名な 16 サイトの `og:image` を Claude も取り直した。`og-image` の系統が 6(GitHub・BOOTH・WordPress.org・はてなブログ・カクヨム・Speaker Deck)、`ogp` の系統が 6(note・Qiita・ニコニコ・Fantia・FANBOX・メルカリ)、`share` は Steam だけ、種類の語の無いもの 2、取れなかったもの 1。
+
+| 日付 | 種別 | 内容 |
+|---|---|---|
+| 2026-12-25 | ユーザ裁定 | 共有用の画像のファイル名: `og-image-250-….jpg`。保存名は、了承済みの表にあった `doujin_profile_og_image` に戻す。部品は `OgImage` |
+| 2026-12-25 | ユーザ裁定 | 見出し「お知らせ・活動情報」→「SNS」。よその「お知らせ」は記事の欄で、ここは外部のアカウントへのリンクだけ。とらのあな・コミックマーケット公式・駿河屋が同じ欄を SNS と呼ぶ(同人サークルの例は見つからなかった) |
+| 2026-12-25 | ユーザ裁定 | 準備中の設定 `doujin_profile_preparing` → `doujin_profile_coming_soon`(WooCommerce・WordPress.com と同じ語)。画面の「準備中」は変えない |
+| 2026-12-25 | ユーザ裁定 | 開発者だけが見る名前 5 つ: 招待の `--user` → `--owner`(前の名前は WP-CLI に取られて効かなかった)、`publish --unpublish` → `unpublish`、`icons` → `fetch-icons`、エラー名の `bad_` → `invalid_`、`WordPressHttp` → `WordPressHttpClient` |
+
+- 変えないもの(調査の報告): `Work`・`Shop`・`ShopList`・`Circle`・`SocialAccount`・`product_id`・`release_at`・`service`・`url`・`label`・パッケージ画像・サンプル・販売サイト・予告・「〜で見る」など、大半。見出し「販売ページ」は、よそで多い「通販」「SHOP」がダウンロード販売の一覧に合わないので残す。「さらに作品を見る」は、その場で継ぎ足すボタンなので残す(「もっと見る」が多いのは、別のページへ移るリンク)。
+- あとに回したもの: リンクのブロックの `list` の値と、交換形式の作品の `key`(T65.4。前の版が古い名前しか読まない)。急がない候補は T65.5。
+- 前の版へ戻したときに、準備中のサイトが公開されてしまわないよう、準備中の印は古い名前 `doujin_profile_preparing` にも写す(`includes/data/old-version.php`)。
+- 試験: JS 133 件、PHP の単体 152 件、結合 67 件。招待で、既にいるユーザに 2 つめのサイトを渡せることも、使い捨ての WordPress で確かめた。
+
+**本番に出す手順**(了承を得てから)
+
+1. 退避: `~/dumps/pre-doujin-profile-names-20261225/` に DB と本体と子テーマの写し。準備中のサイトが無いこと(どのサイトも `doujin_profile_preparing` が空)を、もう一度確かめる。
+2. `lib/` と、新しい名前のファイル(`og-image.php`・`coming-soon.php`・`cli/unpublish.php`・`cli/fetch-icons.php`)を先に置く。
+3. 新しい `doujin-profile.php` に、古い `share-image.php`・`preparing.php` の読み込みも足した「つなぎ」を置く(新旧のどちらの呼び方でも動くように)。5 秒待つ。
+4. 残りの `includes/`・`build/`・子テーマを置く。5 秒待つ。
+5. リポジトリどおりの `doujin-profile.php` を置く。5 秒待つ。
+6. 続けて `wp dp doctor --fix` で、7 作品の画像を新しい名前で作る(それまでの数秒は、`og:image` がパッケージ画像になる)。前の名前の 7 枚と、添付の記録の中の古い名前は、一緒に消す(今日作ったもので、ほかから使われていない)。
+7. トップページ(固定ページ「ホーム」)の本文の見出しを「SNS」に直す。
+8. サーバに残る古いファイル(`lib/Head/ShareImage.php`・`includes/share-image.php`・`includes/preparing.php`・`includes/cli/icons.php`)を消す。
+9. `wp dp doctor`・`scripts/check-site.sh`・7 作品の `og:image` を確かめる。
+
+**戻し方**: 本体と子テーマの写しを入れ替え式で戻し、`wp dp doctor --fix` で前の名前の画像を作り直す。ホームの本文は、リビジョンから戻す。

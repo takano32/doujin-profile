@@ -17,16 +17,16 @@ use DoujinProfile\Domain\Work;
 use WP_Block_Type_Registry;
 use WP_CLI;
 use WP_Theme;
-use function DoujinProfile\has_share_image;
+use function DoujinProfile\has_og_image;
 use function DoujinProfile\is_out_of_order;
-use function DoujinProfile\make_share_image;
+use function DoujinProfile\make_og_image;
 use function DoujinProfile\product_readers;
 use function DoujinProfile\resave_work;
 use function DoujinProfile\schedule_release;
 use function DoujinProfile\work;
 use function DoujinProfile\work_posts;
 use const DoujinProfile\ARTIST_TAXONOMY;
-use const DoujinProfile\PREPARING_OPTION;
+use const DoujinProfile\COMING_SOON_OPTION;
 use const DoujinProfile\RELEASE_HOOK;
 use const DoujinProfile\SAMPLE_PAGES_META;
 use const DoujinProfile\SHOPS_META;
@@ -113,7 +113,7 @@ final class Doctor {
 			$this->check( $ok, "ブロック doujin-profile/{$block} のビルドがあり、登録されている", 'npm run build → コミット → scripts/deploy.sh --go' );
 		}
 		$this->check( taxonomy_exists( ARTIST_TAXONOMY ) && registered_meta_key_exists( 'post', SHOPS_META, WORK_POST_TYPE ), '作家の分類と作品のメタが登録されている', '本体 (includes/data/) の読み込みを確かめる' );
-		$this->check( has_action( 'wp_footer', 'DoujinProfile\age_gate_dialog' ) && has_action( 'template_redirect', 'DoujinProfile\preparing_gate' ), '年齢確認と準備中の仕組みが読み込まれている', '本体の配備 (scripts/deploy.sh --go)' );
+		$this->check( has_action( 'wp_footer', 'DoujinProfile\age_gate_dialog' ) && has_action( 'template_redirect', 'DoujinProfile\coming_soon_gate' ), '年齢確認と準備中の仕組みが読み込まれている', '本体の配備 (scripts/deploy.sh --go)' );
 		if ( version_compare( PHP_VERSION, '8.3', '<' ) ) {
 			$this->check( false, 'PHP 8.3 以上', 'ホストの PHP の設定を上げる' );
 		}
@@ -167,8 +167,8 @@ final class Doctor {
 
 		// 状態。
 		if ( $site ) {
-			$preparing = (bool) get_option( PREPARING_OPTION, false );
-			$this->report->info( $preparing ? '準備中 (ログインしていない人には「準備中です」だけ。公開は持ち主のマイページか wp dp publish ' . strtok( $site->domain, '.' ) . ')' : '公開中' );
+			$coming_soon = (bool) get_option( COMING_SOON_OPTION, false );
+			$this->report->info( $coming_soon ? '準備中 (ログインしていない人には「準備中です」だけ。公開は持ち主のマイページか wp dp publish ' . strtok( $site->domain, '.' ) . ')' : '公開中' );
 			$this->report->info( '成人向けの印: ' . ( (int) $site->mature ? 'オン (年齢確認と rating=adult が出る)' : 'オフ (年齢確認は出ない。付けるなら wp site mature ' . $site->blog_id . ')' ) );
 			$this->check( ! (int) $site->archived && ! (int) $site->spam && ! (int) $site->deleted, 'アーカイブ・スパム・削除の印が無い', "wp site unarchive/unspam {$site->blog_id}" );
 		}
@@ -263,7 +263,7 @@ final class Doctor {
 
 			if ( has_post_thumbnail( $post ) ) {
 				$cover = (int) get_post_thumbnail_id( $post );
-				$this->check( has_share_image( $cover ), "{$label} の共有用の画像 (X などに出るもの) がある", '--fix で作る (作れなければ、画像を読めないか、uploads に書けない)', static fn() => make_share_image( $cover ) );
+				$this->check( has_og_image( $cover ), "{$label} のOGP 画像 (X などに出るもの) がある", '--fix で作る (作れなければ、画像を読めないか、uploads に書けない)', static fn() => make_og_image( $cover ) );
 			} else {
 				++$no_cover;
 			}

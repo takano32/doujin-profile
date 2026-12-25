@@ -307,7 +307,7 @@ final class ImportTest extends IntegrationTestCase {
 	public function test_validation_and_permissions(): void {
 		$bad = $this->rest( 'POST', "/doujin-profile/v1/works/{$this->work}/cover", array( 'shop' => 'dlsite', 'product_id' => 'https://www.dlsite.com/' ) );
 		$this->assertSame( 400, $bad->get_status() );
-		$this->assertSame( 'doujin_profile_bad_product_id', $bad->get_data()['code'] );
+		$this->assertSame( 'doujin_profile_invalid_product_id', $bad->get_data()['code'] );
 		$this->assertStringContainsString( 'DLsite の商品 ID の形が違います。例: RJ01726121', $bad->get_data()['message'] );
 
 		$missing = $this->rest( 'POST', '/doujin-profile/v1/works/999999/cover', array( 'shop' => 'dlsite', 'product_id' => 'RJ01634826' ) );

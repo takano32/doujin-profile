@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 use DoujinProfile\Import\HttpClient;
 use DoujinProfile\Import\HttpResponse;
 
-final class WordPressHttp implements HttpClient {
+final class WordPressHttpClient implements HttpClient {
 
 	public function get( string $url, array $headers = array() ): HttpResponse {
 		return self::response(

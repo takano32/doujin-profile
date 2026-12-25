@@ -173,7 +173,7 @@
 	overflow-wrap: anywhere;
 }
 
-/* 表紙 */
+/* パッケージ画像 */
 .doujin-profile-cover-field {
 	position: relative; /* DropZone はこの中に広がる */
 	display: flex;
