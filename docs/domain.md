@@ -55,9 +55,9 @@
 | ソーシャルアカウント | `SocialAccount` | `Circle::$socialAccounts` | 設定 `doujin_profile_social_accounts` | サークルが SNS などに持つアカウント。画面の見出しは「お知らせ・活動情報」のまま | `https://x.com/F_TSF` |
 | サービス | — | `SocialAccount::$service` | その中の `service` | リンク先の SNS など。名前とアイコンが決まる | `x`、`pixiv`、`note`、`circlems` |
 | 作品 | `Work` | — | 投稿 1 件 | サークルが作って売るもの 1 点。投稿は作品にだけ使う | 見ていたくせに 〜チカン・ホウチ列車〜 |
-| 作家 | — | `Work::$artists` | 分類 `doujin_profile_artist` | 作品の作画担当。何人でも。販売サイトの欄の「作者」は、その候補 | 佐倉はなつみ(候補。いまは 7 作品とも空) |
+| 作家 | — | `Work::$artists` | 分類 `doujin_profile_artist` | 作品の作画担当。何人でも。販売サイトの欄の「作者」は、その候補 | 佐倉はなつみ |
 | パッケージ画像 | — | `Work::$cover` | アイキャッチ画像 | 作品を代表する横長の画像 1 枚。仕様 v0.2.0 の語 | 560×420(添付 250) |
-| OGP 画像 | — | — | 画像サイズ `doujin_profile_og_image` | X などに貼ると出る画像。パッケージ画像に余白を足して作る | 880×462(これから作る) |
+| OGP 画像 | `ShareImage`(5 章) | — | 画像サイズ `doujin-profile-share` | X などに貼ると出る画像。パッケージ画像に余白を足して作る | 880×462(`share-250-….jpg`) |
 | サンプル | `Sample` | `Work::$sample` | — | 試し読み。作品に 1 つ。販売サイトごとには持たない | 20 ページ |
 | サンプルのページ | — | `Sample::$pages` | 投稿メタ `doujin_profile_sample_pages` | サンプルの中の画像 1 枚。読む順に並ぶ。80 枚まで | 添付 256、251、254 … |
 | 販売先 | `Shop`。一覧は `ShopList` | `Work::$shops` | 投稿メタ `doujin_profile_shops` | 作品を売っている所 1 件。作品ごとに持つ | 『見ていたくせに』の DLsite(RJ01777897、11-30) |
